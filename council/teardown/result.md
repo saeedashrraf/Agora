@@ -56,3 +56,7 @@ Eight rows need some list of work items with a status and links. The need comes 
 ## Caveat
 
 All three members ran on the same model and converged quickly, for the third sitting in a row. There was no split and no vote. The research behind every verdict was read by one researcher and checked by nobody else.
+
+## The person's response (2026-12-06)
+
+The verdicts are not confirmed. The person answered none of the questions directly and said: "I think we are kind of straying from what we are trying to achieve. Can we resort to user stories and functional and non functional requirements?" The agent's stated assumption, since the question was left open: the verdict table is reference material to draw on, not a set of decisions.
