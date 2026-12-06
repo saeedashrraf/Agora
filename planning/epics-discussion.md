@@ -127,6 +127,22 @@ The council's one round (RE = requirements engineering, MA = multi-agent systems
 | Same members or fresh ones when called again | MA | The person chooses each time |
 | Number in the order things happen | G | Yes |
 
+## The work is merged
+
+The agent drafted six features for epic 3, The work. The person found them repetitive of the other epics and said that, if so, the epic could be merged. Three of the six repeated agreed features (adding an agent, stopping to ask, ending a step). The three left were placed by the agent: the next step under Councils as 2.9, the plan and who does what inside the dashboard's tasks. The person chose to merge and to renumber the epics 1 to 7; the person did not answer on the placement itself, so it stands as the agent's proposal.
+
+Sections above this one use the old numbers, where the dashboard was epic 4.
+
+## Three more epics merged into the dashboard
+
+The person asked which remaining epics could be merged. The agent proposed The record into the dashboard, Models and limits into Projects and access, and keeping Proof. The person decided: The record, Models and limits, and Projects and access all go into the dashboard, and Proof stays. The person agreed the placement: why something was decided, History (3.8); starting or importing a project and who else can see it, All projects (3.1); getting results out, Documents and files (3.3); limits per task, Tasks (3.5); connecting a provider with API keys, a new 3.11 Settings.
+
+Four epics remain: Understanding, Councils, the dashboard, Proof.
+
+## Features of Proof
+
+The agent drafted four features. The person corrected that they are not defaults: which of them happen is chosen per task or step. Asked what happens when nothing is chosen, the person answered that no check runs unless picked, and that Agora recommends checks for the person to approve. The person added that they can define what success means, and so can an agent or a council; this was placed with the step (2.9) and the task (3.5), not as a feature of Proof. No council sat on these features.
+
 ## Next
 
-Features of the remaining five epics, then user stories inside each feature.
+User stories inside each feature.
