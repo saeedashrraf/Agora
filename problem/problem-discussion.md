@@ -77,3 +77,5 @@ Caveat stated by all three members: they agreed quickly and run on the same mode
 - The agent as moderator, without a vote.
 
 The members were given the rules, the problem file, this record, and the four research reports. The examples file was not given. Each member saved its own turns to `council/solution/`, and the others read them there, so no words passed through the moderator. Three rounds; it ended when all three said they had nothing new. All three ran on the same model (Opus, medium effort) and noted that they agreed quickly. The outcome is in `council/solution/result.md`.
+
+**The person's decisions on the council's outcome.** Recorded in full at the end of `council/solution/result.md`. In short: the person chose a dashboard as the face of Agora and a layer that connects directly to different LLMs and drives them, where the council had recommended a shared record at the centre and a coordination layer over existing agent tools. Councils may mix models. The person set the order of work: the problem, the solutions already tried, what it means when Agora works, the implementation, then building.

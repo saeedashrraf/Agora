@@ -13,7 +13,7 @@ Status: in progress. Two aspects are done, eight are open.
 - [ ] How output reaches the person
 - [ ] What gets recorded
 - [ ] How right is shown
-- [ ] Where it runs (form settled: a web app)
+- [ ] Where it runs (settled so far: a web app that connects directly to different LLMs and drives their prompting and running; the person steers from a dashboard)
 - [ ] Kinds of tasks
 - [ ] How we know Agora works
 

@@ -68,3 +68,15 @@ Of the four gaps the research found nothing for:
 
 - All three members ran on the same model and agreed quickly. No split, no vote. Their agreement is weaker evidence than three independent views.
 - The proposals touch four open aspects of the problem ("How agents take part", "What gets recorded", "How right is shown", "How output reaches the person"). They stay proposals until the person accepts them.
+
+## The person's decisions (2026-12-06)
+
+These differ in part from the council's recommendation. The council's reasons stay on file above.
+
+- **A solution is both:** one overall shape of Agora, and under it an answer for each pain group.
+- **Shape:** Agora connects directly to different LLMs and itself drives their prompting and running. What the person sees and steers from is a dashboard. The person wants access over every part of the system; what that means in detail is still to be defined.
+- **Not decided:** whether the council's itemised record sits underneath the dashboard. The person was offered that and did not take it up.
+- **Limits:** cost, speed and the person's time are set per task, with the person.
+- **Councils may mix models.** Hiding members' names was offered and not chosen.
+- **What Agora is judged by:** the three parts of "right". They are to be derived from the pains and from the solutions already tried. In the person's words, the order is: the problem, then the solutions already tried, then what it means when Agora works, then the implementation, then building.
+- **Checked progress against review load:** it depends on the step. In the first steps the council reviews together and the person then reviews the decisions it agreed on. Later, the specifications and requirements define what is checked, and it is reviewed as the rules describe.

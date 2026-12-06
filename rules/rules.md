@@ -33,5 +33,5 @@ The tool is open source and is not limited to coding tasks.
 
 ## Open questions
 
-- [ ] Which agent runtimes are supported? Deferred on purpose.
+- [x] Which agent runtimes are supported? Settled by the person on 2026-12-06: Agora connects directly to different LLMs and drives their prompting and running itself.
 - [x] Form of the tool: settled as a web app, decided by the person on 2026-12-06. A version without API tokens is possible as a page inside Claude that asks Claude directly, with usage counted against the viewer's own Claude plan.
