@@ -70,6 +70,13 @@ The council's one round (same three members, same model, each alone) tested the 
 
 The agent first presented the council's proposals as a flat list of eleven cards. The person objected: individual points must be editable, and things must be presented in the best possible representation instead of long incohesive lists. The agent redid it as a grid of things against actions, one item open at a time, each with its own edit box.
 
+After seeing the ten features, the person edited three of them:
+
+- Agents and councils: see the full conversation; restore it to an earlier step, overwriting what came after or forking into a new conversation; change the model mid-conversation. The person placed restoring in both: restoring a council restores all of its agents, and restoring an agent restores only that agent. Sending an agent a message is implied by the person's wording and was taken as intended.
+- Councils: since a council can be restored and continued, the person reversed the earlier "stop is enough" in part: a stopped council can be resumed. There is still no pause.
+- Waiting on me: an option to generate a suggested answer, clarification, drawing, or diagram of what an agent is waiting on.
+- Deleted items: a Deleted folder with the same structure inside as the living view, from which items can be restored or removed completely.
+
 A rule changed as a result. The discussing rule said nobody tells a member what to say. The person decided the project owner may; agents may not do it to each other. The rules file was updated with the person's permission.
 
 ## Next

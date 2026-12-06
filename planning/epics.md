@@ -74,7 +74,7 @@ What can be done to each thing:
 | | See | Pause, resume | Stop | Edit | Delete, copy |
 | --- | --- | --- | --- | --- | --- |
 | Project | yes | yes | yes | | yes |
-| Council | yes | | yes | yes | yes |
+| Council | yes | resume only | yes | yes | yes |
 | Task | yes | yes | yes | | yes |
 | Agent | yes | yes | yes | yes | yes |
 | Files | yes | | | yes | yes |
@@ -82,12 +82,12 @@ What can be done to each thing:
 - **4.1 All projects.** See every project, running or completed, and step into one.
 - **4.2 Inside a project.** See its current step, the councils running, the tasks under way, and what is done and left. See what has been spent against its limits. Pause, stop, or resume the project; stopping it stops every agent running in it.
 - **4.3 Documents and files.** See, open, edit, and add the documents and files of a project and of each step. Create new files in a project.
-- **4.4 Councils: watch and control.** See a council's agents and roles, and the discussion as it happens. Stop it. Edit its inputs. Edit its roles. A council has no pause or resume.
+- **4.4 Councils: watch and control.** See a council's agents and roles, and the discussion as it happens. See the full conversation between its members. Stop it, and resume it after stopping; there is no pause. Edit its inputs. Edit its roles. Restore the conversation to an earlier step, either overwriting what came after or forking into a new conversation; restoring a council restores all of its agents.
 - **4.5 Tasks: watch and control.** See a task's progress and the agents doing it. Pause, stop, or resume it; each applies to every agent in the task. See what it has spent against its limits.
-- **4.6 Agents: inspect and control.** See any agent's setup, prompts, and state. Pause, redirect, stop, or resume it. Choose its model provider, model, and reasoning effort. See what it has spent against its limits. The project owner may steer any agent or tell it what to say, council members included; agents may not do that to each other.
-- **4.7 Waiting on me.** See everything agents are waiting for me to answer, and answer it. See what is blocked until I do. Shown when I look at the dashboard; there are no notifications.
+- **4.6 Agents: inspect and control.** See any agent's setup, prompts, and state. See the full conversation with it up to this point, and send it a message. Pause, redirect, stop, or resume it. Restore its conversation to an earlier step, either overwriting what came after or forking into a new conversation; restoring an agent restores only that agent. Choose its model provider, model, and reasoning effort, and change the model mid-conversation, by sending a new message or through those edits. See what it has spent against its limits. The project owner may steer any agent or tell it what to say, council members included; agents may not do that to each other.
+- **4.7 Waiting on me.** See everything agents are waiting for me to answer, and answer it. See what is blocked until I do. Generate a suggested answer, a clarification, or a drawing or diagram of what an agent is waiting on, to see quickly what it needs from me. Shown when I look at the dashboard; there are no notifications.
 - **4.8 History.** Its own place for completed tasks and disbanded councils, laid out in the same levels as the living ones, showing what they did and the context they had.
-- **4.9 Delete or copy.** Delete or copy projects, councils and agents, tasks, and documents and files. Deleting warns first, and deleting a higher level deletes everything inside it. Deleted items go to their own place, laid out in the same levels, where each can be restored or, as a second step, erased for good.
+- **4.9 Delete or copy.** Delete or copy projects, councils and agents, tasks, and documents and files. Deleting warns first, and deleting a higher level deletes everything inside it. Deleted items go to a Deleted folder that has the same structure inside as the living view. From there each can be restored or, as a second step, removed completely, conversations included.
 - **4.10 Visuals.** A visuals tab in every part of the dashboard.
 
 Left out for now by the person: showing what a change affects before making it. Kept for the non-functional requirements: everything shown short first and expandable.
