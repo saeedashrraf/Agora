@@ -85,3 +85,12 @@ Then:
 ## Caveat the members asked to have on record
 
 All three ran on the same model and converged quickly. There was no split and no vote.
+
+## The person's response (2026-12-06)
+
+The access step is paused, not finished.
+
+- **Whose access:** whoever runs a project has it.
+- **Kinds of access:** the person did not pick from the kinds offered. In the person's words: "We need to define the system overall structure and architecture and what total control would mean for every part."
+- **Before that:** the person asked whether the old solutions should first be torn down, to see what fits and is kept and what does not fit and is not kept. That became the next step.
+- **Not answered:** whether the person reaches every part or every part comes to them, and when this step is finished. The second batch of questions was not asked.
