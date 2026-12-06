@@ -13,7 +13,8 @@ Each folder holds a result and, beside it, the record of the discussion that pro
 | `rules/` | `rules.md`: the rules agents work from. `examples.md`: illustrations for human readers, given to agents only when there is a problem or the person asks. |
 | `problem/` | `problem.md`: the definition of the problem Agora solves. `problem-discussion.md`: how that definition was reached. |
 | `research/` | Findings on existing solutions and research, one file per group of pains. |
+| `council/` | One folder per council sitting: `result.md` and each member's turns in their own words. |
 
 ## Status
 
-Early. The rules are agreed and the problem definition is in progress. Nothing is built yet.
+Early. The rules are agreed, the problem definition is in progress, and a council has recommended a shape for the solution. Nothing is decided or built yet.

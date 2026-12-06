@@ -66,6 +66,14 @@ Caveat stated by all three members: they agreed quickly and run on the same mode
 
 **Examples opened to the agents.** The person observed that the agent and the council members were not aligned on what a step means, and suggested they may need the examples. From this point the agent uses `examples.md`, and council members may be given it, to calibrate what a step is. This is the case the examples file allows: the person asked for it, and it is stated here openly.
 
-**Structure and push.** The person chose this chat's folder layout and asked for a force push. The repo already held two commits from another chat (a `rules.md` and `record/01-problem/`). Those were kept on a branch named `backup-other-chat` before `main` was overwritten.
+**Structure and push.** The person chose this chat's folder layout and asked for a force push. The repo already held two commits from another chat (a `rules.md` and `record/01-problem/`). Those were kept on a backup branch before `main` was overwritten. The person later recreated the repo from scratch, so that branch no longer exists, and asked that all commits be made under the person's own name.
 
 **Research step.** The person chose two steps together: research earlier attempts, and look at possible solutions. The person asked for new, best working solutions or research papers, not necessarily web apps. Four research agents were used, one per pain group, at the person's choice (Opus, medium effort). Each said its task back before starting and was released only after the say-back matched. Their reports are in `research/`, saved by the researchers themselves, unchanged. The findings have not been checked by anyone other than the researcher who wrote them.
+
+**Solution step.** After the research, the person said the council should come up together with a solution, using the earlier council plus the agent as moderator. Seats and reasons:
+- Expert in requirements engineering: defining what is needed before building is the activity at hand.
+- Expert in multi-agent systems: the pains are about coordinating several agents.
+- The grounder (earlier called the expert in working method and the project's rules). In the person's words: makes sure everyone follows the rules and works according to the current step and its files and the previous step's file.
+- The agent as moderator, without a vote.
+
+The members were given the rules, the problem file, this record, and the four research reports. The examples file was not given. Each member saved its own turns to `council/solution/`, and the others read them there, so no words passed through the moderator. Three rounds; it ended when all three said they had nothing new. All three ran on the same model (Opus, medium effort) and noted that they agreed quickly. The outcome is in `council/solution/result.md`.
