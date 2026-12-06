@@ -1,6 +1,6 @@
 # Agora: epics
 
-Status: the eight epics, and the features of Understanding and of the dashboard, are agreed by the person (2026-12-06). Features of the other six epics, and all user stories, are not written yet. How this was reached is in [epics-discussion.md](epics-discussion.md).
+Status: the eight epics, and the features of Understanding, Councils, and the dashboard, are agreed by the person (2026-12-06). Features of the other five epics (The work, Proof, The record, Models and limits, Projects and access), and all user stories, are not written yet. How this was reached is in [epics-discussion.md](epics-discussion.md).
 
 ## The problem
 
@@ -63,6 +63,32 @@ Decided against by the person: a status on each part of the say-back; marking ge
 **How it solves the problem:** decisions are argued by several agents, on different models if I choose, and each one's words reach the others and me unchanged.
 
 **Removes:** an agent scripting other agents; decisions made on one agent's reading.
+
+#### Features of Councils
+
+Agreed by the person on 2026-12-06. Councils happen inside a project in the dashboard. The stories are not written yet.
+
+Set up:
+
+- **2.1 Calling a council.** Start a council on a question or decision, inside a project. Give it the question and the files that matter. An agent can also ask for one, and I approve.
+- **2.2 Seats.** Agora recommends who sits, with each seat's background and the reason for it. I add, remove, or change any seat, including each member's system prompt and setup, its model type, and its thinking effort. Each seat shows exactly what its member is given (background, the rules and files, who else is present, what it can and cannot do), and I can add more at the start. The one who runs the discussion is shown too, as a seat without a vote, with its prompt and what it may do.
+- **2.3 Way of discussing.** Agora recommends how they discuss, with a reason. I pick it, change it, or combine ways.
+
+Discuss:
+
+- **2.4 The discussion.** Each member speaks once alone before seeing the others. Then the turn goes round, and every member's words reach the others and me unchanged. Members end it when nobody has anything new; I can also end it, or ask for another round.
+- **2.5 Stepping in.** See each agent and what it is currently working on, and view its history, its prompt, and its previous outputs. Speak in the discussion, steer a member, or edit any of those. Editing a member's earlier output replaces the original, stops the current round, and starts a new one with the new input. Members can put questions to me, which wait under Waiting on me (4.7).
+
+Outcome:
+
+- **2.6 What they bring me.** What they agree on, where they differ, and their open questions. Each point shows which member raised it and links to that member's own words. Shown short first, as choices I can decide on, each editable.
+- **2.7 My decisions.** I decide each point: accept, reject, or put it my own way. If they are split, they vote, and I see each vote and its reason.
+
+Afterwards:
+
+- **2.8 When it is over.** The council is disbanded and moves to History (4.8). Its members do not carry out the work it decided. The discussion is saved in the discussion log, and the step's file is created when the step ends. It can be called again by me, or by an agent doing the work that hits a problem with the decision; each time I choose the same members or fresh ones, and whether the earlier outcome is supplied.
+
+Not adopted by the person: a notice when every seat runs on the same model, because members are given different backgrounds and initial prompts. Proof is about the whole project and is not part of a council's outcome.
 
 ### 3. The work
 

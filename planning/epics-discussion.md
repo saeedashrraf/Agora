@@ -105,6 +105,28 @@ The council's one round (RE = requirements engineering, MA = multi-agent systems
 
 The person asked that from now on each suggestion shows which council member made it.
 
+## Features of Councils
+
+Worked the same way. The agent drafted eight features in four stages of a council's life. The person kept six, edited two (seats also cover each member's system prompt, setup, model type, and thinking effort; proof is about the whole project and does not belong in a council's decisions), and added one: viewing an active discussion, with each agent's work, history, prompt, and previous outputs, and editing any part of those.
+
+The council's one round (RE = requirements engineering, MA = multi-agent systems, G = the grounder; same model, each alone):
+
+| Suggested | By | The person's decision |
+| --- | --- | --- |
+| Say when every seat is on the same model | MA | Not adopted: different backgrounds and initial prompts are provided, so this should not happen |
+| Show exactly what each member is given | G | Yes, with the option for the person to add more at the start |
+| Show the one who runs the discussion as a seat too | G | Yes |
+| Who ends a discussion | RE | Yes: members end it; the person can end it or ask for another round |
+| Merge viewing an active discussion into stepping in | RE, G | Merged |
+| Mark the person's edit of a member's earlier output, keep the original | RE, MA, G | No: the edit replaces the original, stops the current round, and starts a new one with the new input |
+| Each point links to the member's own words | RE, MA | Yes |
+| A split vote: each vote or only the result | RE | Each vote and its reason |
+| Save the outcome and the discussion as project documents | RE, G | Saved in the discussion log; the step's file is created when the step ends |
+| Calling it again works like reopening | RE | Yes; the person chooses whether the earlier outcome is supplied |
+| An agent doing the work can call it again | G | Yes |
+| Same members or fresh ones when called again | MA | The person chooses each time |
+| Number in the order things happen | G | Yes |
+
 ## Next
 
-Features of Councils, then the remaining epics, then user stories inside each feature.
+Features of the remaining five epics, then user stories inside each feature.
