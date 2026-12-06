@@ -1,6 +1,6 @@
 # Agora: epics
 
-Status: the eight epics and the features of the dashboard are agreed by the person (2026-12-06). Features of the other seven epics, and all user stories, are not written yet. How this was reached is in [epics-discussion.md](epics-discussion.md).
+Status: the eight epics, and the features of Understanding and of the dashboard, are agreed by the person (2026-12-06). Features of the other six epics, and all user stories, are not written yet. How this was reached is in [epics-discussion.md](epics-discussion.md).
 
 ## The problem
 
@@ -32,6 +32,29 @@ The goal of each epic is agreed. The "how it solves the problem" lines are the a
 **How it solves the problem:** nothing starts until an agent has said the idea back and I have confirmed it. What I said is kept apart from what it guessed, and it asks when something is missing.
 
 **Removes:** the agent assumes instead of asking.
+
+#### Features of Understanding
+
+Agreed by the person on 2026-12-06. Understanding happens inside a project in the dashboard. It runs at the start of a project, and again whenever the owner asks for it. The stories are not written yet. In brackets: where each feature shows up on the dashboard.
+
+Before the loop:
+
+- **1.1 Bringing the idea.** Type a rough idea to start. Attach files or links, or point to an imported project. [Started from 4.1; files appear under 4.3.]
+
+The loop, repeating until the owner says it is right:
+
+- **1.2 The say-back.** Read what the agent understood, in its own words. See what I said kept apart from what it guessed, what it looked up and where, and what is new since the last say-back. [Inside the project, 4.2, as its current step, and under 4.7.]
+- **1.3 Responding.** Comment on a single part, reply to the whole, edit its text directly, or add more material. [Where the say-back waits, 4.7.]
+- **1.4 Asking for more.** Ask it to expand any part. Ask for a diagram: it suggests kinds that fit, and I pick one or name my own. [Diagrams appear in the visuals tab, 4.10.]
+- **1.5 Its questions to me.** When something is missing it asks me instead of guessing. Each question comes with options and room for my own answer. [Queued under 4.7.]
+- **1.6 Bringing in other agents,** only if needed. An agent can ask for another, with its job and reason, and I approve; I also have a button to add agents myself; it is not limited to one. Each agent that joins says the understanding back before taking part. Several agents working out the understanding are a council (epic 2). I see where they differ as well as what they share. [Requests wait under 4.7; each agent appears under 4.6.]
+
+After the loop:
+
+- **1.7 Confirming.** Say the understanding is right. It is saved as a document of the project, along with the discussion log that shows how it was reached. [4.3; the finished step goes to 4.8.]
+- **1.8 Reopening.** Reopen a confirmed understanding later. It goes through the same loop, the earlier version is kept, and agents working from it are told.
+
+Decided against by the person: a status on each part of the say-back; marking generated answers as generated. Not answered, so left as two features: merging 1.3 and 1.4.
 
 ### 2. Councils
 

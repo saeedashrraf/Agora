@@ -79,6 +79,32 @@ After seeing the ten features, the person edited three of them:
 
 A rule changed as a result. The discussing rule said nobody tells a member what to say. The person decided the project owner may; agents may not do it to each other. The rules file was updated with the person's permission.
 
+## The dashboard is the whole app
+
+Asked how Understanding ties to the dashboard, the agent put the underlying question to the person, who answered: the dashboard is the whole app, and understanding happens inside a project in it. This applies to every epic. The agent mapped each Understanding feature to the dashboard feature where it shows up; the person confirmed the mapping with two edits (the owner's own button to add agents, not limited to one; the discussion log saved with the confirmed understanding).
+
+## Features of Understanding
+
+Worked the same way. The agent drafted seven features laid out as a loop. The person kept six and moved bringing in another agent inside the loop, before confirming and only if needed.
+
+The council's one round (RE = requirements engineering, MA = multi-agent systems, G = the grounder; same model, each alone):
+
+| Raised | By | The person's decision |
+| --- | --- | --- |
+| Show what changed since the last say-back | RE, MA | Mark what is new |
+| A status on each part (said, guessed, confirmed, open) | RE | No |
+| Merge Responding and Asking for more | RE | Not answered; left as two |
+| Questions come with options and room for an own answer | RE, MA, G | Yes |
+| Mark generated answers as generated | G | No |
+| Show where agents differ, not only what they share | RE, MA | Yes |
+| Joining agents say the understanding back first | G | Yes |
+| Are several agents here a council? | RE, G | Yes, a council |
+| New feature: reopening a confirmed understanding | RE, MA, G | Yes |
+| Renumber in the order things happen | RE, MA, G | Yes |
+| When does understanding happen? | RE | At the start, and whenever the person asks |
+
+The person asked that from now on each suggestion shows which council member made it.
+
 ## Next
 
-Features of the next epic, then the rest, then user stories inside each feature.
+Features of Councils, then the remaining epics, then user stories inside each feature.
