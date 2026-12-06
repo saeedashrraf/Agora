@@ -1,0 +1,131 @@
+# Agora: epics
+
+Status: the eight epics and the features of the dashboard are agreed by the person (2026-12-06). Features of the other seven epics, and all user stories, are not written yet. How this was reached is in [epics-discussion.md](epics-discussion.md).
+
+## The problem
+
+One person wants a piece of work done by several AI agents. Today that goes wrong in four ways:
+
+- Agents act on their own reading: they assume, run ahead, and script each other.
+- Agents don't get the right part or the same understanding.
+- The person loses sight and control of the work.
+- The person can't verify or understand what comes out.
+
+Agora is a web app that answers this by running the agents itself, on the LLMs the person chooses, and by enforcing a way of working: understand first, one agreed step at a time, discuss before deciding, and show why a result is right. The person brings a rough idea and leaves with a result they can see is right, having been able to see into the work and step in at any point.
+
+## What the words mean here
+
+- **Epic:** a big user goal that is also a major part of the system.
+- **Feature:** a group of related user stories inside an epic.
+- **User story:** one thing a particular user does with the product, and why, written from their side and small enough to build and test. It is not a pain said again as a wish, not a rule, not a quality, and not something an agent should do.
+
+"I" below is the project owner: whoever runs a project.
+
+## The epics
+
+The goal of each epic is agreed. The "how it solves the problem" lines are the agent's drafting from the rules.
+
+### 1. Understanding
+
+**Goal:** get my rough idea understood before anything is built on it.
+
+**How it solves the problem:** nothing starts until an agent has said the idea back and I have confirmed it. What I said is kept apart from what it guessed, and it asks when something is missing.
+
+**Removes:** the agent assumes instead of asking.
+
+### 2. Councils
+
+**Goal:** have each decision argued out by agents who challenge each other, and get their questions and what they agree on.
+
+**How it solves the problem:** decisions are argued by several agents, on different models if I choose, and each one's words reach the others and me unchanged.
+
+**Removes:** an agent scripting other agents; decisions made on one agent's reading.
+
+### 3. The work
+
+**Goal:** agree each next step from at least two options, each with its reason and a known end. Have the work done by agents that each know their own part, working from a plan I agreed. Approve any agent that is added, with its job and reason.
+
+**How it solves the problem:** each step is chosen from options with reasons. The work is split under a plan, each agent gets its own part and says it back, and nobody joins without my approval.
+
+**Removes:** agents run ahead; splitting is hard; briefs are unclear; no shared understanding.
+
+### 4. The dashboard
+
+**Goal:** the main control center, where I see, answer, steer, or stop everything.
+
+- It starts with all my projects.
+- I step into a project to see its current step, the councils running, the tasks under way, and the documents and files of the project and of each step.
+- I step into a council to see its agents, or into a task to see its progress.
+- For any agent I see its setup, its prompts, and its state.
+- I can step into completed tasks and disbanded councils to see what they did and the context they had.
+- Everything agents are waiting on me for is answered here, and I can see what is blocked until I do.
+- This includes seeing active discussions, stopping them, editing the inputs used for a discussion, and editing the roles.
+
+**How it solves the problem:** one place to see everything by stepping in, to answer what is waiting, and to steer or stop any part, short first and expandable.
+
+**Removes:** can't tell what agents are doing; can't stop or redirect; hard to track the project; walls of text.
+
+#### Features of the dashboard
+
+Agreed by the person on 2026-12-06. A feature is a group of related user stories; the stories are not written yet.
+
+What can be done to each thing:
+
+| | See | Pause, resume | Stop | Edit | Delete, copy |
+| --- | --- | --- | --- | --- | --- |
+| Project | yes | yes | yes | | yes |
+| Council | yes | | yes | yes | yes |
+| Task | yes | yes | yes | | yes |
+| Agent | yes | yes | yes | yes | yes |
+| Files | yes | | | yes | yes |
+
+- **4.1 All projects.** See every project, running or completed, and step into one.
+- **4.2 Inside a project.** See its current step, the councils running, the tasks under way, and what is done and left. See what has been spent against its limits. Pause, stop, or resume the project; stopping it stops every agent running in it.
+- **4.3 Documents and files.** See, open, edit, and add the documents and files of a project and of each step. Create new files in a project.
+- **4.4 Councils: watch and control.** See a council's agents and roles, and the discussion as it happens. Stop it. Edit its inputs. Edit its roles. A council has no pause or resume.
+- **4.5 Tasks: watch and control.** See a task's progress and the agents doing it. Pause, stop, or resume it; each applies to every agent in the task. See what it has spent against its limits.
+- **4.6 Agents: inspect and control.** See any agent's setup, prompts, and state. Pause, redirect, stop, or resume it. Choose its model provider, model, and reasoning effort. See what it has spent against its limits. The project owner may steer any agent or tell it what to say, council members included; agents may not do that to each other.
+- **4.7 Waiting on me.** See everything agents are waiting for me to answer, and answer it. See what is blocked until I do. Shown when I look at the dashboard; there are no notifications.
+- **4.8 History.** Its own place for completed tasks and disbanded councils, laid out in the same levels as the living ones, showing what they did and the context they had.
+- **4.9 Delete or copy.** Delete or copy projects, councils and agents, tasks, and documents and files. Deleting warns first, and deleting a higher level deletes everything inside it. Deleted items go to their own place, laid out in the same levels, where each can be restored or, as a second step, erased for good.
+- **4.10 Visuals.** A visuals tab in every part of the dashboard.
+
+Left out for now by the person: showing what a change affects before making it. Kept for the non-functional requirements: everything shown short first and expandable.
+
+### 5. Proof
+
+**Goal:** know a result is right, and be able to show why. Confirm each finished part before parts are joined.
+
+**How it solves the problem:** each result is checked against what was agreed, with the alternatives that lost on file, and each part is confirmed before it is joined to the rest.
+
+**Removes:** nothing shows the right thing was built; agents clash; the project grows beyond need.
+
+### 6. The record
+
+**Goal:** find out later why anything was decided or built.
+
+**How it solves the problem:** every decision is kept with its reasons and the discussion behind it, so anything can be traced back.
+
+**Removes:** the project becomes a black box.
+
+### 7. Models and limits
+
+**Goal:** use the LLMs I choose, within the cost, speed, and time I set.
+
+**How it solves the problem:** I choose the model for each agent and set the limits for each task, and Agora runs the models itself.
+
+**From:** the person's decisions, not a pain.
+
+### 8. Projects and access
+
+**Goal:** start a project or import one from a repo or a folder, come back to it, browse completed projects, get results out as files or to a repo, and decide who else can see it.
+
+**How it solves the problem:** projects can be started, imported, revisited, exported, and shared on my terms.
+
+**From:** the person's additions, not a pain.
+
+## Left open
+
+- Where a council's roles and inputs are set up: the dashboard holds editing them, as the person wrote; whether setting them up first belongs to Councils was asked and not answered.
+- Completed projects appear both in Projects and access (browsing) and at the dashboard's top level. Both were left in.
+- The record keeps the history of finished tasks and disbanded councils; the dashboard is where it is looked at. This reading is the agent's.

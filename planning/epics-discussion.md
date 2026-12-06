@@ -1,0 +1,77 @@
+# Agora: epics, discussion record
+
+A summary of how the epics in `epics.md` were reached. Written by the agent on 2026-12-06.
+
+## Why this step started
+
+The council had produced 18 user stories. The person rejected them as a rewording of the problem document and said the work was straying. At the person's request the agent realigned on the problem as a software project and on what a user story is; that is recorded at the end of `problem/problem-discussion.md`.
+
+## Settling the words
+
+The agent first proposed going by "moments". The person asked what a moment was and suggested epics, then features, then user stories. The agent dropped its own word. Its first two definitions of epic and feature were both rejected. The agent then asked instead of guessing, and the person gave the definitions now in `epics.md`: an epic is a big user goal and also a major part of the system; a feature is a group of related stories. The person asked for the check on each story to be left out for now.
+
+## Drafting
+
+The person chose that the agent drafts and the person corrects. The agent drafted eight epics. The person kept seven as written, edited the dashboard (adding seeing and stopping discussions, editing their inputs, and editing roles), and added two things: browsing completed projects, and importing a project from a repo or a folder. Both additions were placed inside Projects and access at the person's choice.
+
+## One council round
+
+The person asked for a council round, with the members given the files and the alignment first, to improve, combine, edit, add, or delete epics. The same three members sat (requirements engineering, multi-agent systems, the grounder), each speaking once without seeing the others. The agent stopped after that round because the three had reached nearly the same conclusions alone; this was the agent's choice and was told to the person. All three ran on the same model.
+
+What they proposed, and what the person decided:
+
+| Proposal | Raised by | The person's decision |
+| --- | --- | --- |
+| Name the part of the system in every epic | All three | No, goals are enough |
+| A new epic for agreeing each next step | All three | Folded into The work |
+| A place to answer what agents are waiting on | All three | The dashboard extended to "see, answer, steer, or stop" |
+| The work: approve any agent that is added | One | Yes |
+| Proof: confirm each finished part before joining | Two | Yes |
+| Results leaving Agora | One, as a question | Added to Projects and access |
+| Where a council's roles and inputs are set | One, as a question | Not answered |
+
+All three said nothing should be combined or deleted, and would keep Proof and The record apart.
+
+## The dashboard picture
+
+The person described the dashboard as the main control center: the scope starts with multiple projects; stepping into a project shows its councils, tasks, and current step; stepping into those shows the agents in a council or the progress of a task. The person then added: the documents and files of each project and step; the agents with their setup, prompts, and state; and completed tasks and disbanded councils with what they did and their context. All of it was placed in the dashboard epic.
+
+## The whole picture
+
+The person confirmed the eight epics as the full picture, then asked for a more holistic presentation: the problem as text, the epics with how each solves it, and a choice of diagrams. The agent presented those. Five kinds of diagram were offered (context, epic map, dashboard levels, a project from start to end, pains against epics); none has been chosen or drawn yet.
+
+## Working instructions the person gave during this step
+
+- No file is written without asking first. Council members may save their own turns, used only for saving and for passing turns between members.
+- Commits go out under the person's name, never as the agent.
+- Output is interactive, not walls of text.
+
+## Features of the dashboard
+
+Worked as with the epics: the agent drafted, the person corrected, the council had one round, the person decided.
+
+The agent drafted eight features from the dashboard epic as the person had worded it. The person kept all eight and added two: delete or copy (confirmed as applying to projects, councils and agents, tasks, and documents and files), and choosing the model provider, model, and reasoning effort (placed inside the agents feature at the person's choice).
+
+The council's one round (same three members, same model, each alone) tested the features against the dashboard's own goal, "see, answer, steer, or stop everything". What they raised, and what the person decided:
+
+| Raised | By | The person's decision |
+| --- | --- | --- |
+| Tasks can only be watched | All three | Pause, stop, resume a task; each applies to every agent in it |
+| Delete conflicts with the record | All three | Delete after a warning; deleted items restorable, then erasable for good as a second step |
+| Councils cannot pause or resume | Two | No, stop is enough |
+| No way to stop a whole project | Two | Pause, stop, and resume a project; stopping stops every agent in it |
+| Spending against limits is not shown | Two | Shown for project, task, and agent |
+| Files can only be seen and opened | Two | See, open, edit, add, and create new files |
+| What "redirect" means for a council member | Two | The owner may steer any agent or tell it what to say; agents may not do that to each other |
+| See what a change affects first | One | Not now |
+| The brief and visual plan have no home | One | A visuals tab in every part of the dashboard |
+| Being told when something waits | One | Only when the person looks |
+| Where history lives | One | History and deleted items each get their own place, laid out in the same levels as the living ones |
+
+The agent first presented the council's proposals as a flat list of eleven cards. The person objected: individual points must be editable, and things must be presented in the best possible representation instead of long incohesive lists. The agent redid it as a grid of things against actions, one item open at a time, each with its own edit box.
+
+A rule changed as a result. The discussing rule said nobody tells a member what to say. The person decided the project owner may; agents may not do it to each other. The rules file was updated with the person's permission.
+
+## Next
+
+Features of the next epic, then the rest, then user stories inside each feature.
