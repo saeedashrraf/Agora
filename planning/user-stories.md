@@ -93,7 +93,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  D1[D1-D4, D37 all projects] --> D5[D5-D7, D34, D36 project]
+  D1[D1-D4, D37 all projects] --> D5[D5-D7, D34, D36, D38 project]
   D5 --> D8[D8-D10 files]
   D5 --> D11[D11-D13 council]
   D5 --> D14[D14-D18 task]
@@ -145,6 +145,7 @@ flowchart TD
 | D35 | 3.6 | See a small failure mark on an agent that hit a provider error, while the rest of the work carries on, so I notice without being stopped. |
 | D36 | 3.1, 3.4, 3.6 | Switch between branches, of a project's repo or of a forked council or agent, and create new ones, so I can work on variants side by side. |
 | D37 | 3.1 | **E:** edit a shared project's files and documents and talk to single agents, so I can help without being able to delete the project or start a council. |
+| D38 | 3.3 | Roll back changes in a project's repo, by a soft reset that keeps the changes or a hard reset that discards them, so I can undo work that went wrong. |
 
 ## 4. Proof
 
@@ -165,7 +166,7 @@ flowchart LR
 | P7 | 4.4 | Agree how finished parts are joined, from what the agents suggest, before they are joined, so the whole is put together my way. |
 | P6 | 4.4 | See the joined whole checked against what success means for the step, so I know the parts work together. |
 
-**Total: 84 stories** (U 18, C 22, D 37, P 7). The council agreed 78. D33 to D37 and P7 come from the person, who also set the three permissions in D3 and D4.
+**Total: 85 stories** (U 18, C 22, D 38, P 7). The council agreed 78. D33 to D38 and P7 come from the person, who also set the three permissions in D3 and D4.
 
 
 
@@ -191,6 +192,7 @@ flowchart LR
 | How each model's dollar cost is calculated can be tuned, as a story of its own. | D33 |
 | How finished parts are joined: the agents suggest and I agree. | P7 |
 | Downloading and forking a repo are one story with getting results out. | D10 |
+| I can roll back changes, with soft and hard resets. The person asked for this in D10; the agent wrote it as its own story because it undoes work and D10 takes work out. | D38 |
 
 ## Settled by the agent from the features' own words
 
@@ -234,4 +236,4 @@ The person said these were bookkeeping, not product questions. The person can ov
 | K11 | Each story is one line of about 25 words or fewer, starting with the user's verb. | D (reworded by G and SE, agreed by all five) |
 | K12 | No story settles a question still open for the person; where one leans one way, it is marked `*` and points to the question. | RE |
 
-The person's edits and decisions (D3, D4, D10, D16, D33 to D37, P7, C2, C22, U18) were made after the checks and have not been through them.
+The person's edits and decisions (D3, D4, D10, D16, D33 to D38, P7, C2, C22, U18) were made after the checks and have not been through them.
