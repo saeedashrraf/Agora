@@ -117,7 +117,7 @@ flowchart TD
 | D7 | 3.2 | Pause, resume, or stop a project, acting on every agent in it, so nothing keeps running or spending. |
 | D8 | 3.3 | See and open the documents and files of a project and of each step, so I can check what agents produced. |
 | D9 | 3.3 | Edit, add, or create files in a project, so agents work from my version. |
-| D10 | 3.1, 3.3 | Download a project's files or repo, push results to a repo, or fork the repo, so I can use the work outside Agora. |
+| D10 | 3.1, 3.3 | Download a project's files or repo, push results to a repo (force push when I choose), or fork the repo, so I can use the work outside Agora. |
 | D11 | 3.4 | Stop a council and resume it later, so a council going wrong costs nothing more while I look. |
 | D12 | 3.4 | Edit a council's inputs, so it works from the right material. |
 | D13 | 3.4 | Restore a council and all its agents to an earlier step, overwriting or forking, so I can retry from before it went wrong. |
@@ -191,7 +191,7 @@ flowchart LR
 | A recalled council, and a success definition written by an agent or a council, both wait for my approval. | C2, C22 |
 | How each model's dollar cost is calculated can be tuned, as a story of its own. | D33 |
 | How finished parts are joined: the agents suggest and I agree. | P7 |
-| Downloading and forking a repo are one story with getting results out. | D10 |
+| Downloading and forking a repo are one story with getting results out. Pushing includes a force push. | D10 |
 | I can roll back changes, with soft and hard resets. The person asked for this in D10; the agent wrote it as its own story because it undoes work and D10 takes work out. | D38 |
 
 ## Settled by the agent from the features' own words
