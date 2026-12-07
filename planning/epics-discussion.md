@@ -163,6 +163,12 @@ What visuals show was defined bottom up at the person's direction, so no level r
 
 The agent ran the council's 12 checks over the 35 new or changed stories and reported five failing. The person chose the fixes: the canvas stories moved to Councils (C23 to C27), diagrams and feature numbers corrected, and C23 no longer repeating C4 to C9. The person chose not to shorten the long stories, to keep D10 as one story, and to keep the permissions and the editor's limits inside D4 and D37. The person approved the stories on 2026-12-07: 100 in all.
 
+## The five levels
+
+While prototypes of the screens were being made, the person described the levels as agent, then task or council, then project, then all projects, and asked to be challenged against the stories. The agent pointed to four places where the stories did not fit four levels: steps, Understanding, agents under both councils and tasks, and Proof. The person decided: a step is a level that is opened; Understanding is the first step of every project; a reused agent is a separate agent because it has its own context; Proof lives inside the task.
+
+Three more rounds followed. The person decided that the next step is chosen in the step's view and that choosing closes the step, creates its two files, and opens the new one; that any step can be reopened by overriding from a chosen point, with later work moved to Deleted, or by forking a parallel path; that restoring an item restores what it depends on and returns as a new path; that project paths and repo branches are separate; and that copy means copy and paste, across projects, as it stood or as setup only. The agent had first misread copy as a way to keep a step before overriding it, and the person corrected that. The person asked for a story for pausing or stopping a step. On what pausing a step does to a council inside it, the person decided it pauses the council. The screen map was redrawn with five levels and saved as screen-map.md.
+
 ## Next
 
 Functional and non-functional requirements.

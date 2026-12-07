@@ -5,6 +5,8 @@ Status: written by a council of five members (RE requirements engineering, MA mu
  Every story is from all five round-1 lists, except that D32's replace and remove part comes from four (RE, MA, SE, D).
 The user is **O**, the project owner, unless **V** (a viewer) or **E** (an editor) is marked; O gives both their permission. Each story reads *I [do], so that [why]*. An action shared by several features is written once and carries all their numbers.
 
+The screens and their levels are drawn in [screen-map.md](screen-map.md).
+
 ## The owner's path
 
 ```mermaid
@@ -16,7 +18,7 @@ flowchart LR
   C21 -->|needs a decision| C1[C1-C20, C23-C27 council] --> C21
   C21 --> D14[D14-D18 plan, tasks] --> P1[P1-P6 proof] --> D14
   W[D23-D24 waiting on me] -.-> U3 & C1 & D14
-  U17 -.->|U18 reopen| U3
+  U17 -.->|U18 reopen a step| U3
   C1 & D14 --> A[D19-D22 agents]
   V[D31, D40-D48 visuals] -.-> C1 & D14 & A
 ```
@@ -53,7 +55,7 @@ flowchart LR
 | U15 | 1.6 | Read each joining agent's say-back before it takes part, so I know it understood the same thing. |
 | U16 | 1.6 | See where the agents' understandings differ and what they share, so I settle differences before confirming. |
 | U17 | 1.7, 3.3 | Confirm the understanding and find it saved with its discussion log, so work starts from what I confirmed. |
-| U18 | 1.8 | Reopen a confirmed understanding, keeping the earlier version, so I can change course without losing it. |
+| U18 | 1.8, 3.2 | Reopen any step, Understanding included, from a point I choose, after a warning that what came after it moves to Deleted, so I can change course. |
 
 ## 2. Councils
 
@@ -88,7 +90,7 @@ flowchart LR
 | C18 | 2.7 | Accept, reject, or put each point my own way, so every decision is mine. |
 | C19 | 2.7 | See each vote and its reason when members are split, so I decide knowing both sides. |
 | C20 | 2.8 | Call a council again with same or fresh members, with or without the earlier outcome, so the old answer weighs only as I choose. |
-| C21 | 2.9 | Pick, change, or send to a council one of at least two next-step options, each with reason and known end, so I choose, not drift. |
+| C21 | 2.9 | In a step's view, pick, change, or send to a council one of at least two next-step options, each with reason and known end, so I choose, not drift. |
 | C22 | 2.9, 3.5 | Define what success means for a step or task, or approve one an agent or council defined, so its end can be checked. |
 | C23 | 2.2, 2.3 | See a council as a canvas of seats, files, and links, opening on Agora's recommended setup, so I shape it by seeing it. |
 | C24 | 2.3 | Choose which members hear which, by adding or cutting links on the canvas, with everyone hearing everyone unless I change it, so the discussion flows as I intend. |
@@ -100,7 +102,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  D1[D1-D4, D37 all projects] --> D5[D5-D7, D36, D38 project]
+  D1[D1-D4, D37 all projects] --> D5[D5-D7, D36, D38, D49-D52 project and steps]
   D5 --> D8[D8-D10 files]
   D5 --> D11[D11-D13 council]
   D5 --> D14[D14-D18 task]
@@ -120,7 +122,7 @@ flowchart TD
 | D2 | 3.1 | Import a project from a repo or a folder, so agents start from what I already have. |
 | D3 | 3.1, 3.11 | Choose who else can open a project and with which permission, editor or viewer, so others can follow it without me sending files. |
 | D4 | 3.1 | **V:** open a project shared with me, so I can follow the work. Permissions are owner, editor, or viewer. |
-| D5 | 3.2 | See a project's current step, councils, tasks, and what is done and left, so I know where it stands. |
+| D5 | 3.2 | See a project's steps, on one path or several, with the current step and what is done and left, so I know where it stands. |
 | D6 | 3.2, 3.5, 3.6 | See what a project, task, or agent has spent against its limits, so nothing overruns unseen. |
 | D7 | 3.2 | Pause, resume, or stop a project, acting on every agent in it, so nothing keeps running or spending. |
 | D8 | 3.3 | See and open the documents and files of a project and of each step, so I can check what agents produced. |
@@ -128,7 +130,7 @@ flowchart TD
 | D10 | 3.1, 3.3 | Download a project's files or repo, push results to a repo (force push when I choose, after a warning), or fork the repo, so I can use the work outside Agora. |
 | D11 | 3.4 | Stop a council and resume it later, so a council going wrong costs nothing more while I look. |
 | D12 | 3.4 | Edit a council's inputs, so it works from the right material. |
-| D13 | 3.4 | Restore a council and all its agents to an earlier step, overwriting or forking, so I can retry from before it went wrong. |
+| D13 | 3.4 | Restore a council and all its agents to an earlier point, overwriting or forking, so I can retry from before it went wrong. |
 | D14 | 3.5 | Agree the plan, the step split into tasks with measurable ends, before work starts, so nothing runs ahead. |
 | D15 | 3.5 | Accept or change which agent does which task, so each agent has its own part. |
 | D16 | 3.5 | Set a task's own cost, speed, and time limits, overriding the project's, so it stays within what I allow. |
@@ -137,14 +139,14 @@ flowchart TD
 | D19 | 2.5, 3.6 | See any agent's setup, prompts, state, current work, and full conversation, so nothing about it is a black box. |
 | D20 | 2.5, 3.6 | Message, redirect, or tell any agent what to say, council members included, so I steer it directly. |
 | D21 | 3.6 | Pause, stop, or resume one agent, so I correct it without stopping the rest. |
-| D22 | 3.6 | Restore one agent's conversation to an earlier step, overwriting or forking, so I undo its wrong turn and keep the others' work. |
+| D22 | 3.6 | Restore one agent's conversation to an earlier point, overwriting or forking, so I undo its wrong turn and keep the others' work. |
 | D23 | 3.7 | See everything waiting on me in a project and what each item blocks, so I answer the most blocking first. (Items are answered by U12, U13, C2.) |
 | D24 | 3.7 | Generate a suggested answer, clarification, or diagram of a waiting item, so I see quickly what it needs. |
 | D25 | 2.8, 3.8 | Browse completed tasks and disbanded councils in the same levels as live ones, with their context, so past work is found the same way. |
 | D26 | 3.8 | Go from anything decided or built to the discussion behind it, so I can see why. |
-| D27 | 3.9 | Delete a project, council, agent, task, or file after a warning that everything inside goes too, so I clear what I don't need safely. |
-| D28 | 3.9 | Copy a project, council, agent, task, or file, so I can try a variant without touching the original. |
-| D29 | 3.9 | Restore an item from the Deleted folder, laid out like the living view, so a delete costs nothing if I was wrong. |
+| D27 | 3.9 | Delete a project, step, council, agent, task, or file after a warning that everything inside goes too, so I clear what I don't need safely. |
+| D28 | 3.9 | Copy a project, step, council, agent, task, or file and paste it where it fits, in this project or another, so I reuse it without touching the original. |
+| D29 | 3.9 | Restore an item from the Deleted folder, laid out like the living view, together with what it depends on, so a delete costs nothing if I was wrong. |
 | D30 | 3.9 | Remove an item from Deleted for good, conversations included, so nothing of it is kept or used again. |
 | D31 | 3.10 | Open the visuals of the level I am in, all projects, a project, a council, a task, or an agent, so I see that part at a glance. |
 | D32 | 3.11 | Connect a model provider to a project with its API key, and replace or remove the key, so agents run on providers I control. |
@@ -164,6 +166,11 @@ flowchart TD
 | D46 | 3.10 | See a project's steps, councils, and tasks drawn as one map and open any of them from it, so I find my way by the picture. |
 | D47 | 3.10 | See a project's steps on a timeline, each with the decision that ended it, so I see how it got here. |
 | D48 | 3.10 | Find the diagrams made while the understanding was worked out, so I can return to them. |
+| D49 | 3.2 | Pause, resume, or stop a step, acting on every task, council, and agent in it, so one stage of the work halts without stopping the project. |
+| D50 | 3.2 | Open a step and see its plan, what success means, its tasks, its councils, and its files, so I work on one stage at a time. |
+| D51 | 3.2 | Fork a new path from a point in any step, leaving the original path untouched, so two versions of the project run side by side. |
+| D52 | 3.2 | Switch between a project's paths, so I can work on either version. |
+| D53 | 3.9 | Choose, when pasting, whether an item comes as it stood or as its setup only, so it arrives finished or ready to run. |
 
 ## 4. Proof
 
@@ -184,7 +191,7 @@ flowchart LR
 | P7 | 4.4 | Agree how finished parts are joined, from what the agents suggest, before they are joined, so the whole is put together my way. |
 | P6 | 4.4 | See the joined whole checked against what success means for the step, so I know the parts work together. |
 
-**Total: 100 stories** (U 18, C 27, D 48, P 7). The council agreed 78. D33 to D48, C23 to C27, and P7 come from the person, who also set the three permissions in D3 and D4.
+**Total: 105 stories** (U 18, C 27, D 53, P 7). The council agreed 78. D33 to D53, C23 to C27, and P7 come from the person, who also set the three permissions in D3 and D4.
 
 
 
@@ -221,6 +228,23 @@ flowchart LR
 | A force push and a hard reset each warn before they run. | D10, D38 |
 | I can roll back changes, with soft and hard resets. The person asked for this in D10; the agent wrote it as its own story because it undoes work and D10 takes work out. | D38 |
 
+## Decided by the person (2026-12-08)
+
+The person and the agent went through the levels of the product against the stories. The stories did not say that a step is opened, and treated reopening, copying, and restoring more narrowly.
+
+| Decision | Stories |
+|---|---|
+| There are five levels: all projects, project, step, task or council, agent. A step is opened like the others. | D5, D50 |
+| Understanding is the default first step of a project. | Definitions |
+| Choosing the next step happens in the step's view. It closes the step, creates its two files, creates the new step, and moves to it. | C21 |
+| Any step can be reopened from a point I choose. It warns, and what came after moves to Deleted. Or I fork a new path that runs in parallel. | U18, D51, D52 |
+| Deleted items can be restored. Restoring step 4 restores step 3 as well; restoring step 3 restores only step 3. A restored item returns as a new path. | D29 |
+| A project's paths and its repo's branches are separate. | D36, D52 |
+| Copy means copy and paste. A step, council, task, agent, or file can be pasted into another project, as it stood or as setup only, chosen when pasting. A pasted step becomes that project's next step. It is pasted as is, and its agents say their part back first. | D28, D53 |
+| A step can be paused, resumed, or stopped. Pausing a step pauses its councils too, although a council cannot be paused on its own. | D49, D11 |
+| A reused agent has its own context and is a separate agent. No set of ready agents is kept; copying is enough. | Definitions |
+| Proof lives inside the task; the check of the whole lives in the step. | P1 to P6 |
+
 ## Settled by the agent from the features' own words
 
 The person said these were bookkeeping, not product questions. The person can overrule any of them.
@@ -240,9 +264,9 @@ The person said these were bookkeeping, not product questions. The person can ov
 
 | Kind | Items |
 |---|---|
-| Agent and system acts | agents told on reopen (U18); members speak alone first; members end the discussion; the council is disbanded; the discussion is saved in the log and the step's file is created when the step ends (2.8); an agent restates its task, readable in D19 (question 13) |
-| Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8); an edit to a council's setup while it runs stops and restarts that round; with no moderator, how the turn passes is defined in the council's shared prompt (C27) |
-| Definitions | several agents working out the understanding are a council (1.6) |
+| Agent and system acts | choosing the next step closes the current step, creates its result file and its discussion file, opens the new step, and shows it (C21); a pasted step becomes the next step of the project it lands in; a pasted item's agents say their part back against that project's understanding before it runs; an item restored from Deleted returns as a new path, so it does not disturb what replaced it; agents told on reopen (U18); members speak alone first; members end the discussion; the council is disbanded; the discussion is saved in the log and the step's file is created when the step ends (2.8); an agent restates its task, readable in D19 (question 13) |
+| Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8); an edit to a council's setup while it runs stops and restarts that round; going back to a step is done by overriding or by forking, and nothing else; a council is paused only with its step, never on its own; restoring an item restores what it depends on, not what depends on it; a pasted item is at most in the state it had where it was copied; with no moderator, how the turn passes is defined in the council's shared prompt (C27) |
+| Definitions | the levels are all projects, project, step, task or council, agent; Understanding is the first step of every project; several agents working out the understanding are a council (1.6); an agent reused elsewhere is a separate agent with its own context; a project's paths are separate from its repo's branches; each thing lives at one level and the levels above show it rolled up (files in the project, success in the step and its part in each task, proof in the task and the whole-check in the step) |
 | Qualities | short first, expandable; no notifications; words unchanged |
 | Acceptance notes | pause and stop act between model calls, and a call in flight is finished or cancelled visibly; "words unchanged" means the stored text is what the model returned; the settings of C4 to C9 are made on the council's canvas (C23); U5: after a reopen, "new" is measured against the confirmed version; D19's conversation includes what other agents sent it; D35: only the failing agent waits |
 
@@ -263,4 +287,4 @@ The person said these were bookkeeping, not product questions. The person can ov
 | K11 | Each story is one line of about 25 words or fewer, starting with the user's verb. | D (reworded by G and SE, agreed by all five) |
 | K12 | No story settles a question still open for the person; where one leans one way, it is marked `*` and points to the question. | RE |
 
-The person's edits and decisions came after the council's checks. The agent ran the 12 checks over them on 2026-12-07 and applied the fixes the person chose. By the person's choice, D10 stays one story with four actions, D4 and D37 keep the permissions and the editor's limits inside the story, and the stories longer than about 25 words were not shortened (C24, C27, D31, D35, D36, D38, D39, D42, D43, D45).
+The person's edits and decisions came after the council's checks. The agent ran the 12 checks over them on 2026-12-07 and applied the fixes the person chose. The stories changed or added on 2026-12-08 (U18, C21, D5, D13, D22, D27, D28, D29, D49 to D53) have not been through the checks. By the person's choice, D10 stays one story with four actions, D4 and D37 keep the permissions and the editor's limits inside the story, and the stories longer than about 25 words were not shortened (C24, C27, D31, D35, D36, D38, D39, D42, D43, D45).
