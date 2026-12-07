@@ -1,6 +1,6 @@
 # Agora: epics
 
-Status: four epics (Understanding, Councils, the dashboard, Proof) and their features are agreed by the person. The work, The record, Models and limits, and Projects and access were merged into Councils and the dashboard on 2026-12-06 and 2026-12-07, and the epics renumbered. No user stories are written yet.
+Status: four epics (Understanding, Councils, the dashboard, Proof) and their features are agreed by the person. The work, The record, Models and limits, and Projects and access were merged into Councils and the dashboard on 2026-12-06 and 2026-12-07, and the epics renumbered. The user stories are in [user-stories.md](user-stories.md).
 
 ## The problem
 
@@ -124,7 +124,7 @@ What can be done to each thing:
 | Agent | yes | yes | yes | yes | yes |
 | Files | yes | | | yes | yes |
 
-- **3.1 All projects.** See every project, running or completed, and step into one. Start a new project, or import one from a repo or a folder. Decide who else can see a project.
+- **3.1 All projects.** See every project, running or completed, and step into one. Start a new project, or import one from a repo or a folder. Decide who else can see a project; permissions are owner, editor, or viewer.
 - **3.2 Inside a project.** See its current step, the councils running, the tasks under way, and what is done and left. See what has been spent against its limits. Pause, stop, or resume the project; stopping it stops every agent running in it.
 - **3.3 Documents and files.** See, open, edit, and add the documents and files of a project and of each step. Create new files in a project. Get results out as files or to a repo.
 - **3.4 Councils: watch and control.** See a council's agents and roles, and the discussion as it happens. See the full conversation between its members. Stop it, and resume it after stopping; there is no pause. Edit its inputs. Edit its roles. Restore the conversation to an earlier step, either overwriting what came after or forking into a new conversation; restoring a council restores all of its agents.
@@ -134,7 +134,7 @@ What can be done to each thing:
 - **3.8 History.** Its own place for completed tasks and disbanded councils, laid out in the same levels as the living ones, showing what they did and the context they had. For anything decided or built, find out why: go from it to the discussion behind it.
 - **3.9 Delete or copy.** Delete or copy projects, councils and agents, tasks, and documents and files. Deleting warns first, and deleting a higher level deletes everything inside it. Deleted items go to a Deleted folder that has the same structure inside as the living view. From there each can be restored or, as a second step, removed completely, conversations included.
 - **3.10 Visuals.** A visuals tab in every part of the dashboard.
-- **3.11 Settings.** Connect a model provider with its API keys.
+- **3.11 Settings.** Connect a model provider with its API keys. Tune how each model's dollar cost is calculated from its provider's pricing and the tokens each call spent.
 
 Left out for now by the person: showing what a change affects before making it. Kept for the non-functional requirements: everything shown short first and expandable.
 

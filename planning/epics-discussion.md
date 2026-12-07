@@ -143,6 +143,14 @@ Four epics remain: Understanding, Councils, the dashboard, Proof.
 
 The agent drafted four features. The person corrected that they are not defaults: which of them happen is chosen per task or step. Asked what happens when nothing is chosen, the person answered that no check runs unless picked, and that Agora recommends checks for the person to approve. The person added that they can define what success means, and so can an agent or a council; this was placed with the step (2.9) and the task (3.5), not as a feature of Proof. No council sat on these features.
 
+## User stories
+
+The person asked for the council to be realigned and to write the full list of user stories overnight, with as many rounds as needed, redundant stories combined, and checks proposed, discussed, and applied only where every member agreed. The person added two seats: a bold creative designer (D) and a software engineer (SE). RE, MA, and G sat as fresh agents. All five ran on the same model.
+
+Eight rounds. Each member wrote alone first (83 to 97 stories each). Four of five named RE to hold the pen. The merged list came to 78 stories, with actions shared by several features written once. The council proposed 12 checks, all five agreed to each, and each member applied them; the failures found were fixed. It ended when all five said they had nothing new. Two points stayed split and 14 questions were left for the person; both are in user-stories.md.
+
+The person then edited: three permissions (owner, editor, viewer) in D3 and D4, and a new story D33 for tuning how each model's dollar cost is calculated, which the person chose to keep apart from D6. Features 3.1 and 3.11 were extended to match. These edits have not been through the council's checks.
+
 ## Next
 
-User stories inside each feature.
+The person's decisions on the two split points and the questions in user-stories.md.
