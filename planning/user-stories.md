@@ -1,10 +1,9 @@
 # Agora: user stories
 
-Status: written by a council of five members (RE requirements engineering, MA multi-agent systems, G the grounder, D a bold creative designer, SE a software engineer) over eight rounds on 2026-12-07, with RE holding the pen, then edited by the person (D3, D4, D33). The two split points and the questions below are not yet decided by the person. The features are in [epics.md](epics.md).
+Status: written by a council of five members (RE requirements engineering, MA multi-agent systems, G the grounder, D a bold creative designer, SE a software engineer) over eight rounds on 2026-12-07, with RE holding the pen, then edited by the person (D3, D4, D33). The person then decided the product questions, and the agent settled the remaining points from the features' own words; both are listed below. One question is still open. The features are in [epics.md](epics.md).
 
  Every story is from all five round-1 lists, except that D32's replace and remove part comes from four (RE, MA, SE, D).
-The user is **O**, the project owner, unless **V** (someone O lets see a project) is marked. Each story reads *I [do], so that [why]*. An action shared by several features is written once and carries all their numbers.
-`*` marks a reading the features do not state. Each one has a question for the person below.
+The user is **O**, the project owner, unless **V** (a viewer) or **E** (an editor) is marked; O gives both their permission. Each story reads *I [do], so that [why]*. An action shared by several features is written once and carries all their numbers.
 
 ## The owner's path
 
@@ -52,7 +51,7 @@ flowchart LR
 | U15 | 1.6 | Read each joining agent's say-back before it takes part, so I know it understood the same thing. |
 | U16 | 1.6 | See where the agents' understandings differ and what they share, so I settle differences before confirming. |
 | U17 | 1.7, 3.3 | Confirm the understanding and find it saved with its discussion log, so work starts from what I confirmed. |
-| U18 | 1.8 | Reopen a confirmed understanding, keeping the earlier version and seeing which agents were told*, so nobody builds on the old one. |
+| U18 | 1.8 | Reopen a confirmed understanding, keeping the earlier version, so I can change course without losing it. |
 
 ## 2. Councils
 
@@ -68,7 +67,7 @@ flowchart LR
 | id | feature(s) | story |
 |---|---|---|
 | C1 | 2.1 | Call a council on a question inside a project, with the files that matter, so a decision is argued before it is made. |
-| C2 | 2.1, 2.8, 3.7 | Approve or decline an agent's request to call a council or to call one again*, so councils sit only when I agree. |
+| C2 | 2.1, 2.8, 3.7 | Approve or decline an agent's request to call a council or to call one again, so councils sit only when I agree. |
 | C3 | 2.2 | See the recommended seats, each with its background and reason, so I know why each member sits. |
 | C4 | 2.2, 3.4 | Add, remove, or change a seat, before or during the council, so it has the views I want. |
 | C5 | 2.2, 2.5, 3.4, 3.6 | Set or edit any agent's system prompt and setup, so it works as I intend. |
@@ -88,17 +87,17 @@ flowchart LR
 | C19 | 2.7 | See each vote and its reason when members are split, so I decide knowing both sides. |
 | C20 | 2.8 | Call a council again with same or fresh members, with or without the earlier outcome, so the old answer weighs only as I choose. |
 | C21 | 2.9 | Pick, change, or send to a council one of at least two next-step options, each with reason and known end, so I choose, not drift. |
-| C22 | 2.9, 3.5 | Define what success means for a step or task, or review one an agent or council defined*, so its end can be checked. |
+| C22 | 2.9, 3.5 | Define what success means for a step or task, or approve one an agent or council defined, so its end can be checked. |
 
 ## 3. The dashboard
 
 ```mermaid
 flowchart TD
-  D1[D1-D4 all projects] --> D5[D5-D7 project]
+  D1[D1-D4, D37-D38 all projects] --> D5[D5-D7, D34, D36 project]
   D5 --> D8[D8-D10 files]
   D5 --> D11[D11-D13 council]
   D5 --> D14[D14-D18 task]
-  D11 --> D19[D19-D22 agent]
+  D11 --> D19[D19-D22, D35 agent]
   D14 --> D19
   D5 -.-> D23[D23-D24 waiting on me]
   D5 -.-> D25[D25-D26 history]
@@ -123,8 +122,8 @@ flowchart TD
 | D12 | 3.4 | Edit a council's inputs, so it works from the right material. |
 | D13 | 3.4 | Restore a council and all its agents to an earlier step, overwriting or forking, so I can retry from before it went wrong. |
 | D14 | 3.5 | Agree the plan, the step split into tasks with measurable ends, before work starts, so nothing runs ahead. |
-| D15 | 3.5 | Accept or change* which agent does which task, so each agent has its own part. |
-| D16 | 3.5 | Set a task's cost, speed, and time limits, so it stays within what I allow. |
+| D15 | 3.5 | Accept or change which agent does which task, so each agent has its own part. |
+| D16 | 3.5 | Set a task's own cost, speed, and time limits, overriding the project's, so it stays within what I allow. |
 | D17 | 3.5 | See a task's progress and the agents doing it, so I know how far it is. |
 | D18 | 3.5 | Pause, resume, or stop a task, acting on every agent in it, so one piece of work halts without stopping the project. |
 | D19 | 2.5, 3.6 | See any agent's setup, prompts, state, current work, full conversation, and outputs, so nothing about it is a black box. |
@@ -139,9 +138,14 @@ flowchart TD
 | D28 | 3.9 | Copy a project, council, agent, task, or file, so I can try a variant without touching the original. |
 | D29 | 3.9 | Restore an item from the Deleted folder, laid out like the living view, so a delete costs nothing if I was wrong. |
 | D30 | 3.9 | Remove an item from Deleted for good, conversations included, so nothing of it is kept or used again. |
-| D31 | 3.10 | Open the visuals tab in any part and pick which kinds are drawn*, so I see that part at a glance. |
-| D32 | 3.11 | Connect a model provider with its API key, and replace or remove the key*, so agents run on providers I control. |
+| D31 | 3.10 | Open the visuals tab in any part and pick which kinds are drawn, so I see that part at a glance. |
+| D32 | 3.11 | Connect a model provider with its API key, and replace or remove the key, so agents run on providers I control. |
 | D33 | 3.11 | Tune how each model's dollar cost is calculated, from its provider's pricing and the tokens each call spent, so the spend I see is right. |
+| D34 | 3.2 | Set a project's cost, speed, and time limits, so every task works within them unless I give it its own. |
+| D35 | 3.6 | See a small failure mark on an agent that hit a provider error, while the rest of the work carries on, so I notice without being stopped. |
+| D36 | 3.1, 3.4, 3.6 | Switch between branches, of a project's repo or of a forked council or agent, and create new ones, so I can work on variants side by side. |
+| D37 | 3.1, 3.3 | Fork a project's repo or download it, so I have my own copy. |
+| D38 | 3.1 | **E:** edit a shared project's files and documents and talk to single agents, so I can help without being able to delete the project or start a council. |
 
 ## 4. Proof
 
@@ -154,14 +158,14 @@ flowchart LR
 
 | id | feature(s) | story |
 |---|---|---|
-| P1 | 4* | Approve, change, or decline the checks Agora recommends for a task or step, with reasons, so only checks I chose run. |
+| P1 | 4 | Approve, change, or decline the checks Agora recommends for a task or step, with reasons, so only checks I chose run. |
 | P2 | 4.1 | Read a finished task's evidence, what was checked against success and what was run or looked at, so I see why it is right. |
 | P3 | 4.2 | See what the checking agent found and where it disagrees with the agent that did the work, so I don't rely on one agent's word. |
 | P4 | 4.3 | Confirm a finished part before it is joined, so only parts I accepted are combined. |
 | P5 | 4.3 | Reject a part with my reason, so it goes back knowing what to fix. |
 | P6 | 4.4 | See the joined whole checked against what success means for the step, so I know the parts work together. |
 
-**Total: 79 stories** (U 18, C 22, D 33, P 6). The council agreed 78; D33 was added by the person, who also set the three permissions in D3 and D4.
+**Total: 84 stories** (U 18, C 22, D 38, P 6). The council agreed 78. D33 to D38 come from the person, who also set the three permissions in D3 and D4.
 
 
 
@@ -175,48 +179,37 @@ flowchart LR
 | Agent | D19 | D21 | D21 | C5, C6 | D27, D28 |
 | Files | D8 | – | – | D9 | D27, D28 |
 
-## For the person: two points the council split on
+## Decided by the person (2026-12-07)
 
-Both stories stay as they were in round 7 until you decide.
+| Decision | Stories |
+|---|---|
+| Permissions are owner, editor, viewer. An editor can edit but cannot delete a project or start councils, and talks to single agents only. | D3, D4, D38 |
+| Each project has its limits; a task can override them with its own. | D34, D16 |
+| Provider errors show as a small failure mark and do not stop the work. | D35 |
+| I can switch branches and create new ones, of a repo that has branches as well as after a fork; I have a button to fork a repo or download it. | D36, D37 |
+| A recalled council, and a success definition written by an agent or a council, both wait for my approval. | C2, C22 |
+| How each model's dollar cost is calculated can be tuned, as a story of its own. | D33 |
 
-**1. U18 (reopen): take "seeing which agents were told" out of the story?** Four for, one against.
+## Settled by the agent from the features' own words
 
-| Member | Vote | Reason, in their words |
+The person said these were bookkeeping, not product questions. The person can overrule any of them.
+
+| Point | Settled as | From |
 |---|---|---|
-| MA | Yes, RE's wording: "Reopen a confirmed understanding, keeping the earlier version, so I can change course without losing it". | "That passes K2 (one action) and K12 (nothing settled before the person answers), and drops the `*`." |
-| G | Yes, RE's wording. | "1.8 says agents are told, not that I see it. Left out, the story is one action and settles nothing." |
-| D | Yes, RE's wording. | "U18 holds two actions today, so it fails K2, and question 12 already holds the second one." |
-| SE | Yes, RE's wording. | "It fixes K2 (two actions) and takes a `*` out of a story (K12). MA's split can follow if the person answers yes." |
-| RE | No, leave U18 until question 12 is answered. | "Its second action is already marked `*` and tied to question 12, so splitting it now would decide for the person." |
+| U18: keep "seeing which agents were told"? (council 4 to 1 to drop) | Dropped. | 1.8 says agents are told; it does not say the owner sees it. |
+| C7 and D12: join them? (council 3 to 2 to keep apart) | Kept as two. | 2.2 is one member's material at the start; 3.4 is the council's inputs at any time. |
+| Where choosing checks is numbered | P1 stays under epic 4's opening words. | Epic 4's features section. |
+| May I change which agent does a task? | Yes, D15 stays. | 3.5: Agora proposes; the owner may steer anything. |
+| Reading each task agent's restatement before it starts | Not a story; readable in D19. | No feature states it; the council voted so. |
+| Picking the kinds of visuals before they are drawn | D31 stays. | 3.10 and rule 7. |
+| Replacing or removing an API key | D32 stays. | 3.11; four of five members kept it. |
+| What other agents send an agent shows in its conversation | Yes, as an acceptance note on D19. | 3.6: the full conversation. |
 
-**2. C7 and D12: join them?** Three keep them apart, two would join them.
+## Still open for the person
 
-| Member | Vote | Reason, in their words |
+| Question | Raised by | Stories it would change |
 |---|---|---|
-| MA | Join: C7 becomes "See exactly what each member is given…", D12 becomes "Add to or edit a council's inputs, at the start or while it runs…" (2.2, 3.4). | "It is one action at two times, so K3 favors one story." |
-| SE | Join, as MA. | "Adding to one member's material is already C5 (setup), and adding to the council's is D12. Keeping 'add more' in C7 writes the same action twice (K3)." |
-| G | Keep two. | "They come from two clauses: 2.2 is one member, at the start ('add more at the start'); 3.4 is the council's inputs, at any time ('edit its inputs')." |
-| D | Keep two (withdrew the merge). | "C7 is one member's material at the start, D12 is the council's inputs while it runs." |
-| RE | Keep two. | "They differ in object and time: C7 is what one member is given at the start, D12 is the council's question and files while it runs." |
-
-## Questions for the person
-
-| # | Question | Raised by | Story it would change |
-|---|---|---|---|
-| 1 | The person set three permissions: owner, editor, viewer. What may an editor do that a viewer may not? | all, then the person's edit | D3, D4 |
-| 2 | Who sets a project's limits? Only task limits are set (3.5), yet project spend is shown (3.2). | RE, SE | D6 |
-| 3 | Who agrees how finished parts are joined (rule 11), before P6? | RE, SE | P4-P6 |
-| 4 | Choosing checks has no feature number: label it 4, put it under 4.1, or give it a number? | all | P1* |
-| 5 | A success definition written by an agent or council: do I approve it, or only review it? | G | C22* |
-| 6 | When a working agent calls a council again (2.8), do I approve it, as in 2.1? | G | C2* |
-| 7 | Show provider errors (bad key, rate limit, outage) under Waiting on me, with retry or switch model? MA recommends yes. | SE, MA | D23 |
-| 8 | After a fork, can I compare or switch between branches? MA says not now. | MA, SE | D13, D22 |
-| 9 | Should what other agents send an agent show in its conversation? MA recommends yes. | MA, SE | D19 |
-| 10 | API keys: replace, remove, and "see whether it works", beyond "connect"? | G (RE, MA, SE, D keep them) | D32* |
-| 11 | May I change which agent Agora proposes for a task, or only agree the plan? | G | D15* |
-| 12 | Do I see which agents were told when an understanding is reopened? | G | U18* |
-| 13 | Do I read each task agent's restatement of its part before it starts, as I do a joining agent's say-back (U15)? | MA, G, RE | D15 |
-| 14 | In the visuals tab, do I pick the kinds before they are drawn (rule 7)? | D, SE, MA, G | D31* |
+| Who agrees how finished parts are joined (rule 11), before the whole is checked? | RE, SE | P4 to P6 |
 
 ## Not user stories
 
@@ -226,8 +219,7 @@ Both stories stay as they were in round 7 until you decide.
 | Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8) |
 | Definitions | several agents working out the understanding are a council (1.6) |
 | Qualities | short first, expandable; no notifications; words unchanged |
-| Acceptance notes | pause and stop act between model calls, and a call in flight is finished or cancelled visibly; "words unchanged" means the stored text is what the model returned; U5: after a reopen, "new" is measured against the confirmed version |
-| Waiting on question 9 | D19's conversation includes what other agents sent it |
+| Acceptance notes | pause and stop act between model calls, and a call in flight is finished or cancelled visibly; "words unchanged" means the stored text is what the model returned; U5: after a reopen, "new" is measured against the confirmed version; D19's conversation includes what other agents sent it; D35: only the failing agent waits |
 
 ## The checks (agreed by all five, and applied to the council's 78)
 
@@ -246,6 +238,4 @@ Both stories stay as they were in round 7 until you decide.
 | K11 | Each story is one line of about 25 words or fewer, starting with the user's verb. | D (reworded by G and SE, agreed by all five) |
 | K12 | No story settles a question still open for the person; where one leans one way, it is marked `*` and points to the question. | RE |
 
-Two checks are held up by the split points. U18 passes K2 only if you take split point 1 the four members' way. C7 and D12 pass K3 or not depending on how split point 2 is read.
-
-The person's edits (D3, D4, D33) were made after the checks and have not been through them.
+The person's edits and decisions (D3, D4, D16, D33 to D38, C2, C22, U18) were made after the checks and have not been through them.
