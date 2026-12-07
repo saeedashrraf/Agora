@@ -153,7 +153,7 @@ Agreed by the person on 2026-12-07. None of these is a default. For each task or
 - **4.1 The evidence.** A finished task comes with why it is right: what was checked against what success means for it, and what was actually run or looked at.
 - **4.2 A second pair of eyes.** An agent that did not do the work checks it. I see what it found, and where it disagrees with the agent that did the work.
 - **4.3 Confirming a part.** I confirm each finished part before parts are joined. If I reject it, it goes back with my reason.
-- **4.4 The whole.** After parts are joined, the whole is checked against what success means for the step.
+- **4.4 The whole.** After parts are joined, the whole is checked against what success means for the step. Before joining, the agents suggest how the parts are joined and I agree.
 
 ## Left open
 

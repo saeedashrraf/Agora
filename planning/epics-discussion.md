@@ -153,8 +153,8 @@ The person then edited: three permissions (owner, editor, viewer) in D3 and D4, 
 
 ## The person's decisions on the stories
 
-The agent began putting the council's two split votes and 14 questions to the person one by one. The person stopped it: the questions showed the agent was not aligned. The agent's say-back, which the person went on from: most of those points were the council's bookkeeping (one story or two, where a line is numbered) and change nothing the owner sees or does. Only the product questions went to the person, who decided them: the editor's powers, project limits with task overrides, provider errors shown without stopping the work, branches and forking or downloading a repo, and approval of recalled councils and of success definitions. The agent settled the rest from the features' own words and listed each in user-stories.md for the person to overrule. One question stays open: who agrees how finished parts are joined.
+The agent began putting the council's two split votes and 14 questions to the person one by one. The person stopped it: the questions showed the agent was not aligned. The agent's say-back, which the person went on from: most of those points were the council's bookkeeping (one story or two, where a line is numbered) and change nothing the owner sees or does. Only the product questions went to the person, who decided them: the editor's powers, project limits with task overrides, provider errors shown without stopping the work, branches and forking or downloading a repo, and approval of recalled councils and of success definitions. The agent settled the rest from the features' own words and listed each in user-stories.md for the person to overrule. On who agrees how finished parts are joined, the person then answered: the agents suggest and the person agrees (P7). The person also had downloading and forking a repo merged into getting results out (D10).
 
 ## Next
 
-Functional and non-functional requirements, and the one open question.
+Functional and non-functional requirements.

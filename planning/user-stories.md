@@ -1,6 +1,6 @@
 # Agora: user stories
 
-Status: written by a council of five members (RE requirements engineering, MA multi-agent systems, G the grounder, D a bold creative designer, SE a software engineer) over eight rounds on 2026-12-07, with RE holding the pen, then edited by the person (D3, D4, D33). The person then decided the product questions, and the agent settled the remaining points from the features' own words; both are listed below. One question is still open. The features are in [epics.md](epics.md).
+Status: written by a council of five members (RE requirements engineering, MA multi-agent systems, G the grounder, D a bold creative designer, SE a software engineer) over eight rounds on 2026-12-07, with RE holding the pen, then edited by the person (D3, D4, D33). The person then decided the product questions, and the agent settled the remaining points from the features' own words; both are listed below. No question is open. The features are in [epics.md](epics.md).
 
  Every story is from all five round-1 lists, except that D32's replace and remove part comes from four (RE, MA, SE, D).
 The user is **O**, the project owner, unless **V** (a viewer) or **E** (an editor) is marked; O gives both their permission. Each story reads *I [do], so that [why]*. An action shared by several features is written once and carries all their numbers.
@@ -93,7 +93,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  D1[D1-D4, D37-D38 all projects] --> D5[D5-D7, D34, D36 project]
+  D1[D1-D4, D37 all projects] --> D5[D5-D7, D34, D36 project]
   D5 --> D8[D8-D10 files]
   D5 --> D11[D11-D13 council]
   D5 --> D14[D14-D18 task]
@@ -117,7 +117,7 @@ flowchart TD
 | D7 | 3.2 | Pause, resume, or stop a project, acting on every agent in it, so nothing keeps running or spending. |
 | D8 | 3.3 | See and open the documents and files of a project and of each step, so I can check what agents produced. |
 | D9 | 3.3 | Edit, add, or create files in a project, so agents work from my version. |
-| D10 | 3.3 | Get results out as files or to a repo, so I can use them outside Agora. |
+| D10 | 3.1, 3.3 | Download a project's files or repo, push results to a repo, or fork the repo, so I can use the work outside Agora. |
 | D11 | 3.4 | Stop a council and resume it later, so a council going wrong costs nothing more while I look. |
 | D12 | 3.4 | Edit a council's inputs, so it works from the right material. |
 | D13 | 3.4 | Restore a council and all its agents to an earlier step, overwriting or forking, so I can retry from before it went wrong. |
@@ -144,15 +144,14 @@ flowchart TD
 | D34 | 3.2 | Set a project's cost, speed, and time limits, so every task works within them unless I give it its own. |
 | D35 | 3.6 | See a small failure mark on an agent that hit a provider error, while the rest of the work carries on, so I notice without being stopped. |
 | D36 | 3.1, 3.4, 3.6 | Switch between branches, of a project's repo or of a forked council or agent, and create new ones, so I can work on variants side by side. |
-| D37 | 3.1, 3.3 | Fork a project's repo or download it, so I have my own copy. |
-| D38 | 3.1 | **E:** edit a shared project's files and documents and talk to single agents, so I can help without being able to delete the project or start a council. |
+| D37 | 3.1 | **E:** edit a shared project's files and documents and talk to single agents, so I can help without being able to delete the project or start a council. |
 
 ## 4. Proof
 
 ```mermaid
 flowchart LR
   P1[P1 choose checks] --> P2[P2 evidence] --> P3[P3 second eyes] --> K{confirm?}
-  K -- yes P4 --> J[join] --> P6[P6 whole checked]
+  K -- yes P4 --> P7[P7 agree the join] --> J[join] --> P6[P6 whole checked]
   K -- no --> P5[P5 back with reason] --> P2
 ```
 
@@ -163,9 +162,10 @@ flowchart LR
 | P3 | 4.2 | See what the checking agent found and where it disagrees with the agent that did the work, so I don't rely on one agent's word. |
 | P4 | 4.3 | Confirm a finished part before it is joined, so only parts I accepted are combined. |
 | P5 | 4.3 | Reject a part with my reason, so it goes back knowing what to fix. |
+| P7 | 4.4 | Agree how finished parts are joined, from what the agents suggest, before they are joined, so the whole is put together my way. |
 | P6 | 4.4 | See the joined whole checked against what success means for the step, so I know the parts work together. |
 
-**Total: 84 stories** (U 18, C 22, D 38, P 6). The council agreed 78. D33 to D38 come from the person, who also set the three permissions in D3 and D4.
+**Total: 84 stories** (U 18, C 22, D 37, P 7). The council agreed 78. D33 to D37 and P7 come from the person, who also set the three permissions in D3 and D4.
 
 
 
@@ -183,12 +183,14 @@ flowchart LR
 
 | Decision | Stories |
 |---|---|
-| Permissions are owner, editor, viewer. An editor can edit but cannot delete a project or start councils, and talks to single agents only. | D3, D4, D38 |
+| Permissions are owner, editor, viewer. An editor can edit but cannot delete a project or start councils, and talks to single agents only. | D3, D4, D37 |
 | Each project has its limits; a task can override them with its own. | D34, D16 |
 | Provider errors show as a small failure mark and do not stop the work. | D35 |
-| I can switch branches and create new ones, of a repo that has branches as well as after a fork; I have a button to fork a repo or download it. | D36, D37 |
+| I can switch branches and create new ones, of a repo that has branches as well as after a fork; I have a button to fork a repo or download it. | D36, D10 |
 | A recalled council, and a success definition written by an agent or a council, both wait for my approval. | C2, C22 |
 | How each model's dollar cost is calculated can be tuned, as a story of its own. | D33 |
+| How finished parts are joined: the agents suggest and I agree. | P7 |
+| Downloading and forking a repo are one story with getting results out. | D10 |
 
 ## Settled by the agent from the features' own words
 
@@ -204,12 +206,6 @@ The person said these were bookkeeping, not product questions. The person can ov
 | Picking the kinds of visuals before they are drawn | D31 stays. | 3.10 and rule 7. |
 | Replacing or removing an API key | D32 stays. | 3.11; four of five members kept it. |
 | What other agents send an agent shows in its conversation | Yes, as an acceptance note on D19. | 3.6: the full conversation. |
-
-## Still open for the person
-
-| Question | Raised by | Stories it would change |
-|---|---|---|
-| Who agrees how finished parts are joined (rule 11), before the whole is checked? | RE, SE | P4 to P6 |
 
 ## Not user stories
 
@@ -238,4 +234,4 @@ The person said these were bookkeeping, not product questions. The person can ov
 | K11 | Each story is one line of about 25 words or fewer, starting with the user's verb. | D (reworded by G and SE, agreed by all five) |
 | K12 | No story settles a question still open for the person; where one leans one way, it is marked `*` and points to the question. | RE |
 
-The person's edits and decisions (D3, D4, D16, D33 to D38, C2, C22, U18) were made after the checks and have not been through them.
+The person's edits and decisions (D3, D4, D10, D16, D33 to D37, P7, C2, C22, U18) were made after the checks and have not been through them.
