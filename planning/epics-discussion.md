@@ -155,6 +155,14 @@ The person then edited: three permissions (owner, editor, viewer) in D3 and D4, 
 
 The agent began putting the council's two split votes and 14 questions to the person one by one. The person stopped it: the questions showed the agent was not aligned. The agent's say-back, which the person went on from: most of those points were the council's bookkeeping (one story or two, where a line is numbered) and change nothing the owner sees or does. Only the product questions went to the person, who decided them: the editor's powers, project limits with task overrides, provider errors shown without stopping the work, branches and forking or downloading a repo, and approval of recalled councils and of success definitions. The agent settled the rest from the features' own words and listed each in user-stories.md for the person to overrule. On who agrees how finished parts are joined, the person then answered: the agents suggest and the person agrees (P7). The person also had downloading and forking a repo merged into getting results out (D10).
 
+## Settings, waiting, visuals, and the council canvas
+
+Working from a screen map drawn in chat, the person decided: settings live inside each project and hold its limits, sharing, provider keys, and cost calculation; each project has its own Waiting on me, with a count on each project in the list that expands to its list; rollback with soft and hard resets, force push, and a warning before a force push or a hard reset.
+
+What visuals show was defined bottom up at the person's direction, so no level repeats the one below: agent, then council and task, then project, then all projects. The person then asked whether a council could be set up and edited from a canvas with a side panel, like the components panel of a diagram editor. The agent agreed, listed what it thought was missing (the moderator on the canvas, files linked to seats, opening on Agora's recommendation, edits while a council runs, warnings for odd setups, reusing a setup, small screens), and the person took all of them, setting small screens aside as a matter for building. The person added: a council may have no moderator, a shared prompt can go to every member, and with no moderator the turn is passed as the initial setup prompt defines.
+
+The agent ran the council's 12 checks over the 35 new or changed stories and reported five failing. The person chose the fixes: the canvas stories moved to Councils (C23 to C27), diagrams and feature numbers corrected, and C23 no longer repeating C4 to C9. The person chose not to shorten the long stories, to keep D10 as one story, and to keep the permissions and the editor's limits inside D4 and D37. The person approved the stories on 2026-12-07: 100 in all.
+
 ## Next
 
 Functional and non-functional requirements.
