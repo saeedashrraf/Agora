@@ -11,7 +11,7 @@ The screens and their levels are drawn in [screen-map.md](screen-map.md).
 
 ```mermaid
 flowchart LR
-  D1[D1-D2 projects] --> U1[U1-U2 idea] --> U3[U3-U5 say-back]
+  D1[D1-D2 projects] --> U1[U1-U2 idea] --> U3[U3-U4 say-back]
   D1 --> S[D3, D32-D34 settings]
   U3 --> U6[U6-U16 respond, ask, answer, agents] --> U3
   U3 --> U17[U17 confirm] --> C21[C21-C22 next step]
@@ -20,14 +20,14 @@ flowchart LR
   W[D23-D24 waiting on me] -.-> U3 & C1 & D14
   U17 -.->|U18 reopen a step| U3
   C1 & D14 --> A[D19-D22 agents]
-  V[D31, D40-D48 visuals] -.-> C1 & D14 & A
+  V[D31, D40-D46, D52 visuals] -.-> C1 & D14 & A
 ```
 
 ## 1. Understanding
 
 ```mermaid
 flowchart LR
-  U1[U1-U2 idea] --> U3[U3-U5 say-back]
+  U1[U1-U2 idea] --> U3[U3-U4 say-back]
   U3 --> R{right?}
   R -- no --> U6[U6-U9 respond] --> U3
   R -- no --> U10[U10-U11 ask more] --> U3
@@ -38,11 +38,10 @@ flowchart LR
 
 | id | feature(s) | story |
 |---|---|---|
-| U1 | 1.1, 3.1 | Start a new project by typing a rough idea, so I need no finished goal first. |
+| U1 | 1.1, 3.1 | Start a new project on one page by typing a rough idea, choosing a starting model, then a spend limit in money or in tokens, with that model's prices shown as a hint, and an optional name, all changeable later in Settings, so I need no finished goal first. |
 | U2 | 1.1 | Attach files, links, or an imported project to the idea, so the agent works from my material. |
-| U3 | 1.2 | Read the say-back with what I said kept apart from what it guessed, so I catch its assumptions. |
+| U3 | 1.2 | Read the say-back in the agent's conversation, or in the council's discussion, with every assumption it made and anything it thinks worth flagging pointed out, so I catch its assumptions. It can put questions to me there, each with options to pick (U12). |
 | U4 | 1.2 | See what it looked up and open each source, so I can check its reading. |
-| U5 | 1.2 | See what is new since the last say-back, so I reread only the changes. |
 | U6 | 1.3 | Comment on one part of the say-back, so my correction lands only there. |
 | U7 | 1.3 | Reply to the say-back as a whole, so I can redirect it at once. |
 | U8 | 1.3 | Edit the say-back text directly, so fixing it is faster than explaining. |
@@ -53,9 +52,10 @@ flowchart LR
 | U13 | 1.6, 3.5, 3.7 | Approve or decline a request to add an agent, seeing its job and reason, so agents join only when needed. |
 | U14 | 1.6 | Add one or more agents myself, so I bring in a view I know is missing. |
 | U15 | 1.6 | Read each joining agent's say-back before it takes part, so I know it understood the same thing. |
-| U16 | 1.6 | See where the agents' understandings differ and what they share, so I settle differences before confirming. |
-| U17 | 1.7, 3.3 | Confirm the understanding and find it saved with its discussion log, so work starts from what I confirmed. |
+| U16 | 1.6 | When more agents join Understanding, see a council added beside the first agent's task, showing where their understandings differ and what they share, so I settle differences before confirming. |
+| U17 | 1.7, 3.3 | Confirm the understanding with a button on the Understanding step's screen, or say it is not right and guide the agent to think again, and find it saved with its discussion log, so work starts from what I confirmed. |
 | U18 | 1.8, 3.2 | Reopen any step, Understanding included, from a point I choose, after a warning that what came after it moves to Deleted, so I can change course. |
+| U19 | 1.1, 3.2 | See Understanding begin with two fixed tasks, Read the material and Say the idea back, with further tasks added only when needed, so every project starts the same way. |
 
 ## 2. Councils
 
@@ -80,20 +80,20 @@ flowchart LR
 | C8 | 2.2 | See the moderator, where the council has one, as a non-voting seat, with its prompt and what it may do, so I can check it only passes the turn. |
 | C9 | 2.3 | See the recommended way of discussing with its reason, and pick, change, or combine ways, so the format fits the question. |
 | C10 | 2.4 | Read each member's first turn, written alone, so I see their views before they influence each other. |
-| C11 | 2.4, 3.4 | Follow the full discussion live, every member's words unchanged, so nothing is summarized away. |
+| C11 | 2.4, 3.4 | Follow the discussion live as a chat app: a list of conversations, each with its own members, and all messages in time order as the first entry, the chosen one shown with every member's words unchanged, rounds marked, first turns marked as written alone, votes where they were cast, and the moderator's turns as short lines, so nothing is summarized away. |
 | C12 | 2.4 | End the discussion or ask for another round, so it neither stops short nor runs on. |
-| C13 | 2.5 | Speak in the discussion, so my view reaches every member. |
-| C14 | 2.5 | Edit a member's history or earlier output, so a wrong premise does not carry on; an edited output restarts the round. |
+| C13 | 2.5 | Speak in any conversation, mention a member so it answers next, start a new conversation, and add or remove its members, with a warning under a message that no one receives, so my view reaches whom I intend. |
+| C14 | 2.5 | Edit any message in the discussion, a member's or my own, and send it, which continues the discussion from the edited message; or restore to just before a message, where the removed message fills the send box as its sender; or fork from there, so a wrong premise does not carry on. |
 | C15 | 2.6 | See short what they agree on, where they differ, and their open questions, each with who raised it, so I decide quickly. |
 | C16 | 2.6 | Go from any point to the member's own words, so I can check it was not reworded. |
 | C17 | 2.6 | Edit a point before deciding it, so it says what I mean. |
-| C18 | 2.7 | Accept, reject, or put each point my own way, so every decision is mine. |
+| C18 | 2.7 | Decide the outcome as a list of points, each opening out in place with its votes and reasons, and accept or reject each, or edit it first (C17), so every decision is mine. |
 | C19 | 2.7 | See each vote and its reason when members are split, so I decide knowing both sides. |
 | C20 | 2.8 | Call a council again with same or fresh members, with or without the earlier outcome, so the old answer weighs only as I choose. |
-| C21 | 2.9 | In a step's view, pick, change, or send to a council one of at least two next-step options, each with reason and known end, so I choose, not drift. |
-| C22 | 2.9, 3.5 | Define what success means for a step or task, or approve one an agent or council defined, so its end can be checked. |
-| C23 | 2.2, 2.3 | See a council as a canvas of seats, files, and links, opening on Agora's recommended setup, so I shape it by seeing it. |
-| C24 | 2.3 | Choose which members hear which, by adding or cutting links on the canvas, with everyone hearing everyone unless I change it, so the discussion flows as I intend. |
+| C21 | 2.9 | After a step is marked finished, pick, change, or send to a council one of at least two next-step options, each with reason and known end, or finish the project, so I choose, not drift. |
+| C22 | 2.9, 3.5 | Define what success means for a step, task, or subtask, or approve one an agent or council defined, so its end can be checked. |
+| C23 | 2.2, 2.3 | Open a council and see three cards, Setup, Discussion, and Outcome, each opening its own view. Setup is a canvas of seats, files, and links, opening on Agora's recommended setup; each seat is the member's ID card, showing its name, role and background, model and effort, state, spend, count of what waits on me, and whether it votes, so I shape it by seeing it. |
+| C24 | 2.3 | Choose which members hear which, by adding or cutting links on the canvas or by adding or removing a conversation's members, the two always kept the same, with everyone hearing everyone unless I change it, so the discussion flows as I intend. |
 | C25 | 2.2 | See a warning when a setup leaves a member unheard or hearing nobody, so I don't run a council that cannot work. |
 | C26 | 2.2, 2.8 | Save a council's setup and use it again, in this project or another, so I don't rebuild it. |
 | C27 | 2.2 | Give a council a shared prompt that every member receives on top of its own, so they all start from the same brief, with or without a moderator. |
@@ -102,7 +102,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  D1[D1-D4, D37 all projects] --> D5[D5-D7, D36, D38, D49-D52 project and steps]
+  D1[D1-D4, D37 all projects] --> D5[D5-D7, D36, D38, D47-D50 project and steps]
   D5 --> D8[D8-D10 files]
   D5 --> D11[D11-D13 council]
   D5 --> D14[D14-D18 task]
@@ -112,65 +112,68 @@ flowchart TD
   D1 -.-> D39[D39 waiting count]
   D5 -.-> D25[D25-D26 history]
   D5 -.-> D27[D27-D30 delete, copy]
-  D5 -.-> D31[D31, D40-D48 visuals]
+  D5 -.-> D31[D31, D40-D46, D52 visuals]
   D5 --> D32[D3, D32-D34 settings]
 ```
 
 | id | feature(s) | story |
 |---|---|---|
-| D1 | 3.1 | See all my projects, running or completed, and step into one, so I start from the whole picture. |
+| D1 | 3.1 | See all my projects in one list, running or completed, the most recently worked on first, each with its owner, state, current step, and spend against its limit, and step into one, so I start from the whole picture. |
 | D2 | 3.1 | Import a project from a repo or a folder, so agents start from what I already have. |
 | D3 | 3.1, 3.11 | Choose who else can open a project and with which permission, editor or viewer, so others can follow it without me sending files. |
 | D4 | 3.1 | **V:** open a project shared with me, so I can follow the work. Permissions are owner, editor, or viewer. |
-| D5 | 3.2 | See a project's steps, on one path or several, with the current step and what is done and left, so I know where it stands. |
-| D6 | 3.2, 3.5, 3.6 | See what a project, task, or agent has spent against its limits, so nothing overruns unseen. |
+| D5 | 3.2 | See a project's steps, on one path or several, with the current step and what is done, so I know where it stands. Only steps that exist are shown. |
+| D6 | 3.2, 3.5, 3.6 | See what a project, step, task, or agent has spent against its limits, so nothing overruns unseen. |
 | D7 | 3.2 | Pause, resume, or stop a project, acting on every agent in it, so nothing keeps running or spending. |
 | D8 | 3.3 | See and open the documents and files of a project and of each step, so I can check what agents produced. |
 | D9 | 3.3 | Edit, add, or create files in a project, so agents work from my version. |
 | D10 | 3.1, 3.3 | Download a project's files or repo, push results to a repo (force push when I choose, after a warning), or fork the repo, so I can use the work outside Agora. |
-| D11 | 3.4 | Stop a council and resume it later, so a council going wrong costs nothing more while I look. |
+| D11 | 3.4 | Pause, stop, or resume a council, so a council going wrong costs nothing more while I look. Pausing its step or task pauses it too. |
 | D12 | 3.4 | Edit a council's inputs, so it works from the right material. |
 | D13 | 3.4 | Restore a council and all its agents to an earlier point, overwriting or forking, so I can retry from before it went wrong. |
-| D14 | 3.5 | Agree the plan, the step split into tasks with measurable ends, before work starts, so nothing runs ahead. |
-| D15 | 3.5 | Accept or change which agent does which task, so each agent has its own part. |
-| D16 | 3.5 | Set a task's own cost, speed, and time limits, overriding the project's, so it stays within what I allow. |
-| D17 | 3.5 | See a task's progress, so I know how far it is. |
+| D14 | 3.5 | Agree the plan before work starts: the step split into tasks with measurable ends, with joining the parts and checking the whole among them only when the step has parts to join, and the step's success checks, so nothing runs ahead. |
+| D15 | 3.5 | Accept or change which agent or council works on which subtask, or give the subtask to a new agent or a new council, so each has its own part. |
+| D16 | 3.5 | Set a task's own spend limit, and the provider, model, and effort its new agents start with, overriding the step's and the project's, so it stays within what I allow. |
+| D17 | 3.5 | See a task's progress as its subtasks and their ticked requirements, so I know how far it is. |
 | D18 | 3.5 | Pause, resume, or stop a task, acting on every agent in it, so one piece of work halts without stopping the project. |
-| D19 | 2.5, 3.6 | See any agent's setup, prompts, state, current work, and full conversation, so nothing about it is a black box. |
-| D20 | 2.5, 3.6 | Message, redirect, or tell any agent what to say, council members included, so I steer it directly. |
+| D19 | 2.5, 3.6 | Open any agent straight onto its full conversation, with its ID card beside it, cards for its setup and prompts and for what it made, and its visuals and its past in the three-dot menu, so nothing about it is a black box. |
+| D20 | 2.5, 3.6 | Message, redirect, or tell any agent what to say, council members included, by choosing in the send box whom I write as, so I steer it directly. |
 | D21 | 3.6 | Pause, stop, or resume one agent, so I correct it without stopping the rest. |
-| D22 | 3.6 | Restore one agent's conversation to an earlier point, overwriting or forking, so I undo its wrong turn and keep the others' work. |
-| D23 | 3.7 | See everything waiting on me in a project and what each item blocks, so I answer the most blocking first. (Items are answered by U12, U13, C2.) |
+| D22 | 3.6 | On any message in an agent's conversation, restore to just before it or fork from there; on restore the removed message fills the send box as its sender, for me to edit, or to delete and write something new, so I undo its wrong turn and keep the others' work. |
+| D23 | 3.7 | See how many items wait on me on a project, a step, a task, and each subtask, and read and answer each one in the agent's conversation or the council's discussion, so I know where I am needed. (Items are answered by U12, U13, C2.) |
 | D24 | 3.7 | Generate a suggested answer, clarification, or diagram of a waiting item, so I see quickly what it needs. |
 | D25 | 2.8, 3.8 | Browse completed tasks and disbanded councils in the same levels as live ones, with their context, so past work is found the same way. |
 | D26 | 3.8 | Go from anything decided or built to the discussion behind it, so I can see why. |
 | D27 | 3.9 | Delete a project, step, council, agent, task, or file after a warning that everything inside goes too, so I clear what I don't need safely. |
 | D28 | 3.9 | Copy a project, step, council, agent, task, or file and paste it where it fits, in this project or another, so I reuse it without touching the original. |
-| D29 | 3.9 | Restore an item from the Deleted folder, laid out like the living view, together with what it depends on, so a delete costs nothing if I was wrong. |
+| D29 | 3.9 | Restore an item from Deleted to exactly where it was, which Agora keeps track of (its path and place), together with what it depends on, choosing to override what is there now or to fork a new path, so a delete costs nothing if I was wrong. |
 | D30 | 3.9 | Remove an item from Deleted for good, conversations included, so nothing of it is kept or used again. |
-| D31 | 3.10 | Open the visuals of the level I am in, all projects, a project, a council, a task, or an agent, so I see that part at a glance. |
-| D32 | 3.11 | Connect a model provider to a project with its API key, and replace or remove the key, so agents run on providers I control. |
-| D33 | 3.11 | Tune, per project, how each model's dollar cost is calculated, from its provider's pricing and the tokens each call spent, so the spend I see is right. |
-| D34 | 3.2, 3.11 | Set a project's cost, speed, and time limits, so every task works within them unless I give it its own. |
+| D31 | 3.10 | Open the visuals of the level I am in, a project, a step, a task, a council, or an agent, from its three-dot menu, so I see that part at a glance. |
+| D32 | 3.11 | Connect a model provider once, for all projects, with its API key, and replace or remove the key, so agents run on providers I control. |
+| D33 | 3.11 | Set once, for all projects, the price of each model, which Agora uses with the tokens each call spent to show spend in money, so the spend I see is right. |
+| D34 | 3.2, 3.11 | Set a project's spend limit, and the provider, model, and effort its new agents start with, so every task works within them unless I give it its own. |
 | D35 | 3.6 | See a small failure mark on an agent that hit a provider error, while the rest of the work carries on, so I notice without being stopped. |
 | D36 | 3.1, 3.4, 3.6 | Switch between branches, of a project's repo or of a forked council or agent, and create new ones, so I can work on variants side by side. |
 | D37 | 3.1 | **E:** edit a shared project's files and documents and talk to single agents, so I can help without being able to delete the project or start a council. |
 | D38 | 3.3 | Roll back changes in a project's repo, by a soft reset that keeps the changes or a hard reset that discards them after a warning, so I can undo work that went wrong. |
-| D39 | 3.1, 3.7 | See on each project in the list how many items wait on me, and expand the count to that project's list, so I know where I am needed without stepping in. |
+| D39 | 3.1, 3.7 | See on each project in the list how many items wait on me, so I know where I am needed without stepping in. |
 | D40 | 3.10 | See an agent's conversation drawn as a tree, with restore points and forks as branches, so I see where it diverged. |
 | D41 | 2.5, 3.10 | See what an agent produced, its outputs and the files it changed, in one view, so I judge its work without reading the conversation. |
-| D42 | 3.10 | See a council's main ideas and votes on one timeline, and go from it to a vote (C19) or to the member's words (C16), so I follow how the discussion moved. |
-| D43 | 3.10 | See spend split by project across all projects, by council and task in a project, and by member in a council, so I see where the money goes. |
-| D44 | 3.5, 3.10 | See which agent holds which part of a task, so I know whom to ask about what. |
-| D45 | 3.10 | See the requirements agreed when the task was defined (D14, C22) as a checklist ticked as they are met, and go from an item to its agent (D19, D20), so I know what is left. |
-| D46 | 3.10 | See a project's steps, councils, and tasks drawn as one map and open any of them from it, so I find my way by the picture. |
-| D47 | 3.10 | See a project's steps on a timeline, each with the decision that ended it, so I see how it got here. |
-| D48 | 3.10 | Find the diagrams made while the understanding was worked out, so I can return to them. |
-| D49 | 3.2 | Pause, resume, or stop a step, acting on every task, council, and agent in it, so one stage of the work halts without stopping the project. |
-| D50 | 3.2 | Open a step and see its plan, what success means, its tasks, its councils, and its files, so I work on one stage at a time. |
-| D51 | 3.2 | Fork a new path from a point in any step, leaving the original path untouched, so two versions of the project run side by side. |
-| D52 | 3.2 | Switch between a project's paths, so I can work on either version. |
-| D53 | 3.9 | Choose, when pasting, whether an item comes as it stood or as its setup only, so it arrives finished or ready to run. |
+| D42 | 3.10 | In a council's visuals, see a picture of its setup, and one horizontal timeline of its events only: each round's start and end, each vote, and the conclusion, with a fork shown as another path leaving the main one and steps discarded by a restart shown grayed out, and go from a vote to its reasons (C19), so I follow how the discussion moved. |
+| D43 | 3.10 | See spend split by member in a council, so I see where the money goes. |
+| D44 | 3.5, 3.10 | See a task as a list of subtasks, each with the agent or council that works on it, its state, and a count of what waits on me, and choose the agent or council to go to its view, so I know whom to ask about what. |
+| D45 | 3.10 | Open a subtask out in place to see what success means for it, its success checks, and its requirements ticked as they are met, and go from it to its agent or council (D19, D20), so I know what is left. |
+| D46 | 3.10 | Find the diagrams made while the understanding was worked out, so I can return to them. |
+| D47 | 3.2 | Pause, resume, or stop a step, acting on every task, council, and agent in it, so one stage of the work halts without stopping the project. |
+| D48 | 3.2 | Open a step and see its tasks and its councils as two lists, its plan with what success means and the success checks, and its files, so I work on one stage at a time. |
+| D49 | 3.2 | Fork a new path from a point in any step, leaving the original path untouched, so two versions of the project run side by side. |
+| D50 | 3.2 | Switch between a project's paths, so I can work on either version. |
+| D51 | 3.9 | Choose, when pasting, whether an item comes as it stood or as its setup only, so it arrives finished or ready to run. |
+| D52 | 3.10 | Generate a diagram of a project, a step, or a council from Agora's suggestion, my edit of it, or my own request, so I see it my way. |
+| D53 | 3.2 | Confirm a step finished when Agora asks, once every task in it is done, so no step closes without me. |
+| D54 | 3.2 | Set a step's spend limit and the models its agents use, so one stage stays within what I allow. |
+| D55 | 3.2, 3.5 | Add a task to a step myself; the step can be marked finished only when all its tasks are done, so work I think of later still belongs to the step. |
+| D57 | 3.10 | In a task's visuals, see a map of the task: its subtasks, linked to the agents or councils that work on them, to each other, and to the task before it, with progress shown, so I see where the task stands at a glance. |
 
 ## 4. Proof
 
@@ -185,13 +188,13 @@ flowchart LR
 |---|---|---|
 | P1 | 4 | Approve, change, or decline the checks Agora recommends for a task or step, with reasons, so only checks I chose run. |
 | P2 | 4.1 | Read a finished task's evidence, what was checked against success and what was run or looked at, so I see why it is right. |
-| P3 | 4.2 | See what the checking agent found and where it disagrees with the agent that did the work, so I don't rely on one agent's word. |
-| P4 | 4.3 | Confirm a finished part before it is joined, so only parts I accepted are combined. |
-| P5 | 4.3 | Reject a part with my reason, so it goes back knowing what to fix. |
-| P7 | 4.4 | Agree how finished parts are joined, from what the agents suggest, before they are joined, so the whole is put together my way. |
-| P6 | 4.4 | See the joined whole checked against what success means for the step, so I know the parts work together. |
+| P3 | 4.2 | See what the checking agent found and where it disagrees with the agent that did the work, so I don't rely on one agent's word. When a finished subtask has not been checked by a second agent, Agora offers a check and I accept or decline. |
+| P4 | 4.3 | Accept each finished subtask where it sits in the list, and confirm the whole task when Agora asks, so only parts I accepted are combined. |
+| P5 | 4.3 | Reject a subtask with my reason, so it goes back knowing what to fix. |
+| P7 | 4.4 | When a step has parts to join, agree how finished parts are joined, from what the agents suggest, before they are joined, so the whole is put together my way. |
+| P6 | 4.4 | When a step has parts to join, see the joined whole checked against what success means for the step, so I know the parts work together. |
 
-**Total: 105 stories** (U 18, C 27, D 53, P 7). The council agreed 78. D33 to D53, C23 to C27, and P7 come from the person, who also set the three permissions in D3 and D4.
+**Total: 108 stories** (U 18, C 27, D 56, P 7). On 2026-12-08 the person removed U5, seeing what is new since the last say-back, and merged D56, giving a subtask to a council, into D15; the other ids keep their numbers. The council agreed 78. U19, D33 to D57, C23 to C27, and P7 come from the person, who also set the three permissions in D3 and D4.
 
 
 
@@ -217,11 +220,10 @@ flowchart LR
 | How each model's dollar cost is calculated can be tuned, as a story of its own. | D33 |
 | Settings live inside each project and hold its limits, sharing, API keys, and cost calculation. There is no app-wide settings. | D3, D32, D33, D34 |
 | Each project has its own Waiting on me. From all projects, each project shows a count that expands to its list. | D23, D39 |
-| What visuals show was defined bottom up, so no level repeats the one below: agent, then council and task, then project, then all projects. Spend per member is its own tab. | D31, D40 to D48 |
+| What visuals show was defined bottom up, so no level repeats the one below: agent, then council and task, then project, then all projects. Spend per member is its own tab. | D31, D40 to D46 |
 | A council is set up and edited on a canvas with a side panel, like the components panel of a diagram editor: seats, prompts, the moderator, files linked to seats, and who hears whom. It opens with Agora's recommendation. An edit while the council runs stops and restarts that round. Odd setups warn. A setup can be saved and reused. How it works on small screens is a matter for building, not for now. | C23, C24, C25, C26 |
 | A council may have no moderator. Besides the moderator's prompt there is a shared prompt every member receives. | C8, C27 |
 | A task's requirements are those discussed and agreed when the task is defined. | D45 |
-| A project's main screen (D5) and its map (D47) are two views of the same thing; what each shows is decided with the wireframes. | D5, D46 |
 | With no moderator, how the turn passes is defined in the initial setup prompt. | C27 |
 | How finished parts are joined: the agents suggest and I agree. | P7 |
 | Downloading and forking a repo are one story with getting results out. Pushing includes a force push. | D10 |
@@ -234,16 +236,182 @@ The person and the agent went through the levels of the product against the stor
 
 | Decision | Stories |
 |---|---|
-| There are five levels: all projects, project, step, task or council, agent. A step is opened like the others. | D5, D50 |
+| There are five levels: all projects, project, step, task or council, agent. A step is opened like the others. | D5, D48 |
 | Understanding is the default first step of a project. | Definitions |
-| Choosing the next step happens in the step's view. It closes the step, creates its two files, creates the new step, and moves to it. | C21 |
-| Any step can be reopened from a point I choose. It warns, and what came after moves to Deleted. Or I fork a new path that runs in parallel. | U18, D51, D52 |
-| Deleted items can be restored. Restoring step 4 restores step 3 as well; restoring step 3 restores only step 3. A restored item returns as a new path. | D29 |
-| A project's paths and its repo's branches are separate. | D36, D52 |
-| Copy means copy and paste. A step, council, task, agent, or file can be pasted into another project, as it stood or as setup only, chosen when pasting. A pasted step becomes that project's next step. It is pasted as is, and its agents say their part back first. | D28, D53 |
-| A step can be paused, resumed, or stopped. Pausing a step pauses its councils too, although a council cannot be paused on its own. | D49, D11 |
+| Choosing the next step happens in the step's view, after the step is marked finished (see the step table below). It creates the new step and moves to it. | C21 |
+| Any step can be reopened from a point I choose. It warns, and what came after moves to Deleted. Or I fork a new path that runs in parallel. | U18, D49, D50 |
+| Deleted items can be restored. Restoring step 4 restores step 3 as well; restoring step 3 restores only step 3. (Where a restored item lands was changed later: see the table on closing the partly shown stories.) | D29 |
+| A project's paths and its repo's branches are separate. | D36, D50 |
+| Copy means copy and paste. A step, council, task, agent, or file can be pasted into another project, as it stood or as setup only, chosen when pasting. A pasted step becomes that project's next step. It is pasted as is, and its agents say their part back first. | D28, D51 |
+| A step can be paused, resumed, or stopped. Pausing a step pauses its councils too. (A council got its own pause on the council level, below.) | D47, D11 |
 | A reused agent has its own context and is a separate agent. No set of ready agents is kept; copying is enough. | Definitions |
 | Proof lives inside the task; the check of the whole lives in the step. | P1 to P6 |
+
+## Decided by the person on the project level (2026-12-08)
+
+The person chose to build top down, with a grilling before each level and a check of all stories at the end. These are the frame every level shares and the project level.
+
+| Decision | Stories |
+|---|---|
+| Steps, tasks, councils, and agents each have their own files, waiting on me, settings, history, deleted, and visuals, as the project does. A level shows its own and everything below it. All projects is only the list. | Definitions |
+| The left side is a tree of the project: its steps always, and a step's tasks, councils, and agents when it is opened. Each item shows its state, a count of what waits on me, and a failure mark. | D5, D35 |
+| The top bar is the same on every level: where I am, spend against the limit, pause, resume, and stop for that level, and one Actions menu holding call a council, copy, paste, go back to a point, fork, and delete. | D6, D7, D27, D28, C1 |
+| Opening a level lands on its overview. The overview is cards, and cards replace tabs. | Definitions |
+| The project's cards are Steps, Repo, Visuals, Past, and Settings. Steps shows every step with the active one marked; choosing one opens it. Paths are switched on the project's screen only. | D5, D48, D50 |
+| Repo holds the files: adding and creating, downloading, pushing and force pushing, changing branch, and rolling back with soft and hard resets. | D8 to D10, D36, D38 |
+| Past shows two counts and opens onto History and Deleted, each with its own view. | D25, D29 |
+| At the project level the count of what waits on me is enough; the list is inside the steps. | D23 |
+| The project's visuals are the idea diagrams, where they exist, and diagrams I generate: Agora suggests some from the project and its context, and I can edit a suggestion or ask for my own. The map of the work, the spend split by council and task, and steps over time are dropped. | D46, D52, D43 |
+| What a viewer or an editor sees on these screens is left until the full build. | D4, D37 |
+| The wording on the prototype screens is placeholder and will be rewritten at the build. | none |
+
+Not yet decided: whether the other levels' fixed visuals (a council's timeline, a task's checklist, an agent's conversation tree) also give way to suggested diagrams.
+
+## Decided by the person on all projects (2026-12-08)
+
+| Decision | Stories |
+|---|---|
+| All projects is one list of rows, the most recently worked on first. Completed projects stay in the same list. | D1 |
+| Each row shows the project's name, its owner, its state, its current step, the count of what waits on me, and spend against its limit. | D1, D6, D39 |
+| The count of what waits on me is a count only; the list is inside the project's steps. | D39, D23 |
+| Each row has a small menu: pause or resume, stop, copy, and delete. | D7, D27, D28 |
+| Two buttons start work: New project and Import a project. | U1, D2 |
+| A Deleted card shows how many projects are deleted and opens them. There is no History on this screen. | D29, D30 |
+| There is no total spend across projects, and no spend split across projects. | D43 |
+| The left side is empty here; the tree appears once a project is opened. | Definitions |
+| A stopped project is marked in red. | D1 |
+
+## Decided by the person on the step (2026-12-08)
+
+| Decision | Stories |
+|---|---|
+| A step's main cards are two: Tasks and Councils. Each item shows its state and a red count of what waits on me. | D48 |
+| The list of what waits on me is inside each task and council. A step shows counts only. | D23 |
+| The Plan card holds the tasks, what success means, and the success checks. "Success checks" is the name for the checks a step's tasks must pass. | D14, C22, P1 |
+| Joining the parts and checking the whole are two ordinary tasks, listed in the plan. | P6, P7, D14 |
+| When every task is done, Agora asks me to mark the step finished, above the cards. I confirm or say not yet. | D53 |
+| Only after I confirm, the step closes, its two files are made, and the next-step options show on that step's screen in place of Tasks and Councils. One option is always to finish the project. | C21 |
+| The tree and the project's Steps card show only steps that exist. Later steps show when I go back to an older step. | D5 |
+| A step's Files card holds only that step's files. Pushing, branches, and rolling back stay on the project's Repo card. | D8 to D10 |
+| A step's Visuals card is as the project's: diagrams I generate from Agora's suggestion, my edit, or my own request. | D52 |
+| A step's Settings hold its spend limit and the models its agents use. | D54, D6 |
+| The failure mark is a small red triangle beside the agent in the tree. | D35 |
+
+## Decided by the person on Understanding (2026-12-08)
+
+| Decision | Stories |
+|---|---|
+| New project is one page: the idea, material (files, links, an imported project), the starting model first, then the spend limit in money or tokens with that model's prices as a hint, and an optional name. | U1, U2 |
+| The Understanding step has the same cards as any step, a Plan card included. Its plan is the same for every project. | U19, D48 |
+| It begins with two fixed tasks, Read the material and Say the idea back. A third, for what is missing, is added only when needed. | U19 |
+| The say-back is read and answered in the agent's conversation, or in the council's discussion. From a task that is one more click. | U3 to U10 |
+| When more agents join, the first agent's task stays and a council is added beside it. | U16 |
+| Confirm the understanding is a button on the step's screen. If it is not right, I guide the agent and it thinks again. | U17 |
+| Confirming the understanding and marking the step finished are two acts. I can add more tasks to the step; it can be marked finished when all are done. | D53, D55 |
+
+## Decided by the person on the task (2026-12-08)
+
+| Decision | Stories |
+|---|---|
+| A task's main card is Subtasks. Each subtask shows the agent or council that works on it, its state, and a red count; choosing the agent or council opens its view. | D44 |
+| A subtask has no screen of its own. It opens out in place. The levels stay five. | D45 |
+| What success means, the success checks, and the requirements sit on each subtask. A task has no Plan card. | D45, C22, P1 |
+| Progress is the subtasks and their ticked requirements. | D17 |
+| A task has no list of what waits on me. Counts show on the subtasks; items are read and answered in the agent's conversation or the council's discussion. | D23 |
+| A council can work inside a task, on one subtask. Councils appear in the step and inside tasks. | D15 |
+| A finished subtask shows its evidence, and I accept it or reject it with a reason there. When all are accepted, Agora asks me to confirm the whole task. | P2, P4, P5 |
+| A second agent's check depends on the subtask. Where none was made, Agora offers one and I accept or decline. | P3, P1 |
+| A task's Visuals card holds a map: subtasks, who works on them, how they connect, and the task before. | D57 |
+| A task's other cards are Files, Past, and Settings (cost, speed, and time limits; models). | D16 |
+
+## Decided by the person on the council (2026-12-08)
+
+| Decision | Stories |
+|---|---|
+| A council's screen is three cards, Setup, Discussion, and Outcome, then Files, Visuals, Past, and Settings. | C23 |
+| Setup is the canvas. Each member is an ID card: name, role and background, model and effort, state, spend, waiting count, and whether it votes. Beside it: things to add, the way of discussing, and saving the setup. | C23, C3 to C9, C24 to C27 |
+| The discussion is a chat app: conversations listed on the left, the chosen one in the middle, its members on the right. Rounds are marked, first turns are marked as written alone, votes sit where they were cast, and the moderator's turns are short lines. | C10, C11, C19 |
+| I can mention a member, start a conversation, and add or remove its members. A message that no one receives carries a warning. Who hears whom is the same on the canvas and in the conversations, always. | C13, C24, C25, D20 |
+| Any message can be edited; then the discussion restarts from there or forks. | C14, D13 |
+| Ending the discussion or asking for another round is done inside the discussion. | C12 |
+| The outcome is a list of points that open out in place: votes, reasons, a way to the members' own words, and accept, reject, or edit. | C15 to C19 |
+| A council can be paused on its own. This reverses the earlier decision. | D11 |
+| A council's visuals are a picture of its setup, the timeline, the spend per member, and diagrams I generate. The timeline is one horizontal line of events only: round starts and ends, votes, and the conclusion. A fork is another path leaving the main one; steps discarded by a restart are grayed out. | D42, D43, D52 |
+| The conversation list starts with all messages in time order, each marked with its conversation. | C11 |
+| What waits on me shows as counts on the council, its Discussion card, and its members. | D23 |
+
+## Decided by the agent on the Agent level, for the person to review (2026-12-08)
+
+The person asked for this level to be done without a grilling. Each line follows an earlier decision or a story.
+
+| Decision | Why | Stories |
+|---|---|---|
+| An agent's screen opens straight on its conversation, not on cards. | Every count of what waits on me leads here, so one more click each time would cost the most on this level. | D19, D23 |
+| The agent's ID card sits beside the conversation, the same card as on a council's canvas. An agent outside a council is marked "Task agent" where a member is marked with its vote. | The person asked for ID cards; this is the second place an agent shows in full. | D19, C23 |
+| An agent that starts work says its task back first, with each assumption and anything worth flagging marked, and what it looked up linked. | Follows the say-back as approved for Understanding. | U3, U4, D19 |
+| Questions and requests to add an agent are answered in the conversation, by options or my own words. | As decided on the task. | U12, U13, D23 |
+| Every message carries "Go back to here", which overwrites or forks. | As the council's chat does for its messages. | D22 |
+| The cards are Setup (prompt, model, effort), What it made, Visuals (its conversation as a tree), and Past. There is no Files and no Settings card: files are in What it made, and its settings are its setup. | Avoids two cards holding the same thing. | C5, C6, D40, D41 |
+| The top bar has pause and stop for the agent; Actions holds change its model, tell it what to say, copy, paste, go back, fork, and delete. | The same bar as every level. | D20, D21, C6 |
+
+## Decided by the person on menus and the screens behind the cards (2026-12-08)
+
+| Decision | Stories |
+|---|---|
+| The top bar holds where I am, spend against the limit, and three buttons: Pause, Stop, Delete. There is no Actions menu. | D7, D11, D18, D21, D27, D47 |
+| A three-dot button in the top bar leads to the level's other views: Files (Repo on a project), Visuals, Past, and Settings. These are no longer cards on the overview. This changes "cards replace tabs" for these four. | D8, D25, D31 |
+| The overview keeps the cards that are the work itself: Steps; Tasks, Councils, and Plan; Subtasks; Setup, Discussion, and Outcome; and for an agent its conversation, ID card, Setup, and What it made. | D48, D44, C23, D19 |
+| Each item has a three-dot menu on its row in the level above, grouped: Run (Pause, Stop), History (Restore, Fork), Reuse (Copy), Remove (Delete). A file's row has Reuse and Remove. | D27, D28, U18, D49, D13, D22 |
+| Restore and Fork are the names. In a conversation each message has Edit and a small menu with Restore and Fork. Restore goes to just before the message and puts it in the send box as its sender; Edit and Fork do not fill the box. The send box lets me choose whom I write as, at any time. | D22, C14, D20 |
+| An item is copied from where it appears and pasted where it goes: a Paste button on the card that receives it. | D28, D51 |
+| An item is added with a plus button on its card in the level above. | C1, D55 |
+| All projects has a three-dot button holding Deleted and Settings. Its Deleted card is gone and the list fills the width. | D29, D30 |
+| Providers and prices are set once for all projects, in Settings on All projects. A project's Settings keep people, name, spend limit, and model for new agents. | D32, D33, D3, D34 |
+| Past opens on two cards, History and Deleted, with the chosen one's list beside them. | D25, D29, D30 |
+| An agent's Setup holds its prompt, its provider, model, and effort, its spend limit, and what it is given. | C5, C6, C7 |
+
+## Decided by the person after the check of all stories (2026-12-08)
+
+The check found 75 stories shown, 25 partly shown, and 10 not shown on the 36 screens.
+
+| Decision | Stories |
+|---|---|
+| U5, what is new since the last say-back, is removed for now. | U5 |
+| Joining the parts and checking the whole are in a step's plan only when the step has parts to join. | D14, P6, P7 |
+| Warnings and short forms open as one kind of small window: delete, remove for good, restore, fork, force push, call a council, call it again, import, paste, and use a saved setup. | D27, D30, U18, D49, D10, C1, C20, D2, D51, C26 |
+| In an agent's conversation each part of a say-back has Comment and Expand, a question has Suggest an answer, and the send box has Attach and Ask for a diagram. | U6, U10, D24, U9, U11 |
+| An agent can ask to call a council in its conversation, with the question and its reason, and I approve or decline. | C2 |
+| A plan that Agora changed waits for me to agree it. What success means, when an agent or council wrote it, waits for my approval on the Plan. | D14, C22 |
+| When every subtask is accepted, Agora asks me to confirm the task. | P4 |
+| Join the parts shows the agents' suggestions to agree or change, and the accepted parts. Check the whole shows each line of what success means with its result and what was run, and where the checker disagrees. | P7, P6, P3 |
+
+## Decided by the person on closing the partly shown stories (2026-12-08)
+
+Each was merged into a screen that already exists; no screen was added.
+
+| Decision | Stories |
+|---|---|
+| When more agents join Understanding, its Councils card holds one council, where each said the idea back and it says how many points they share and differ on. | U15, U16 |
+| The understanding's discussion log is a file beside the understanding in the Repo. | U17 |
+| A file's menu has Source, which opens the discussion the file came from. The file menu is grouped: History (Source), Reuse (Copy), Remove (Delete). | D26 |
+| The Repo's toolbar keeps Add files, New file, and Download. Everything else is in one grouped menu: Branch (switch, new), Repo (push, force push, fork), Roll back (soft, hard). | D10, D36, D38 |
+| Each ID card on the canvas says why the member sits, and has a menu with Run, Reuse, and Remove. It has no Restore or Fork. | C3, C4 |
+| The moderator's ID card says what it may do and leads to its prompt. | C8 |
+| A seat that is not linked shows a warning beside the canvas. | C25 |
+| A conversation only I am in shows "No one received this" under each message. | C13 |
+| A council's discussion and an agent's conversation have a Path menu to switch between forks. | D36 |
+| In the plan, the Who of a task is a menu: another agent, a new agent, or a new council. | D15 |
+| Settings show provider, model, and effort, with the levels the chosen model offers. Claude, OpenAI, and Gemini models come first. Speed and time limits are gone, on the project and on the task. | D34, D16, D54 |
+| Restoring a row to an earlier point asks which point: its start, or the end of a task in it. | U18 |
+| A deleted item goes back exactly where it was; Agora keeps its path and place. I choose to override what is there now or to fork a new path. This changes the earlier line that a restored item always returns as a new path. | D29 |
+
+## Decided by the person on who works on a subtask (2026-12-08)
+
+| Decision | Stories |
+|---|---|
+| Who works on something is set on the subtask, not on the task. Beside the name on a subtask's row a Change link opens a small window: choose another agent or council, or a new agent, or a new council. | D15, D44 |
+| D56 is merged into D15. | D15 |
+| On the plan, each task shows how many agents and councils work on it. Choosing the number opens the task's subtasks with the number on each. It cannot be changed there. | D14 |
 
 ## Settled by the agent from the features' own words
 
@@ -264,11 +432,11 @@ The person said these were bookkeeping, not product questions. The person can ov
 
 | Kind | Items |
 |---|---|
-| Agent and system acts | choosing the next step closes the current step, creates its result file and its discussion file, opens the new step, and shows it (C21); a pasted step becomes the next step of the project it lands in; a pasted item's agents say their part back against that project's understanding before it runs; an item restored from Deleted returns as a new path, so it does not disturb what replaced it; agents told on reopen (U18); members speak alone first; members end the discussion; the council is disbanded; the discussion is saved in the log and the step's file is created when the step ends (2.8); an agent restates its task, readable in D19 (question 13) |
+| Agent and system acts | choosing the next step closes the current step, creates its result file and its discussion file, opens the new step, and shows it (C21); a pasted step becomes the next step of the project it lands in; a pasted item's agents say their part back against that project's understanding before it runs; an item restored from Deleted goes back exactly where it was, overriding what is there now or forking a new path, as I choose; agents told on reopen (U18); members speak alone first; members end the discussion; the council is disbanded; the discussion is saved in the log and the step's file is created when the step ends (2.8); an agent restates its task, readable in D19 (question 13) |
 | Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8); an edit to a council's setup while it runs stops and restarts that round; going back to a step is done by overriding or by forking, and nothing else; a council is paused only with its step, never on its own; restoring an item restores what it depends on, not what depends on it; a pasted item is at most in the state it had where it was copied; with no moderator, how the turn passes is defined in the council's shared prompt (C27) |
-| Definitions | the levels are all projects, project, step, task or council, agent; Understanding is the first step of every project; several agents working out the understanding are a council (1.6); an agent reused elsewhere is a separate agent with its own context; a project's paths are separate from its repo's branches; each thing lives at one level and the levels above show it rolled up (files in the project, success in the step and its part in each task, proof in the task and the whole-check in the step) |
+| Definitions | on every level the overview holds the cards that are the work itself, and the main card leads down a level and carries the count of what waits on me; the level's files, visuals, past (history and deleted), and settings are behind the three-dot button in the top bar; a level shows its own things and everything below it; all projects is only the list; the levels are all projects, project, step, task or council, agent; Understanding is the first step of every project; several agents working out the understanding are a council (1.6); an agent reused elsewhere is a separate agent with its own context; a project's paths are separate from its repo's branches; each thing lives at one level and the levels above show it rolled up (files in the project, success in the step and its part in each task, proof in the task and the whole-check in the step) |
 | Qualities | short first, expandable; no notifications; words unchanged |
-| Acceptance notes | pause and stop act between model calls, and a call in flight is finished or cancelled visibly; "words unchanged" means the stored text is what the model returned; the settings of C4 to C9 are made on the council's canvas (C23); U5: after a reopen, "new" is measured against the confirmed version; D19's conversation includes what other agents sent it; D35: only the failing agent waits |
+| Acceptance notes | pause and stop act between model calls, and a call in flight is finished or cancelled visibly; "words unchanged" means the stored text is what the model returned; the settings of C4 to C9 are made on the council's canvas (C23); D19's conversation includes what other agents sent it; D35: only the failing agent waits |
 
 ## The checks (agreed by all five, and applied to the council's 78)
 
@@ -287,4 +455,4 @@ The person said these were bookkeeping, not product questions. The person can ov
 | K11 | Each story is one line of about 25 words or fewer, starting with the user's verb. | D (reworded by G and SE, agreed by all five) |
 | K12 | No story settles a question still open for the person; where one leans one way, it is marked `*` and points to the question. | RE |
 
-The person's edits and decisions came after the council's checks. The agent ran the 12 checks over them on 2026-12-07 and applied the fixes the person chose. The stories changed or added on 2026-12-08 (U18, C21, D5, D13, D22, D27, D28, D29, D49 to D53) have not been through the checks. By the person's choice, D10 stays one story with four actions, D4 and D37 keep the permissions and the editor's limits inside the story, and the stories longer than about 25 words were not shortened (C24, C27, D31, D35, D36, D38, D39, D42, D43, D45).
+The person's edits and decisions came after the council's checks. The agent ran the 12 checks over them on 2026-12-07 and applied the fixes the person chose. The stories changed or added on 2026-12-08 (U18, C21, D5, D13, D22, D23, D27 to D29, D43, D47 to D52) have not been through the checks. By the person's choice, D10 stays one story with four actions, D4 and D37 keep the permissions and the editor's limits inside the story, and the stories longer than about 25 words were not shortened (C24, C27, D31, D35, D36, D38, D39, D42, D43, D45).
