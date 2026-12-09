@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}New project · Agora{% endblock %}
+{% block path %}All projects / <b>New project</b>{% endblock %}
+{% block bar %}<a class="btn" href="/">Cancel</a>{% endblock %}
+{% block main %}
+<h1>New project</h1>
+<form class="card" method="post" action="/projects">
+  <label for="idea">Your idea, as rough as you like</label>
+  <textarea id="idea" name="idea" required autofocus></textarea>
+
+  <label for="model">Model to start with</label>
+  <select id="model" name="model">
+    {% for m in models %}<option>{{ m }}</option>{% endfor %}
+  </select>
+
+  <label for="limit_amount">Spend limit</label>
+  <div class="pair">
+    <input id="limit_amount" name="limit_amount" type="number" min="0.01" step="any" value="20" required>
+    <select name="limit_unit" aria-label="Unit of the spend limit">
+      <option value="money">dollars</option>
+      <option value="tokens">tokens</option>
+    </select>
+  </div>
+  <p class="note">The limit is shown beside what was spent. It does not stop work yet.</p>
+
+  <label for="name">Name</label>
+  <input id="name" name="name" type="text" placeholder="Agora names it from the idea">
+
+  <p style="margin-top:18px"><button class="btn main">Start understanding</button></p>
+</form>
+{% endblock %}

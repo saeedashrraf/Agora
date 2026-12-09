@@ -1,0 +1,39 @@
+{% for message in messages %}
+<div class="msg">
+  {% if message.sender == "owner" %}
+  <p class="who">You <span>{{ message.created_at }}</span></p>
+  <p>{{ message.text }}</p>
+  {% else %}
+  {% set said = read_say_back(message.text) %}
+  <p class="who">{{ agent.name }} <span>said the idea back, {{ message.created_at }}</span></p>
+  {% if said.readable %}
+  <p>{{ said.understood }}</p>
+  <ul class="marks">
+    {% for line in said.assumptions %}<li><span class="mark assumed">Assumed</span>{{ line }}</li>{% endfor %}
+    {% for line in said.flags %}<li><span class="mark flag">Flag</span>{{ line }}</li>{% endfor %}
+  </ul>
+  {% if said.question %}
+  <p style="margin-top:10px"><b>It asks:</b> {{ said.question }}</p>
+  {% if loop.last and agent.state == "Asks you" %}
+  <div class="options">
+    {% for option in said.options %}
+    <button class="btn small" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
+            hx-vals='{{ {"text": option}|tojson }}'>{{ option }}</button>
+    {% endfor %}
+  </div>
+  <p class="note">Or type your own answer below.</p>
+  {% endif %}
+  {% endif %}
+  {% else %}
+  <p class="note">The agent did not answer in the agreed form. Its words, unchanged:</p>
+  <pre class="raw">{{ message.text }}</pre>
+  {% endif %}
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if agent.state == "Thinking" %}
+<p class="msg"><span class="state go">Running</span> {{ agent.name }} is reading and writing.</p>
+{% elif agent.state == "Failed" %}
+<p class="msg fail">{{ agent.name }} could not answer. {{ agent.failure }}</p>
+{% endif %}

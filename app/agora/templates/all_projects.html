@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block bar %}<a class="btn main" href="/projects/new">New project</a>{% endblock %}
+{% block main %}
+<h1>All projects</h1>
+{% for p in projects %}
+<a class="card project" href="/projects/{{ p.id }}/steps/{{ p.step.number }}">
+  <span><span class="title">{{ p.name }}</span>
+    <small>Step {{ p.step.number }}. {{ p.step.name }}. Owner: {{ p.owner }}</small></span>
+  <span class="state {{ 'go' if p.state == 'Running' }}">{{ p.state }}</span>
+  <span>{% if p.waiting %}<span class="count" title="Items that wait on you">{{ p.waiting }}</span>{% endif %}</span>
+  <span class="spent note">
+    {% if p.limit_unit == "money" %}${{ "%.2f"|format(p.spent_money) }} of ${{ "%g"|format(p.limit_amount) }}
+    {% else %}{{ p.spent_tokens }} of {{ "%g"|format(p.limit_amount) }} tokens{% endif %}
+  </span>
+</a>
+{% else %}
+<div class="card">
+  <p>No project yet. Start one from a rough idea.</p>
+  <p><a class="btn main" href="/projects/new">New project</a></p>
+</div>
+{% endfor %}
+{% endblock %}

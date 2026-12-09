@@ -413,6 +413,15 @@ Each was merged into a screen that already exists; no screen was added.
 | D56 is merged into D15. | D15 |
 | On the plan, each task shows how many agents and councils work on it. Choosing the number opens the task's subtasks with the number on each. It cannot be changed there. | D14 |
 
+## Decided by the person before the build (2026-12-09)
+
+| Decision | Stories |
+|---|---|
+| Agents keep working when the browser is closed. | D7, D47 |
+| For now the data is kept on the person's own computer. | D8, D32 |
+| Agora runs on the person's own computer and keeps working there. The person's phone is a window onto it, on the home network in the first version; reaching it from outside the home is wanted and comes after. A new device types a code, shown on the computer, once before it can open Agora. The page inside Claude that needs no key waits. | D1 |
+| For now there is no sign-in. Agora has one default user, who owns every project. Sharing a project, and what an editor and a viewer see, wait until there is more than one user. | D3, D4, D37 |
+
 ## Settled by the agent from the features' own words
 
 The person said these were bookkeeping, not product questions. The person can overrule any of them.
@@ -433,7 +442,7 @@ The person said these were bookkeeping, not product questions. The person can ov
 | Kind | Items |
 |---|---|
 | Agent and system acts | choosing the next step closes the current step, creates its result file and its discussion file, opens the new step, and shows it (C21); a pasted step becomes the next step of the project it lands in; a pasted item's agents say their part back against that project's understanding before it runs; an item restored from Deleted goes back exactly where it was, overriding what is there now or forking a new path, as I choose; agents told on reopen (U18); members speak alone first; members end the discussion; the council is disbanded; the discussion is saved in the log and the step's file is created when the step ends (2.8); an agent restates its task, readable in D19 (question 13) |
-| Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8); an edit to a council's setup while it runs stops and restarts that round; going back to a step is done by overriding or by forking, and nothing else; a council is paused only with its step, never on its own; restoring an item restores what it depends on, not what depends on it; a pasted item is at most in the state it had where it was copied; with no moderator, how the turn passes is defined in the council's shared prompt (C27) |
+| Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8); an edit to a council's setup while it runs stops and restarts that round; going back to a step is done by overriding or by forking, and nothing else; a council can be paused on its own, and pausing its step or task pauses it too; restoring an item restores what it depends on, not what depends on it; a pasted item is at most in the state it had where it was copied; with no moderator, how the turn passes is defined in the council's shared prompt (C27) |
 | Definitions | on every level the overview holds the cards that are the work itself, and the main card leads down a level and carries the count of what waits on me; the level's files, visuals, past (history and deleted), and settings are behind the three-dot button in the top bar; a level shows its own things and everything below it; all projects is only the list; the levels are all projects, project, step, task or council, agent; Understanding is the first step of every project; several agents working out the understanding are a council (1.6); an agent reused elsewhere is a separate agent with its own context; a project's paths are separate from its repo's branches; each thing lives at one level and the levels above show it rolled up (files in the project, success in the step and its part in each task, proof in the task and the whole-check in the step) |
 | Qualities | short first, expandable; no notifications; words unchanged |
 | Acceptance notes | pause and stop act between model calls, and a call in flight is finished or cancelled visibly; "words unchanged" means the stored text is what the model returned; the settings of C4 to C9 are made on the council's canvas (C23); D19's conversation includes what other agents sent it; D35: only the failing agent waits |

@@ -1,0 +1,82 @@
+"""The data file: one SQLite file.
+
+Every change is committed before the function returns, so what a screen
+shows as done is already saved.
+"""
+
+import sqlite3
+import threading
+from contextlib import contextmanager
+
+from . import config
+
+_lock = threading.Lock()
+
+SCHEMA = """
+create table if not exists projects (
+    id integer primary key,
+    name text not null,
+    idea text not null,
+    model text not null,
+    limit_amount real not null,
+    limit_unit text not null,          -- 'money' or 'tokens'
+    state text not null default 'Running',
+    folder text not null,
+    owner text not null,
+    spent_money real not null default 0,
+    spent_tokens integer not null default 0,
+    created_at text not null default (datetime('now')),
+    worked_at text not null default (datetime('now'))
+);
+create table if not exists steps (
+    id integer primary key,
+    project_id integer not null references projects(id),
+    number integer not null,
+    name text not null,
+    state text not null default 'Running',   -- Running, Confirmed
+    confirmed_at text
+);
+create table if not exists tasks (
+    id integer primary key,
+    step_id integer not null references steps(id),
+    position integer not null,
+    name text not null,
+    state text not null default 'Not started',  -- Not started, Running, Done
+    added_by text not null default 'Agora'
+);
+create table if not exists agents (
+    id integer primary key,
+    task_id integer not null references tasks(id),
+    name text not null,
+    role text not null,
+    model text not null,
+    state text not null default 'Thinking',  -- Thinking, Asks you, Failed, Done
+    failure text
+);
+create table if not exists messages (
+    id integer primary key,
+    agent_id integer not null references agents(id),
+    sender text not null,                -- 'agent' or 'owner'
+    text text not null,                  -- exactly what was sent or returned
+    created_at text not null default (datetime('now'))
+);
+"""
+
+
+@contextmanager
+def connect():
+    """One short connection per piece of work, committed on the way out."""
+    with _lock:
+        con = sqlite3.connect(config.database_file())
+        con.row_factory = sqlite3.Row
+        con.execute("pragma foreign_keys = on")
+        try:
+            yield con
+            con.commit()
+        finally:
+            con.close()
+
+
+def setup() -> None:
+    with connect() as con:
+        con.executescript(SCHEMA)

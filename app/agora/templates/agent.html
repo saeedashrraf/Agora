@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ agent.name }} · {{ agent.project_name }}{% endblock %}
+{% block path %}<a href="/">All projects</a> / {{ agent.project_name }} /
+  <a href="/projects/{{ agent.project_id }}/steps/{{ agent.step_number }}">Step {{ agent.step_number }}</a> /
+  <b>{{ agent.name }}</b>{% endblock %}
+{% block main %}
+<p class="label">Agent in the task {{ agent.task_name }}</p>
+<h1>{{ agent.name }}</h1>
+<p class="note">{{ agent.role }}. Model: {{ agent.model }}.</p>
+
+<section class="card">
+  <div id="live" data-events="/projects/{{ agent.project_id }}/events"
+       data-refresh="/agents/{{ agent.id }}/live">
+    {% include "_agent_live.html" %}
+  </div>
+  {% if agent.step_state != "Confirmed" %}
+  <form class="reply" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
+        hx-on::after-request="if (event.detail.successful) this.reset()">
+    <input type="text" name="text" placeholder="Reply to {{ agent.name }}" required
+           aria-label="Reply to {{ agent.name }}">
+    <button class="btn main">Send</button>
+  </form>
+  {% else %}
+  <p class="note">The understanding is confirmed. This conversation is closed.</p>
+  {% endif %}
+</section>
+<p><a class="btn" href="/projects/{{ agent.project_id }}/steps/{{ agent.step_number }}">Back to the step</a></p>
+{% endblock %}

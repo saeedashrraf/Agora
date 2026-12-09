@@ -1,0 +1,36 @@
+{% if step.state == "Confirmed" %}
+<div class="card ask">
+  <p><b>The understanding is confirmed.</b> It is saved with its discussion in the project's folder:
+     <code>docs/understanding.md</code> and <code>docs/understanding-discussion.md</code>.</p>
+</div>
+<p class="note">The folder is {{ project.folder }}</p>
+{% elif has_say_back and agent.state == "Asks you" %}
+<form class="card ask" method="post" action="/projects/{{ project.id }}/steps/1/confirm">
+  <p><b>The agent said the idea back.</b> Read it, reply if it is not right, and confirm when it is.</p>
+  <a class="btn" href="/agents/{{ agent.id }}">Read it</a>
+  <button class="btn main">Confirm the understanding</button>
+</form>
+{% endif %}
+
+<div class="cards">
+  <section class="card">
+    <h2>Tasks</h2>
+    {% for task in step.tasks %}
+    {% set a = task.agents[0] if task.agents else none %}
+    <a class="row" {% if a %}href="/agents/{{ a.id }}"{% endif %}>
+      <span class="name">{{ task.name }}
+        {% if a %}<small>{{ a.name }}{% if a.state == "Failed" %} <span class="fail">could not answer</span>{% endif %}</small>{% endif %}</span>
+      {% if task.waiting %}<span class="count" title="Items that wait on you">{{ task.waiting }}</span>{% endif %}
+      {% if task.state == "Done" %}<span class="state">Done</span>
+      {% elif a and a.state == "Thinking" %}<span class="state go">Running</span>
+      {% elif a and a.state == "Asks you" %}<span class="state you">Asks you</span>
+      {% elif a and a.state == "Failed" %}<span class="state bad">Failed</span>
+      {% else %}<span class="state">{{ task.state }}</span>{% endif %}
+    </a>
+    {% endfor %}
+  </section>
+  <section class="card">
+    <h2>Councils</h2>
+    <p class="note">No council yet. Councils are not built in this first slice.</p>
+  </section>
+</div>

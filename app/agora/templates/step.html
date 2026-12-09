@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ step.name }} · {{ project.name }}{% endblock %}
+{% block path %}<a href="/">All projects</a> / {{ project.name }} / <b>Step {{ step.number }}</b>{% endblock %}
+{% block bar %}
+<span class="spend">
+  {% if project.limit_unit == "money" %}${{ "%.2f"|format(project.spent_money) }} of ${{ "%g"|format(project.limit_amount) }}
+  {% else %}{{ project.spent_tokens }} of {{ "%g"|format(project.limit_amount) }} tokens{% endif %}
+</span>
+{% endblock %}
+{% block main %}
+<p class="label">Step {{ step.number }} of {{ project.name }}</p>
+<h1>{{ step.name }}</h1>
+<div data-events="/projects/{{ project.id }}/events"
+     data-refresh="/projects/{{ project.id }}/steps/{{ step.number }}/live">
+  {% include "_step_live.html" %}
+</div>
+{% endblock %}
