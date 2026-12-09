@@ -1,8 +1,7 @@
 {% extends "framed.html" %}
 {% block title %}{{ project.name }} · Agora{% endblock %}
 {% block main %}
-{% set label, look = shown("project", project) %}
-<p class="now"><u class="{{ look }}"></u>Project, {{ label|lower }}</p>
+<p class="now" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=now">{% include "_now.html" %}</p>
 <h1>{{ project.name }}</h1>
 <div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=live">
   {% include "_project_live.html" %}

@@ -12,3 +12,4 @@
 {% endblock %}
 {% block bar_live %}data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=bar"{% endblock %}
 {% block bar %}{% include "_bar.html" %}{% endblock %}
+{% block after_bar %}<div class="floatrun" hidden aria-label="Pause and Stop"></div>{% endblock %}

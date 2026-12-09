@@ -17,7 +17,7 @@
 <header class="bar" {% block bar_live %}{% endblock %}>
   {% block bar %}{% endblock %}
 </header>
-<div class="frieze" aria-hidden="true"></div>
+{% block after_bar %}{% endblock %}
 <main id="main">
   {% if provider == "stand-in" %}
   <p class="standin">A stand-in agent is answering. No model is asked, so what it says is canned.</p>

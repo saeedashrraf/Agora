@@ -44,3 +44,6 @@
 {% elif agent.run == "Stopped" and agent.draft %}
 <p class="working"><span class="stamp stop">Stopped</span> The answer it was writing is thrown away. Your message is back in the box below.</p>
 {% endif %}
+{% if agent.run != "Running" and agent.step_state != "Confirmed" %}
+<p class="note">Sending a message or picking an answer resumes {{ agent.name }}.</p>
+{% endif %}

@@ -1,8 +1,7 @@
 {% extends "framed.html" %}
 {% block title %}{{ agent.name }} · {{ project.name }}{% endblock %}
 {% block main %}
-{% set label, look = shown("agent", agent) %}
-<p class="now"><u class="{{ look }}"></u>Agent in the task {{ agent.task_name }}, {{ label|lower }}</p>
+<p class="now" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=now">{% include "_now.html" %}</p>
 <h1>{{ agent.name }}</h1>
 
 <div class="agent">
@@ -18,18 +17,13 @@
                 aria-label="Message {{ agent.name }}" {% if agent.draft %}autofocus{% endif %}>{{ agent.draft or '' }}</textarea>
       <button class="btn pri">Send</button>
     </form>
-    {% if agent.run != "Running" %}<p class="note">Sending a message resumes {{ agent.name }}.</p>{% endif %}
     {% else %}
     <p class="note">The understanding is confirmed. This conversation is closed.</p>
     {% endif %}
   </section>
 
-  <aside class="slab card idc">
-    <span class="shield" aria-hidden="true">{{ agent.name[:1] }}</span>
-    <h2>{{ agent.name }}</h2>
-    <p><b>{{ agent.role }}</b></p>
-    <p class="mono">{{ model_name(agent.model) }}{% if agent.effort %}, {{ agent.effort }} effort{% endif %}</p>
-    <p class="idrow"><span class="stamp {{ look }}">{{ label }}</span> <b>{{ spend(agent, project) }}</b></p>
+  <aside class="slab card idc" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=card">
+    {% include "_agent_card.html" %}
   </aside>
 </div>
 {% endblock %}

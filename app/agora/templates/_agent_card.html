@@ -1,0 +1,6 @@
+{% set label, look = shown("agent", agent) %}
+<span class="shield" aria-hidden="true">{{ agent.name[:1] }}</span>
+<h2>{{ agent.name }}</h2>
+<p><b>{{ agent.role }}</b></p>
+<p class="mono">{{ model_name(agent.model) }}{% if agent.effort %}, {{ agent.effort }} effort{% endif %}</p>
+<p class="idrow"><span class="stamp {{ look }}">{{ label }}</span> <b>{{ spend(agent, project) }}</b></p>

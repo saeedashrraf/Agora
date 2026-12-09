@@ -1,8 +1,7 @@
 {% extends "framed.html" %}
 {% block title %}{{ step.name }} · {{ project.name }}{% endblock %}
 {% block main %}
-{% set label, look = shown("step", step) %}
-<p class="now"><u class="{{ look }}"></u>Step {{ step.number }}, {{ label|lower }}</p>
+<p class="now" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=now">{% include "_now.html" %}</p>
 <h1>{{ step.name }}</h1>
 <div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=live">
   {% include "_step_live.html" %}

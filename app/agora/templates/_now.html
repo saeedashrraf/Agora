@@ -1,0 +1,5 @@
+{# The line above the title: what this is and its state. Live, so it follows Pause, Stop and Resume. #}
+{% if level == "project" %}{% set label, look = shown("project", project) %}{% set what = "Project" %}
+{% elif level == "step" %}{% set label, look = shown("step", item) %}{% set what = "Step " ~ item.number %}
+{% else %}{% set label, look = shown("agent", agent) %}{% set what = "Agent in the task " ~ agent.task_name %}{% endif %}
+<u class="{{ look }}"></u>{{ what }}, {{ label|lower }}

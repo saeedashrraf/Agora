@@ -187,3 +187,29 @@ def test_bad_run_actions_are_refused(agora):
     assert agora.post("/run/project/99/pause", data={"back": "/"}).status_code == 404
     response = go(agora, "project", 1, "pause", back="https://elsewhere.example")
     assert response.headers["location"] == "/"                # only back to Agora's own pages
+
+
+def test_picking_a_suggested_answer_resumes_a_paused_or_stopped_agent(agora):
+    from agora import store
+    for action in ("pause", "stop"):
+        agora.post("/agents/1/messages", data={"text": "x"}) if action == "stop" else start(agora)
+        agora.quiet()
+        go(agora, "agent", 1, action)
+        live = agora.get("/agents/1", params={"part": "live"}).text
+        assert "picking an answer resumes" in live
+        agora.post("/agents/1/messages", data={"text": "Customers"})   # what an option button posts
+        agora.quiet()
+        assert store.get_agent(1)["run"] == "Running", action
+        assert store.messages(1)[-1]["sender"] == "agent", action
+
+
+def test_the_status_line_and_id_card_follow_the_state(agora):
+    start(agora)
+    go(agora, "agent", 1, "pause")
+    assert "paused" in agora.get("/agents/1", params={"part": "now"}).text
+    assert "Paused" in agora.get("/agents/1", params={"part": "card"}).text
+    go(agora, "agent", 1, "resume")
+    assert "asks you" in agora.get("/agents/1", params={"part": "now"}).text
+    assert "Asks you" in agora.get("/agents/1", params={"part": "card"}).text
+    assert "Step 1, running" in agora.get("/projects/1/steps/1", params={"part": "now"}).text
+    assert "Project, running" in agora.get("/projects/1", params={"part": "now"}).text

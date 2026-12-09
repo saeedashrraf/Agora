@@ -44,11 +44,11 @@ ul, ol { list-style: none; }
 code, .mono { font-family: "Space Mono", ui-monospace, monospace; font-size: .86em; }
 
 /* ---------- page layout */
-body.plain { display: grid; grid-template-rows: auto auto 1fr; }
-body.framed { display: grid; grid-template-columns: var(--tree) 1fr; grid-template-rows: auto auto 1fr; }
-body.framed > .treebox { grid-row: 1 / 4; grid-column: 1; }
-body.framed > .bar, body.framed > .frieze, body.framed > main { grid-column: 2; }
-main { position: relative; z-index: 1; padding: calc(16px + var(--b) * 6px) clamp(16px, 3vw, 40px) 200px;
+body.plain { display: grid; grid-template-rows: auto 1fr; }
+body.framed { display: grid; grid-template-columns: var(--tree) 1fr; grid-template-rows: auto 1fr; }
+body.framed > .treebox { grid-row: 1 / 3; grid-column: 1; }
+body.framed > .bar, body.framed > main { grid-column: 2; }
+main { position: relative; z-index: 1; padding: calc(16px + 26px)  clamp(16px, 3vw, 40px) 200px;
   max-width: 1260px; width: 100%; }
 
 /* ---------- the tree */
@@ -78,7 +78,9 @@ nav.tree small.fail .ic { margin: 0; width: 15px; height: 15px; }
 nav.tree a.on small, nav.tree a.on small.st { color: var(--ink); font-weight: 800; }
 
 /* ---------- the top bar and the Greek key */
-.bar { position: relative; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px;
+/* The Greek key hangs under the top bar. When the bar scrolls out of view,
+   its Pause and Stop float at the bottom right (.floatrun). */
+.bar { position: relative; z-index: 30; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px;
   min-height: 62px; padding: 10px clamp(16px, 3vw, 34px); background: var(--slab); }
 .bar .word { font-family: "Instrument Serif", serif; font-size: 34px; line-height: 1; text-decoration: none; }
 .bar .path { font-size: 16px; color: var(--quiet); }
@@ -88,13 +90,23 @@ nav.tree a.on small, nav.tree a.on small.st { color: var(--ink); font-weight: 80
 .bar .spent { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .bar .runs { display: inline-flex; gap: 10px; }
 .bar form { display: inline; }
+.floatrun { position: fixed; right: clamp(12px, 2vw, 28px); bottom: clamp(12px, 2vw, 24px); z-index: 45;
+  display: flex; gap: 12px; }
+.floatrun[hidden] { display: none; }
+.floatrun .fb { display: grid; place-items: center; width: 48px; height: 48px; border: var(--bw) solid var(--ink);
+  border-radius: calc((1 - var(--b)) * 99px + var(--b) * 50%); background: var(--ink); color: var(--gold);
+  box-shadow: calc(var(--sh) * .45) calc(var(--sh) * .45) 0 rgba(33, 20, 14, .55); }
+.floatrun .fb.stop { background: var(--terra); color: #fff; }
+.floatrun .fb .ic { width: 20px; height: 20px; margin: 0; }
+.floatrun .fb:active { transform: translate(2px, 2px); box-shadow: none; }
+.floatrun form { display: inline; }
 .tb.up { display: inline-grid; place-items: center; width: 40px; height: 40px; border: var(--bw) solid var(--ink);
   background: var(--slab); border-radius: var(--brad); box-shadow: calc(var(--sh) * .45) calc(var(--sh) * .45) 0 var(--ink); }
 .tb.up .ic { margin: 0; }
 .meter { display: inline-block; width: 120px; height: calc(8px + var(--b) * 5px); border: var(--bw) solid var(--ink);
   border-radius: var(--rad); overflow: hidden; background: var(--slab); }
 .meter b { display: block; height: 100%; background: var(--ink); }
-.frieze { position: relative; z-index: 5; height: calc(5px + var(--b) * 21px); background-color: var(--ink);
+.bar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: calc(5px + var(--b) * 21px); background-color: var(--ink);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 18' preserveAspectRatio='none'%3E%3Cpath d='M0 15H24V4H8V9.5H17M24 15H32' fill='none' stroke='%23DFA02F' stroke-width='2.2'/%3E%3C/svg%3E");
   background-size: calc((5px + var(--b) * 21px) * 1.78) 100%; }
 
@@ -288,19 +300,25 @@ body.framed .hills { left: var(--tree); width: calc(100% - var(--tree)); }
 }
 @media (max-width: 860px) {
   :root { --tree: 0px; }
-  body.framed { grid-template-columns: 1fr; grid-template-rows: auto auto auto 1fr; }
+  body.framed { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; }
   body.framed > .treebox { grid-row: 1; grid-column: 1; position: relative; height: auto; }
-  body.framed > .bar { grid-row: 2; } body.framed > .frieze { grid-row: 3; } body.framed > main { grid-row: 4; }
-  body.framed > .bar, body.framed > .frieze, body.framed > main { grid-column: 1; }
+  body.framed > .bar { grid-row: 2; } body.framed > main { grid-row: 3; }
+  body.framed > .bar, body.framed > main { grid-column: 1; }
   .treebox > summary { display: flex; align-items: center; gap: 10px; padding: 10px 16px; cursor: pointer;
     font-weight: 800; color: var(--gold); list-style: none; }
   .treebox > summary::-webkit-details-marker { display: none; }
   .treebox > summary::before { content: "A"; font-family: "GFS Didot", serif; font-size: 30px; line-height: 1; }
   .treebox nav.tree .logo { display: none; }
-  .bar .spent { margin-left: 0; }
-  .bar .runs { width: 100%; }
-  .bar .runs form { flex: 1; display: flex; }
-  .bar .runs .btn { flex: 1; justify-content: center; }
+  /* a short bar on a phone: path on one line, then spend and the buttons */
+  .bar { gap: 6px 10px; padding: 8px 12px; min-height: 0; }
+  .bar .path { flex: 1; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar .path b { font-size: 15px; }
+  .bar .path > :not(:last-child) { display: none; }  /* only this level; the up button leads back */
+  .bar .spent { margin-left: 0; font-size: 13.5px; }
+  .bar .spent .meter { display: none; }
+  .bar .runs { margin-left: auto; }
+  .bar .btn { padding: 5px 10px; font-size: 13.5px; }
+  .tb.up { width: 34px; height: 34px; }
   .track .stp.cur { grid-column: auto; }
   .prow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
   .prow .nm { flex-basis: 100%; }

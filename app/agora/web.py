@@ -153,7 +153,8 @@ def _frame(project_id: int, level: str, level_id: int, open_step: int | None) ->
 
 
 def _framed(request: Request, page_name: str, live_name: str, part: str, context: dict):
-    names = {"tree": "_tree.html", "bar": "_bar.html", "live": live_name}
+    names = {"tree": "_tree.html", "bar": "_bar.html", "now": "_now.html",
+             "card": "_agent_card.html", "live": live_name}
     return page(request, names.get(part, page_name), **context)
 
 
