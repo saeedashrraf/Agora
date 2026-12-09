@@ -26,7 +26,7 @@ async def _turn(agent_id: int) -> None:
     agent = store.get_agent(agent_id)
     try:
         reply = await providers.get().complete(
-            say_back.SYSTEM_PROMPT, store.messages(agent_id), agent["model"])
+            say_back.SYSTEM_PROMPT, store.messages(agent_id), agent["model"], agent["effort"])
     except providers.ProviderError as error:
         # Only this agent stops; the rest of the work carries on.
         store.set_agent(agent_id, "Failed", str(error))

@@ -9,11 +9,12 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import config, db, runner, say_back, store
+from . import config, db, providers, runner, say_back, store
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["read_say_back"] = say_back.read
+templates.env.globals["model_name"] = store.model_name
 
 
 @asynccontextmanager
@@ -41,20 +42,52 @@ def all_projects(request: Request):
 
 @app.get("/projects/new", response_class=HTMLResponse)
 def new_project(request: Request):
-    return page(request, "new_project.html", models=list(config.MODELS))
+    return page(request, "new_project.html", **_model_fields())
+
+
+# ---------- the model list: fetched from the provider, never fixed in code
+
+def _model_fields(chosen: str = "", effort: str = "", problem: str = "") -> dict:
+    models, fetched_at = store.saved_models()
+    model = next((m for m in models if m.id == chosen), models[0] if models else None)
+    if model and effort not in model.efforts:
+        effort = config.STARTING_EFFORT if config.STARTING_EFFORT in model.efforts else \
+            (model.efforts[0] if model.efforts else "")
+    return {"models": models, "fetched_at": fetched_at, "model": model,
+            "effort": effort, "problem": problem}
+
+
+@app.get("/models/fields", response_class=HTMLResponse)
+def model_fields(request: Request, model: str = "", effort: str = ""):
+    """The model and effort boxes again, after another model was chosen."""
+    return page(request, "_model_fields.html", **_model_fields(model, effort))
+
+
+@app.post("/models/refresh", response_class=HTMLResponse)
+async def refresh_models(request: Request, model: str = Form(""), effort: str = Form("")):
+    """Ask the provider for its models now, and keep the list."""
+    problem = ""
+    try:
+        store.save_models(await providers.list_models())
+    except providers.ProviderError as error:
+        problem = str(error)
+    return page(request, "_model_fields.html", **_model_fields(model, effort, problem))
 
 
 @app.post("/projects")
-async def create_project(idea: str = Form(...), model: str = Form(...),
+async def create_project(idea: str = Form(...), model: str = Form(""), effort: str = Form(""),
                          limit_amount: float = Form(...), limit_unit: str = Form("money"),
                          name: str = Form("")):
     if not idea.strip():
         raise HTTPException(400, "Type an idea first. It can be rough.")
-    if model not in config.MODELS:
-        raise HTTPException(400, "Choose one of the listed models.")
+    chosen = next((m for m in store.saved_models()[0] if m.id == model), None)
+    if not chosen:
+        raise HTTPException(400, "Choose one of the listed models. Press Refresh models if the list is empty.")
+    if effort and effort not in chosen.efforts:
+        raise HTTPException(400, f"{chosen.name} does not offer the effort {effort}.")
     if limit_unit not in ("money", "tokens") or limit_amount <= 0:
         raise HTTPException(400, "Give a spend limit above zero, in money or tokens.")
-    made = store.create_project(idea, model, limit_amount, limit_unit, name)
+    made = store.create_project(idea, model, limit_amount, limit_unit, name, effort or None)
     runner.start_turn(made["agent_id"])
     return RedirectResponse(f"/projects/{made['project_id']}/steps/1", status_code=303)
 

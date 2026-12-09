@@ -17,7 +17,8 @@ create table if not exists projects (
     id integer primary key,
     name text not null,
     idea text not null,
-    model text not null,
+    model text not null,               -- the exact version, e.g. claude-opus-5-5
+    effort text,                       -- null: the model's own default
     limit_amount real not null,
     limit_unit text not null,          -- 'money' or 'tokens'
     state text not null default 'Running',
@@ -50,6 +51,7 @@ create table if not exists agents (
     name text not null,
     role text not null,
     model text not null,
+    effort text,
     state text not null default 'Thinking',  -- Thinking, Asks you, Failed, Done
     failure text
 );
@@ -60,7 +62,15 @@ create table if not exists messages (
     text text not null,                  -- exactly what was sent or returned
     created_at text not null default (datetime('now'))
 );
+create table if not exists saved (
+    key text primary key,                -- e.g. 'models'
+    value text not null,                 -- JSON
+    saved_at text not null default (datetime('now'))
+);
 """
+
+# Columns added after the first slice, for data files made before them.
+ADDED_COLUMNS = [("projects", "effort", "text"), ("agents", "effort", "text")]
 
 
 @contextmanager
@@ -80,3 +90,7 @@ def connect():
 def setup() -> None:
     with connect() as con:
         con.executescript(SCHEMA)
+        for table, column, kind in ADDED_COLUMNS:
+            have = {row["name"] for row in con.execute(f"pragma table_info({table})")}
+            if column not in have:
+                con.execute(f"alter table {table} add column {column} {kind}")

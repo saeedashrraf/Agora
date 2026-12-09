@@ -1,0 +1,36 @@
+{# The model and effort boxes. The list comes from the provider: the first
+   time by itself, after that when Refresh models is pressed. #}
+{% if not models and not problem %}
+<div hx-post="/models/refresh" hx-trigger="load" hx-target="#model-fields" hx-swap="innerHTML">
+  <p class="note">Asking Claude Code which models you have…</p>
+</div>
+{% else %}
+<div class="pair">
+  <div class="grow-field">
+    <label for="model">Model to start with</label>
+    <select id="model" name="model" {% if not models %}disabled{% endif %}
+            hx-get="/models/fields" hx-target="#model-fields" hx-trigger="change" hx-include="#model">
+      {% for m in models %}
+      <option value="{{ m.id }}" {% if model and m.id == model.id %}selected{% endif %}>{{ m.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="effort">Effort</label>
+    <select id="effort" name="effort" {% if not model or not model.efforts %}disabled{% endif %}>
+      {% if model %}{% for e in model.efforts %}
+      <option value="{{ e }}" {% if e == effort %}selected{% endif %}>{{ e }}</option>
+      {% endfor %}{% endif %}
+      {% if model and not model.efforts %}<option value="">not offered</option>{% endif %}
+    </select>
+  </div>
+</div>
+{% if model %}<p class="note">{{ model.about }}</p>{% endif %}
+{% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
+<p class="note">
+  <button type="button" class="btn small" hx-post="/models/refresh" hx-target="#model-fields"
+          hx-include="#model, #effort" hx-indicator="#fetching">Refresh models</button>
+  {% if fetched_at %}List from Claude Code, fetched {{ fetched_at }} UTC.{% endif %}
+  <span id="fetching" class="htmx-indicator">Asking Claude Code…</span>
+</p>
+{% endif %}

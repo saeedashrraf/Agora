@@ -6,15 +6,17 @@ saved as files in the project's own git folder.
 
 ## Start it
 
-You need Python 3.11 or newer and git.
+You need [uv](https://docs.astral.sh/uv/) and git. uv fetches Python and
+everything else the first time.
 
 ```
 cd app
-pip install -r requirements.txt
-python -m agora
+uv run agora
 ```
 
 Then open http://127.0.0.1:8765 in a browser on the same computer.
+Stop it with Ctrl+C. Run the same command to start it again; your
+projects stay.
 
 ### Which agent answers
 
@@ -25,14 +27,24 @@ Then open http://127.0.0.1:8765 in a browser on the same computer.
   the screens work before anything else:
 
 ```
-AGORA_PROVIDER=stand-in python -m agora        (macOS, Linux)
-set AGORA_PROVIDER=stand-in && python -m agora  (Windows)
+AGORA_PROVIDER=stand-in uv run agora                              (macOS, Linux)
+$env:AGORA_PROVIDER="stand-in"; uv run agora                      (Windows PowerShell)
 ```
+
+On Windows the setting lasts until that PowerShell window is closed, or until
+`Remove-Item Env:AGORA_PROVIDER`.
+
+### Which models are offered
+
+None are written into Agora. On New project it asks Claude Code for its models
+and each model's effort levels, by itself the first time and again when you
+press Refresh models. The list comes from the Claude Code that ships inside
+the Agent SDK, so a newer model may need a newer SDK: `uv sync --upgrade`.
 
 ### Open it on your phone
 
 ```
-python -m agora --phone
+uv run agora --phone
 ```
 
 It prints an address to open on a phone that is on the same network. The code
@@ -49,7 +61,7 @@ Everything is under `~/.agora` (change it with `AGORA_HOME`):
 ## Run the tests
 
 ```
-python -m pytest
+uv run pytest
 ```
 
 The tests use the stand-in. The call on a Claude plan is not tested by them.
@@ -66,7 +78,8 @@ The tests use the stand-in. The call on a Claude plan is not tested by them.
 | `agora/say_back.py` | What the first agent is told, and how its answer is read |
 | `agora/store.py` | Reads and writes what Agora remembers; writes the project folder |
 | `agora/db.py` | The SQLite file and its tables |
-| `agora/config.py` | Where data is kept and which provider is used |
+| `agora/config.py` | Where data is kept, which provider is used, the starting effort |
+| `pyproject.toml` | What Agora needs, and the `agora` command |
 
 HTMX is under the Zero-Clause BSD licence. The fonts Instrument Serif and
 Bricolage Grotesque are under the SIL Open Font Licence.

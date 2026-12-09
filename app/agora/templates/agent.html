@@ -6,7 +6,7 @@
 {% block main %}
 <p class="label">Agent in the task {{ agent.task_name }}</p>
 <h1>{{ agent.name }}</h1>
-<p class="note">{{ agent.role }}. Model: {{ agent.model }}.</p>
+<p class="note">{{ agent.role }}. Model: {{ model_name(agent.model) }}{% if agent.effort %}, effort {{ agent.effort }}{% endif %}.</p>
 
 <section class="card">
   <div id="live" data-events="/projects/{{ agent.project_id }}/events"

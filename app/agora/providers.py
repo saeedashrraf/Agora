@@ -1,8 +1,10 @@
 """Asking the models.
 
-A provider takes a system prompt and a conversation and brings back the
-model's answer. Everything else in Agora talks to this one small shape, so
-a provider can be swapped without touching the rest.
+A provider does two things: it lists the models it offers, each with the
+effort levels that model has, and it takes a system prompt and a
+conversation and brings back the model's answer. Everything else in Agora
+talks to this one small shape, so a provider can be swapped without
+touching the rest.
 """
 
 import json
@@ -18,8 +20,55 @@ class Reply:
     money: float = 0.0
 
 
+@dataclass
+class Model:
+    id: str                   # the exact version, e.g. claude-opus-5-5
+    name: str                 # e.g. Opus 5.5
+    about: str                # what the provider says of it, prices included
+    efforts: list[str]        # the effort levels it offers; empty if none
+
+
 class ProviderError(Exception):
     """The provider could not answer. The message is shown to the person."""
+
+
+async def list_models() -> list[Model]:
+    """Ask Claude Code which models it offers. Nothing here is a fixed list.
+
+    Listing models calls no model and uses none of the plan, so the stand-in
+    asks Claude Code too."""
+    try:
+        from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient
+    except ImportError as error:
+        raise ProviderError(
+            "The Claude Agent SDK is not installed. Run: pip install claude-agent-sdk"
+        ) from error
+    try:
+        options = ClaudeAgentOptions(max_turns=1, allowed_tools=[])
+        async with ClaudeSDKClient(options=options) as client:
+            info = await client.get_server_info() or {}
+    except Exception as error:  # the SDK raises several kinds; all mean "no list"
+        raise ProviderError(f"Claude Code did not give its list of models: {error}") from error
+
+    entries = info.get("models") or []
+    # "Default" names the same version as another entry; keep the named one.
+    entries.sort(key=lambda e: e.get("value") == "default")
+    models, seen = [], set()
+    for entry in entries:
+        model_id = entry.get("resolvedModel") or entry.get("value")
+        if not model_id or model_id in seen:
+            continue
+        seen.add(model_id)
+        about = str(entry.get("description") or "")
+        name, _, rest = about.partition(" · ")   # "Opus 5.5 · Best for ... · $4/$20 per Mtok"
+        if not rest or entry.get("value") == "default":
+            name, rest = str(entry.get("displayName") or model_id), about
+        efforts = entry.get("supportedEffortLevels") if entry.get("supportsEffort", True) else []
+        models.append(Model(id=model_id, name=name, about=rest,
+                            efforts=[str(e) for e in efforts or []]))
+    if not models:
+        raise ProviderError("Claude Code gave an empty list of models.")
+    return models
 
 
 class StandIn:
@@ -28,7 +77,8 @@ class StandIn:
 
     name = "stand-in"
 
-    async def complete(self, system: str, messages: list[dict], model: str) -> Reply:
+    async def complete(self, system: str, messages: list[dict], model: str,
+                       effort: str | None = None) -> Reply:
         idea = messages[0]["text"].split("\n\n", 1)[-1].strip()
         replies = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
         if not replies:
@@ -57,7 +107,8 @@ class ClaudePlan:
 
     name = "claude-plan"
 
-    async def complete(self, system: str, messages: list[dict], model: str) -> Reply:
+    async def complete(self, system: str, messages: list[dict], model: str,
+                       effort: str | None = None) -> Reply:
         try:
             from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions,
                                           ResultMessage, TextBlock, query)
@@ -68,7 +119,8 @@ class ClaudePlan:
 
         options = ClaudeAgentOptions(
             system_prompt=system,
-            model=config.MODELS.get(model, model),
+            model=model,
+            effort=effort or None,
             max_turns=1,
             allowed_tools=[],
         )

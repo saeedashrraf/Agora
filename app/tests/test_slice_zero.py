@@ -12,21 +12,38 @@ import pytest
 from fastapi.testclient import TestClient
 
 
+# What Claude Code would answer, for the tests only. Agora itself has no list.
+def fake_models():
+    from agora.providers import Model
+    return [Model("claude-opus-5-5", "Opus 5.5", "Best for everyday · $4/$20 per Mtok",
+                  ["low", "medium", "high", "xhigh", "max"]),
+            Model("claude-old-1", "Old 1", "No effort here", [])]
+
+
 @pytest.fixture()
 def agora(tmp_path, monkeypatch):
     monkeypatch.setenv("AGORA_HOME", str(tmp_path))
     monkeypatch.setenv("AGORA_PROVIDER", "stand-in")
-    from agora import runner, web
+    from agora import providers, runner, web
+    calls = []
+
+    async def listed():
+        calls.append(1)
+        return fake_models()
+
+    monkeypatch.setattr(providers, "list_models", listed)
     importlib.reload(web)
     runner._turns.clear()
     with TestClient(web.app) as client:
         client.quiet = lambda: client.portal.call(runner.wait_until_quiet)
+        client.fetches = calls
         yield client
 
 
-def start(client, idea="A booking page for my barber shop"):
+def start(client, idea="A booking page for my barber shop", effort="medium"):
+    client.post("/models/refresh")
     response = client.post("/projects", data={
-        "idea": idea, "model": "Claude Sonnet", "limit_amount": "20",
+        "idea": idea, "model": "claude-opus-5-5", "effort": effort, "limit_amount": "20",
         "limit_unit": "money", "name": ""}, follow_redirects=False)
     assert response.status_code == 303
     client.quiet()
@@ -60,7 +77,7 @@ def test_agent_text_is_stored_exactly_as_returned(agora):
     start(agora)
     from agora import providers, store
     expected = asyncio.run(providers.StandIn().complete(
-        "", store.messages(1)[:1], "Claude Sonnet")).text
+        "", store.messages(1)[:1], "claude-opus-5-5")).text
     assert store.messages(1)[1]["text"] == expected
 
 
@@ -102,13 +119,13 @@ def test_confirm_saves_two_files_and_commits_them(agora):
 
 def test_confirm_is_refused_before_the_agent_has_answered(agora):
     from agora import store
-    store.create_project("An idea", "Claude Sonnet", 20, "money")   # no turn taken
+    store.create_project("An idea", "claude-opus-5-5", 20, "money")   # no turn taken
     assert agora.post("/projects/1/steps/1/confirm").status_code == 409
 
 
 def test_a_turn_that_was_cut_off_is_taken_up_when_agora_starts(agora, tmp_path):
     from agora import runner, store, web
-    store.create_project("An idea", "Claude Sonnet", 20, "money")   # left 'Thinking'
+    store.create_project("An idea", "claude-opus-5-5", 20, "money")   # left 'Thinking'
     assert store.thinking_agents() == [1]
     with TestClient(web.app) as again:                              # Agora starts again
         again.portal.call(runner.wait_until_quiet)
@@ -120,7 +137,7 @@ def test_a_failing_provider_stops_only_that_agent_and_says_why(agora, monkeypatc
     from agora import providers, store
 
     class Broken:
-        async def complete(self, system, messages, model):
+        async def complete(self, system, messages, model, effort=None):
             raise providers.ProviderError("Claude did not answer: not signed in")
 
     monkeypatch.setattr(providers, "get", lambda: Broken())
@@ -137,9 +154,70 @@ def test_text_outside_the_agreed_form_is_shown_unchanged(agora):
 
 
 def test_bad_input_is_refused(agora):
-    bad = {"idea": "  ", "model": "Claude Sonnet", "limit_amount": "20", "limit_unit": "money"}
-    assert agora.post("/projects", data=bad).status_code == 400
-    bad = {"idea": "x", "model": "Other", "limit_amount": "20", "limit_unit": "money"}
-    assert agora.post("/projects", data=bad).status_code == 400
-    bad = {"idea": "x", "model": "Claude Sonnet", "limit_amount": "0", "limit_unit": "money"}
-    assert agora.post("/projects", data=bad).status_code == 400
+    agora.post("/models/refresh")
+    good = {"idea": "x", "model": "claude-opus-5-5", "effort": "medium",
+            "limit_amount": "20", "limit_unit": "money"}
+    for change in ({"idea": "  "}, {"model": "claude-not-listed"}, {"effort": "huge"},
+                   {"limit_amount": "0"}):
+        assert agora.post("/projects", data={**good, **change}).status_code == 400
+
+
+# ---------- the model list
+
+def test_new_project_fetches_the_list_by_itself_the_first_time(agora):
+    page = agora.get("/projects/new").text
+    assert 'hx-trigger="load"' in page and agora.fetches == []
+    boxes = agora.post("/models/refresh").text           # what that trigger calls
+    assert "Opus 5.5" in boxes and "Old 1" in boxes and "$4/$20 per Mtok" in boxes
+    page = agora.get("/projects/new").text                # kept: no fetch by itself again
+    assert 'hx-trigger="load"' not in page and "Refresh models" in page
+    assert len(agora.fetches) == 1
+
+
+def test_effort_lists_only_the_chosen_models_levels_and_starts_on_medium(agora):
+    agora.post("/models/refresh")
+    boxes = agora.get("/models/fields", params={"model": "claude-opus-5-5"}).text
+    assert '<option value="xhigh"' in boxes and '<option value="medium" selected' in boxes
+    boxes = agora.get("/models/fields", params={"model": "claude-old-1"}).text
+    assert "not offered" in boxes and "xhigh" not in boxes
+
+
+def test_a_failed_fetch_says_why_and_offers_to_try_again(agora, monkeypatch):
+    from agora import providers
+
+    async def broken():
+        raise providers.ProviderError("Claude Code did not give its list of models: not found")
+
+    monkeypatch.setattr(providers, "list_models", broken)
+    boxes = agora.post("/models/refresh").text
+    assert "not found" in boxes and "Refresh models" in boxes
+
+
+def test_the_project_keeps_the_exact_version_and_sends_the_effort(agora, monkeypatch):
+    from agora import providers, store
+    seen = {}
+
+    class Watch(providers.StandIn):
+        async def complete(self, system, messages, model, effort=None):
+            seen.update(model=model, effort=effort)
+            return await super().complete(system, messages, model, effort)
+
+    monkeypatch.setattr(providers, "get", lambda: Watch())
+    start(agora, effort="xhigh")
+    assert seen == {"model": "claude-opus-5-5", "effort": "xhigh"}
+    assert store.get_project(1)["model"] == "claude-opus-5-5"
+    assert "Model: Opus 5.5, effort xhigh" in agora.get("/agents/1").text
+
+
+def test_a_data_file_from_before_gets_the_effort_columns(tmp_path, monkeypatch):
+    import sqlite3
+    monkeypatch.setenv("AGORA_HOME", str(tmp_path))
+    con = sqlite3.connect(tmp_path / "agora.sqlite")
+    con.execute("create table projects (id integer primary key, name text)")
+    con.execute("create table agents (id integer primary key, name text)")
+    con.commit(); con.close()
+    from agora import db
+    db.setup()
+    con = sqlite3.connect(tmp_path / "agora.sqlite")
+    for table in ("projects", "agents"):
+        assert "effort" in {r[1] for r in con.execute(f"pragma table_info({table})")}

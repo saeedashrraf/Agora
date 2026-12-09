@@ -3,12 +3,41 @@
 Every function opens the data file, does one thing, and saves.
 """
 
+import json
 import re
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
 
-from . import config, say_back
+from . import config, providers, say_back
 from .db import connect
+
+
+# ---------- the model list fetched from the provider
+
+def save_models(models: list[providers.Model]) -> None:
+    with connect() as con:
+        con.execute(
+            "insert into saved (key, value, saved_at) values ('models', ?, datetime('now'))"
+            " on conflict(key) do update set value = excluded.value, saved_at = excluded.saved_at",
+            (json.dumps([asdict(m) for m in models]),))
+
+
+def saved_models() -> tuple[list[providers.Model], str | None]:
+    """The last list fetched, and when it was fetched. Empty before the first fetch."""
+    with connect() as con:
+        row = con.execute("select value, saved_at from saved where key = 'models'").fetchone()
+    if not row:
+        return [], None
+    return [providers.Model(**m) for m in json.loads(row["value"])], row["saved_at"]
+
+
+def model_name(model_id: str) -> str:
+    """The name to show for a stored model, e.g. Opus 5.5."""
+    for model in saved_models()[0]:
+        if model.id == model_id:
+            return model.name
+    return model_id
 
 
 # ---------- projects
@@ -35,15 +64,15 @@ def get_project(project_id: int) -> dict | None:
 
 
 def create_project(idea: str, model: str, limit_amount: float, limit_unit: str,
-                   name: str = "") -> dict:
+                   name: str = "", effort: str | None = None) -> dict:
     """Create the project, its folder, and its first step, Understanding, with
     the two fixed tasks and the first agent. Returns the ids the caller needs."""
     name = name.strip() or _name_from(idea)
     with connect() as con:
         cur = con.execute(
-            "insert into projects (name, idea, model, limit_amount, limit_unit, folder, owner)"
-            " values (?, ?, ?, ?, ?, '', ?)",
-            (name, idea.strip(), model, limit_amount, limit_unit, config.DEFAULT_USER))
+            "insert into projects (name, idea, model, effort, limit_amount, limit_unit, folder, owner)"
+            " values (?, ?, ?, ?, ?, ?, '', ?)",
+            (name, idea.strip(), model, effort, limit_amount, limit_unit, config.DEFAULT_USER))
         project_id = cur.lastrowid
         folder = config.home() / "projects" / f"{project_id}-{_slug(name)}"
         con.execute("update projects set folder = ? where id = ?", (str(folder), project_id))
@@ -57,8 +86,8 @@ def create_project(idea: str, model: str, limit_amount: float, limit_unit: str,
             "insert into tasks (step_id, position, name, state) values (?, 2, 'Say the idea back', 'Running')",
             (step_id,)).lastrowid
         agent_id = con.execute(
-            "insert into agents (task_id, name, role, model) values (?, 'Listener', ?, ?)",
-            (task_id, "Says the idea back and asks what is missing", model)).lastrowid
+            "insert into agents (task_id, name, role, model, effort) values (?, 'Listener', ?, ?, ?)",
+            (task_id, "Says the idea back and asks what is missing", model, effort)).lastrowid
         con.execute("insert into messages (agent_id, sender, text) values (?, 'owner', ?)",
                     (agent_id, say_back.first_message(idea.strip())))
     _start_folder(folder, name, idea)

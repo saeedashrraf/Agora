@@ -8,10 +8,7 @@
   <label for="idea">Your idea, as rough as you like</label>
   <textarea id="idea" name="idea" required autofocus></textarea>
 
-  <label for="model">Model to start with</label>
-  <select id="model" name="model">
-    {% for m in models %}<option>{{ m }}</option>{% endfor %}
-  </select>
+  <div id="model-fields">{% include "_model_fields.html" %}</div>
 
   <label for="limit_amount">Spend limit</label>
   <div class="pair">

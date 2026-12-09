@@ -38,7 +38,7 @@ flowchart LR
 
 | id | feature(s) | story |
 |---|---|---|
-| U1 | 1.1, 3.1 | Start a new project on one page by typing a rough idea, choosing a starting model, then a spend limit in money or in tokens, with that model's prices shown as a hint, and an optional name, all changeable later in Settings, so I need no finished goal first. |
+| U1 | 1.1, 3.1 | Start a new project on one page by typing a rough idea, choosing a starting model and its effort from the list Agora fetches from the provider, then a spend limit in money or in tokens, with that model's prices shown as a hint, and an optional name, all changeable later in Settings, so I need no finished goal first. |
 | U2 | 1.1 | Attach files, links, or an imported project to the idea, so the agent works from my material. |
 | U3 | 1.2 | Read the say-back in the agent's conversation, or in the council's discussion, with every assumption it made and anything it thinks worth flagging pointed out, so I catch its assumptions. It can put questions to me there, each with options to pick (U12). |
 | U4 | 1.2 | See what it looked up and open each source, so I can check its reading. |
@@ -421,6 +421,7 @@ Each was merged into a screen that already exists; no screen was added.
 | For now the data is kept on the person's own computer. | D8, D32 |
 | Agora runs on the person's own computer and keeps working there. The person's phone is a window onto it, on the home network in the first version; reaching it from outside the home is wanted and comes after. A new device types a code, shown on the computer, once before it can open Agora. The page inside Claude that needs no key waits. | D1 |
 | For now there is no sign-in. Agora has one default user, who owns every project. Sharing a project, and what an editor and a viewer see, wait until there is more than one user. | D3, D4, D37 |
+| No model is fixed in Agora. The models and each model's effort levels are fetched from the provider: the first time by itself, then when Refresh models is pressed. A project keeps the exact version it started with. Effort starts on Medium where the model has it. | U1, D34 |
 
 ## Settled by the agent from the features' own words
 

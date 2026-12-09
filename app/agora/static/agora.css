@@ -62,7 +62,10 @@ form label { display: block; font-weight: 600; font-size: 14px; margin: 14px 0 6
 input[type=text], input[type=number], select, textarea { width: 100%; font: inherit; color: var(--ink);
   background: #fffaf0; border: 2px solid var(--ink); border-radius: 8px; padding: 10px 12px; }
 textarea { min-height: 130px; resize: vertical; }
-.pair { display: flex; gap: 8px; } .pair select { width: auto; }
+.pair { display: flex; gap: 8px; flex-wrap: wrap; } .pair select { width: auto; }
+.pair .grow-field { flex: 1; min-width: 200px; } .pair .grow-field select { width: 100%; }
+.pair > input { flex: 1; width: auto; min-width: 120px; }
+.htmx-indicator { display: none; } .htmx-request .htmx-indicator, .htmx-request.htmx-indicator { display: inline; }
 
 .msg { padding: 10px 0; border-top: 1px solid var(--line); }
 .msg .who { font-weight: 600; } .msg .who span { font-weight: 400; font-size: 13px; color: #6b5a4b; margin-left: 8px; }

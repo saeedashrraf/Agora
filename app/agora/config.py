@@ -27,12 +27,7 @@ def provider_name() -> str:
     return os.environ.get("AGORA_PROVIDER", "claude-plan")
 
 
-# The models offered on the New project page: the name shown, and the name
-# the Claude Agent SDK understands.
-MODELS = {
-    "Claude Sonnet": "sonnet",
-    "Claude Opus": "opus",
-    "Claude Haiku": "haiku",
-}
+# The effort a new project starts on, when the chosen model offers it.
+STARTING_EFFORT = "medium"
 
 DEFAULT_USER = "You"
