@@ -1,4 +1,4 @@
-# Agora: the first slice
+# Agora
 
 One thin path through the whole program: start a project from a rough idea,
 an agent says the idea back, you reply, you confirm, and the understanding is
@@ -33,6 +33,10 @@ $env:AGORA_PROVIDER="stand-in"; uv run agora                      (Windows Power
 
 On Windows the setting lasts until that PowerShell window is closed, or until
 `Remove-Item Env:AGORA_PROVIDER`.
+
+To try Pause and Stop on a call that is still running, make the stand-in take
+its time, for example six seconds: `AGORA_STANDIN_DELAY=6` (PowerShell:
+`$env:AGORA_STANDIN_DELAY="6"`).
 
 ### Which models are offered
 

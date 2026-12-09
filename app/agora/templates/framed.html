@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{# Every screen inside a project: the tree on the left and the top bar for this level. #}
+{% block body_class %}framed{% endblock %}
+{% block tree %}
+<details class="treebox" open>
+  <summary>Tree</summary>
+  <nav class="tree" aria-label="Project tree"
+       data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=tree">
+    {% include "_tree.html" %}
+  </nav>
+</details>
+{% endblock %}
+{% block bar_live %}data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=bar"{% endblock %}
+{% block bar %}{% include "_bar.html" %}{% endblock %}

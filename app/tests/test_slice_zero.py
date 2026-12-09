@@ -206,7 +206,7 @@ def test_the_project_keeps_the_exact_version_and_sends_the_effort(agora, monkeyp
     start(agora, effort="xhigh")
     assert seen == {"model": "claude-opus-5-5", "effort": "xhigh"}
     assert store.get_project(1)["model"] == "claude-opus-5-5"
-    assert "Model: Opus 5.5, effort xhigh" in agora.get("/agents/1").text
+    assert "Opus 5.5, xhigh effort" in agora.get("/agents/1").text
 
 
 def test_a_data_file_from_before_gets_the_effort_columns(tmp_path, monkeypatch):

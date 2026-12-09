@@ -1,0 +1,28 @@
+{# The tree: All projects, the project, its steps, and the open step's tasks and agents. #}
+{% macro count(n, item_kind, item) %}
+{% set label, look = shown(item_kind, item) %}
+{% if look == "bad" %}<small class="fail" title="Failed"><svg class="ic"><use href="#i-warn"/></svg></small>
+{% elif n %}<small class="n" title="{{ n }} wait on you">{{ n }}</small>
+{% elif look in ("stop", "pause", "done", "off") %}<small class="st {{ look }}">{{ label|lower }}</small>{% endif %}
+{% endmacro %}
+<a class="logo" href="/" aria-label="Agora, all projects">A</a>
+<a href="/" class="t0"><svg class="ic"><use href="#i-all"/></svg>All projects</a>
+<a href="/projects/{{ tree.id }}" class="t0 b {{ 'on' if here == ('project', tree.id) }}"
+   {% if here == ('project', tree.id) %}aria-current="page"{% endif %}>
+  <svg class="ic"><use href="#i-project"/></svg><span>{{ tree.name }}</span>{{ count(tree.waiting, "project", tree) }}</a>
+{% for s in tree.steps %}
+<a href="/projects/{{ tree.id }}/steps/{{ s.number }}" class="t1 {{ 'on' if here == ('step', s.id) }}"
+   {% if here == ('step', s.id) %}aria-current="page"{% endif %}>
+  <svg class="ic"><use href="#i-step"/></svg><span>{{ s.number }} {{ s.name }}</span>{{ count(s.waiting, "step", s) }}</a>
+{% if s.id == open_step %}
+{% for t in s.tasks %}
+<a class="t2" {% if t.agents %}href="/agents/{{ t.agents[0].id }}"{% endif %}>
+  <svg class="ic"><use href="#i-task"/></svg><span>{{ t.name }}</span>{{ count(t.waiting, "task", t) }}</a>
+{% for a in t.agents %}
+<a href="/agents/{{ a.id }}" class="t3 {{ 'on' if here == ('agent', a.id) }}"
+   {% if here == ('agent', a.id) %}aria-current="page"{% endif %}>
+  <svg class="ic"><use href="#i-agent"/></svg><span>{{ a.name }}</span>{{ count(a.waiting, "agent", a) }}</a>
+{% endfor %}
+{% endfor %}
+{% endif %}
+{% endfor %}

@@ -138,7 +138,7 @@ flowchart TD
 | D18 | 3.5 | Pause, resume, or stop a task, acting on every agent in it, so one piece of work halts without stopping the project. |
 | D19 | 2.5, 3.6 | Open any agent straight onto its full conversation, with its ID card beside it, cards for its setup and prompts and for what it made, and its visuals and its past in the three-dot menu, so nothing about it is a black box. |
 | D20 | 2.5, 3.6 | Message, redirect, or tell any agent what to say, council members included, by choosing in the send box whom I write as, so I steer it directly. |
-| D21 | 3.6 | Pause, stop, or resume one agent, so I correct it without stopping the rest. |
+| D21 | 3.6 | Pause, stop, or resume one agent, so I correct it without stopping the rest. Pausing lets the call it is making finish; stopping throws that call away and puts the message it was answering back in the send box, for me to edit and send again. |
 | D22 | 3.6 | On any message in an agent's conversation, restore to just before it or fork from there; on restore the removed message fills the send box as its sender, for me to edit, or to delete and write something new, so I undo its wrong turn and keep the others' work. |
 | D23 | 3.7 | See how many items wait on me on a project, a step, a task, and each subtask, and read and answer each one in the agent's conversation or the council's discussion, so I know where I am needed. (Items are answered by U12, U13, C2.) |
 | D24 | 3.7 | Generate a suggested answer, clarification, or diagram of a waiting item, so I see quickly what it needs. |
@@ -422,6 +422,7 @@ Each was merged into a screen that already exists; no screen was added.
 | Agora runs on the person's own computer and keeps working there. The person's phone is a window onto it, on the home network in the first version; reaching it from outside the home is wanted and comes after. A new device types a code, shown on the computer, once before it can open Agora. The page inside Claude that needs no key waits. | D1 |
 | For now there is no sign-in. Agora has one default user, who owns every project. Sharing a project, and what an editor and a viewer see, wait until there is more than one user. | D3, D4, D37 |
 | No model is fixed in Agora. The models and each model's effort levels are fetched from the provider: the first time by itself, then when Refresh models is pressed. A project keeps the exact version it started with. Effort starts on Medium where the model has it. | U1, D34 |
+| Pause lets a call in flight finish and keeps its answer. Stop throws the call in flight away, leaves no trace of it, and puts the message it was answering back in the send box. A reply to a paused or stopped agent resumes it, and the levels above it. | D7, D18, D21, D47 |
 
 ## Settled by the agent from the features' own words
 

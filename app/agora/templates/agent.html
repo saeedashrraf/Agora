@@ -1,28 +1,35 @@
-{% extends "base.html" %}
-{% block title %}{{ agent.name }} · {{ agent.project_name }}{% endblock %}
-{% block path %}<a href="/">All projects</a> / {{ agent.project_name }} /
-  <a href="/projects/{{ agent.project_id }}/steps/{{ agent.step_number }}">Step {{ agent.step_number }}</a> /
-  <b>{{ agent.name }}</b>{% endblock %}
+{% extends "framed.html" %}
+{% block title %}{{ agent.name }} · {{ project.name }}{% endblock %}
 {% block main %}
-<p class="label">Agent in the task {{ agent.task_name }}</p>
+{% set label, look = shown("agent", agent) %}
+<p class="now"><u class="{{ look }}"></u>Agent in the task {{ agent.task_name }}, {{ label|lower }}</p>
 <h1>{{ agent.name }}</h1>
-<p class="note">{{ agent.role }}. Model: {{ model_name(agent.model) }}{% if agent.effort %}, effort {{ agent.effort }}{% endif %}.</p>
 
-<section class="card">
-  <div id="live" data-events="/projects/{{ agent.project_id }}/events"
-       data-refresh="/agents/{{ agent.id }}/live">
-    {% include "_agent_live.html" %}
-  </div>
-  {% if agent.step_state != "Confirmed" %}
-  <form class="reply" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
-        hx-on::after-request="if (event.detail.successful) this.reset()">
-    <input type="text" name="text" placeholder="Reply to {{ agent.name }}" required
-           aria-label="Reply to {{ agent.name }}">
-    <button class="btn main">Send</button>
-  </form>
-  {% else %}
-  <p class="note">The understanding is confirmed. This conversation is closed.</p>
-  {% endif %}
-</section>
-<p><a class="btn" href="/projects/{{ agent.project_id }}/steps/{{ agent.step_number }}">Back to the step</a></p>
+<div class="agent">
+  <section class="slab card talk">
+    <h2 class="small">Conversation</h2>
+    <div id="live" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=live">
+      {% include "_agent_live.html" %}
+    </div>
+    {% if agent.step_state != "Confirmed" %}
+    <form class="compose" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
+          hx-on::after-request="if (event.detail.successful) this.elements.text.value = ''">
+      <textarea name="text" rows="{{ 4 if agent.draft else 2 }}" placeholder="Message {{ agent.name }}" required
+                aria-label="Message {{ agent.name }}" {% if agent.draft %}autofocus{% endif %}>{{ agent.draft or '' }}</textarea>
+      <button class="btn pri">Send</button>
+    </form>
+    {% if agent.run != "Running" %}<p class="note">Sending a message resumes {{ agent.name }}.</p>{% endif %}
+    {% else %}
+    <p class="note">The understanding is confirmed. This conversation is closed.</p>
+    {% endif %}
+  </section>
+
+  <aside class="slab card idc">
+    <span class="shield" aria-hidden="true">{{ agent.name[:1] }}</span>
+    <h2>{{ agent.name }}</h2>
+    <p><b>{{ agent.role }}</b></p>
+    <p class="mono">{{ model_name(agent.model) }}{% if agent.effort %}, {{ agent.effort }} effort{% endif %}</p>
+    <p class="idrow"><span class="stamp {{ look }}">{{ label }}</span> <b>{{ spend(agent, project) }}</b></p>
+  </aside>
+</div>
 {% endblock %}

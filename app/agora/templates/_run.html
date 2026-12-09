@@ -1,0 +1,25 @@
+{# Pause or Resume, and Stop, for one level. Used in the top bar and in row menus.
+   level: project, step, task or agent. run: Running, Paused or Stopped. #}
+{% macro buttons(level, level_id, run, back, label="", cls="btn") %}
+{% if run == "Running" %}
+<form method="post" action="/run/{{ level }}/{{ level_id }}/pause"><input type="hidden" name="back" value="{{ back }}">
+  <button class="{{ cls }}"><svg class="ic"><use href="#i-pause"/></svg>Pause{{ label }}</button></form>
+{% else %}
+<form method="post" action="/run/{{ level }}/{{ level_id }}/resume"><input type="hidden" name="back" value="{{ back }}">
+  <button class="{{ cls }}"><svg class="ic"><use href="#i-play"/></svg>Resume{{ label }}</button></form>
+{% endif %}
+{% if run != "Stopped" %}
+<form method="post" action="/run/{{ level }}/{{ level_id }}/stop"><input type="hidden" name="back" value="{{ back }}">
+  <button class="{{ cls }} stop"><svg class="ic"><use href="#i-stop"/></svg>Stop{{ label }}</button></form>
+{% endif %}
+{% endmacro %}
+
+{% macro row_menu(level, level_id, run, back, name) %}
+<details class="rm">
+  <summary aria-label="More for {{ name }}">•••</summary>
+  <div class="pop slab">
+    <p class="grp">Run</p>
+    {{ buttons(level, level_id, run, back, cls="mi") }}
+  </div>
+</details>
+{% endmacro %}

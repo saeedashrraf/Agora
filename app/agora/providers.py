@@ -7,7 +7,9 @@ talks to this one small shape, so a provider can be swapped without
 touching the rest.
 """
 
+import asyncio
 import json
+import os
 from dataclasses import dataclass
 
 from . import config
@@ -79,6 +81,8 @@ class StandIn:
 
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None) -> Reply:
+        # AGORA_STANDIN_DELAY holds each answer back, so Pause and Stop can be tried on a call in flight.
+        await asyncio.sleep(float(os.environ.get("AGORA_STANDIN_DELAY", "0")))
         idea = messages[0]["text"].split("\n\n", 1)[-1].strip()
         replies = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
         if not replies:

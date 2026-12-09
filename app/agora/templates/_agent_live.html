@@ -1,11 +1,13 @@
 {% for message in messages %}
-<div class="msg">
+<div class="turn {{ 'me' if message.sender == 'owner' }}">
+  <span class="av" aria-hidden="true">{{ "Y" if message.sender == "owner" else agent.name[:1] }}</span>
+  <div class="body">
   {% if message.sender == "owner" %}
-  <p class="who">You <span>{{ message.created_at }}</span></p>
+  <p class="who"><b>You</b> <span>{{ message.created_at }}</span></p>
   <p>{{ message.text }}</p>
   {% else %}
   {% set said = read_say_back(message.text) %}
-  <p class="who">{{ agent.name }} <span>said the idea back, {{ message.created_at }}</span></p>
+  <p class="who"><b>{{ agent.name }}</b> <span>said the idea back, {{ message.created_at }}</span></p>
   {% if said.readable %}
   <p>{{ said.understood }}</p>
   <ul class="marks">
@@ -13,8 +15,8 @@
     {% for line in said.flags %}<li><span class="mark flag">Flag</span>{{ line }}</li>{% endfor %}
   </ul>
   {% if said.question %}
-  <p style="margin-top:10px"><b>It asks:</b> {{ said.question }}</p>
-  {% if loop.last and agent.state == "Asks you" %}
+  <p class="asks"><b>It asks:</b> {{ said.question }}</p>
+  {% if loop.last and agent.state == "Asks you" and agent.step_state != "Confirmed" %}
   <div class="options">
     {% for option in said.options %}
     <button class="btn small" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
@@ -29,11 +31,16 @@
   <pre class="raw">{{ message.text }}</pre>
   {% endif %}
   {% endif %}
+  </div>
 </div>
 {% endfor %}
 
-{% if agent.state == "Thinking" %}
-<p class="msg"><span class="state go">Running</span> {{ agent.name }} is reading and writing.</p>
+{% if agent.state == "Thinking" and agent.run == "Paused" %}
+<p class="working"><span class="stamp pause">Pausing</span> {{ agent.name }} finishes the answer it is writing, then waits.</p>
+{% elif agent.state == "Thinking" %}
+<p class="working"><span class="stamp go">Running</span> {{ agent.name }} is reading and writing.</p>
 {% elif agent.state == "Failed" %}
-<p class="msg fail">{{ agent.name }} could not answer. {{ agent.failure }}</p>
+<p class="working fail">{{ agent.name }} could not answer. {{ agent.failure }}</p>
+{% elif agent.run == "Stopped" and agent.draft %}
+<p class="working"><span class="stamp stop">Stopped</span> The answer it was writing is thrown away. Your message is back in the box below.</p>
 {% endif %}

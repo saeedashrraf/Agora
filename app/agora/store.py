@@ -151,6 +151,8 @@ def set_agent(agent_id: int, state: str, failure: str | None = None) -> None:
 
 def add_spend(agent_id: int, tokens: int, money: float) -> None:
     with connect() as con:
+        con.execute("update agents set spent_tokens = spent_tokens + ?, spent_money = spent_money + ?"
+                    " where id = ?", (tokens, money, agent_id))
         con.execute(
             "update projects set spent_tokens = spent_tokens + ?, spent_money = spent_money + ?"
             " where id = (select s.project_id from agents a join tasks t on t.id = a.task_id"
@@ -159,9 +161,12 @@ def add_spend(agent_id: int, tokens: int, money: float) -> None:
 
 def thinking_agents() -> list[int]:
     """Agents that were in the middle of a turn. Used when Agora starts, so
-    work that was cut off is taken up again."""
+    work that was cut off is taken up again. A paused or stopped agent is
+    not taken up; its unanswered message waits for Resume."""
     with connect() as con:
-        return [r["id"] for r in con.execute("select id from agents where state = 'Thinking'")]
+        con.execute("update agents set state = 'Idle' where state = 'Thinking' and run != 'Running'")
+        return [r["id"] for r in con.execute(
+            "select id from agents where state = 'Thinking' and run = 'Running'")]
 
 
 def latest_say_back(agent_id: int) -> say_back.SayBack | None:
@@ -169,6 +174,141 @@ def latest_say_back(agent_id: int) -> say_back.SayBack | None:
         if message["sender"] == "agent":
             return say_back.read(message["text"])
     return None
+
+
+# ---------- the levels, for the tree, the top bar and the cards
+
+LEVELS = ("project", "step", "task", "agent")
+
+
+def project_tree(project_id: int) -> dict | None:
+    """The project with every step, each step's tasks, and each task's
+    agents, with counts summed upwards."""
+    with connect() as con:
+        row = con.execute("select * from projects where id = ?", (project_id,)).fetchone()
+        if not row:
+            return None
+        project = dict(row)
+        project["steps"] = []
+        for step_row in con.execute(
+                "select * from steps where project_id = ? order by number", (project_id,)):
+            step = dict(step_row)
+            step["tasks"] = []
+            for task_row in con.execute(
+                    "select * from tasks where step_id = ? order by position", (step["id"],)):
+                task = dict(task_row)
+                task["agents"] = [dict(a) for a in con.execute(
+                    "select * from agents where task_id = ? order by id", (task["id"],))]
+                for agent in task["agents"]:
+                    agent["waiting"] = 1 if agent["state"] == "Asks you" else 0
+                task["waiting"] = sum(a["waiting"] for a in task["agents"])
+                task["spent_money"] = sum(a["spent_money"] for a in task["agents"])
+                task["working"] = sum(1 for a in task["agents"] if a["state"] == "Thinking")
+                step["tasks"].append(task)
+            step["agents"] = [a for t in step["tasks"] for a in t["agents"]]
+            step["waiting"] = sum(t["waiting"] for t in step["tasks"])
+            step["spent_money"] = sum(t["spent_money"] for t in step["tasks"])
+            step["working"] = sum(t["working"] for t in step["tasks"])
+            project["steps"].append(step)
+        project["waiting"] = sum(s["waiting"] for s in project["steps"])
+        project["current"] = project["steps"][-1] if project["steps"] else None
+        return project
+
+
+def agents_in(level: str, level_id: int) -> list[int]:
+    """Every agent inside a level, the level itself included for an agent."""
+    query = {
+        "project": "select a.id from agents a join tasks t on t.id = a.task_id"
+                   " join steps s on s.id = t.step_id where s.project_id = ?",
+        "step": "select a.id from agents a join tasks t on t.id = a.task_id where t.step_id = ?",
+        "task": "select id from agents where task_id = ?",
+        "agent": "select id from agents where id = ?",
+    }[level]
+    with connect() as con:
+        return [r[0] for r in con.execute(query, (level_id,))]
+
+
+def project_of(level: str, level_id: int) -> int | None:
+    query = {
+        "project": "select id from projects where id = ?",
+        "step": "select project_id from steps where id = ?",
+        "task": "select s.project_id from tasks t join steps s on s.id = t.step_id where t.id = ?",
+        "agent": "select s.project_id from agents a join tasks t on t.id = a.task_id"
+                 " join steps s on s.id = t.step_id where a.id = ?",
+    }[level]
+    with connect() as con:
+        row = con.execute(query, (level_id,)).fetchone()
+        return row[0] if row else None
+
+
+def set_run(level: str, level_id: int, run: str) -> list[int]:
+    """Pause, stop or resume a level and everything inside it. Returns the
+    agents it acted on."""
+    assert level in LEVELS and run in ("Running", "Paused", "Stopped")
+    with connect() as con:
+        if level == "project":
+            con.execute("update projects set state = ? where id = ? and state != 'Completed'",
+                        (run, level_id))
+            con.execute("update steps set run = ? where project_id = ?", (run, level_id))
+            con.execute("update tasks set run = ? where step_id in"
+                        " (select id from steps where project_id = ?)", (run, level_id))
+        elif level == "step":
+            con.execute("update steps set run = ? where id = ?", (run, level_id))
+            con.execute("update tasks set run = ? where step_id = ?", (run, level_id))
+        elif level == "task":
+            con.execute("update tasks set run = ? where id = ?", (run, level_id))
+    agents = agents_in(level, level_id)
+    with connect() as con:
+        con.executemany("update agents set run = ? where id = ?", [(run, a) for a in agents])
+    if run == "Running":
+        _run_up(agents)
+    return agents
+
+
+def _run_up(agent_ids: list[int]) -> None:
+    """Something inside is running again, so every level above it runs too."""
+    with connect() as con:
+        for agent_id in agent_ids:
+            con.execute("update agents set run = 'Running' where id = ?", (agent_id,))
+            con.execute("update tasks set run = 'Running' where id ="
+                        " (select task_id from agents where id = ?)", (agent_id,))
+            con.execute("update steps set run = 'Running' where id = (select t.step_id from"
+                        " agents a join tasks t on t.id = a.task_id where a.id = ?)", (agent_id,))
+            con.execute("update projects set state = 'Running' where state in ('Paused', 'Stopped')"
+                        " and id = (select s.project_id from agents a join tasks t on t.id = a.task_id"
+                        " join steps s on s.id = t.step_id where a.id = ?)", (agent_id,))
+
+
+def resume_agent(agent_id: int) -> None:
+    """A reply to a paused or stopped agent starts it again, and the levels above it."""
+    _run_up([agent_id])
+
+
+def unanswered(agent_id: int) -> bool:
+    """The last message is the owner's, so the agent owes an answer."""
+    last = messages(agent_id)[-1:] or [None]
+    return bool(last[0]) and last[0]["sender"] == "owner"
+
+
+def take_back_prompt(agent_id: int) -> str | None:
+    """After Stop: the call in flight is gone, so the message it was answering
+    leaves the conversation and goes back to the send box."""
+    with connect() as con:
+        last = con.execute("select * from messages where agent_id = ? order by id desc limit 1",
+                           (agent_id,)).fetchone()
+        if not last or last["sender"] != "owner":
+            return None
+        con.execute("delete from messages where id = ?", (last["id"],))
+        answered = con.execute("select count(*) from messages where agent_id = ? and sender = 'agent'",
+                               (agent_id,)).fetchone()[0]
+        con.execute("update agents set draft = ?, state = ? where id = ?",
+                    (last["text"], "Asks you" if answered else "Idle", agent_id))
+        return last["text"]
+
+
+def clear_draft(agent_id: int) -> None:
+    with connect() as con:
+        con.execute("update agents set draft = null where id = ?", (agent_id,))
 
 
 # ---------- confirming the understanding

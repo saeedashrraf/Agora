@@ -4,21 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}Agora{% endblock %}</title>
+<script>
+  // The look, from professional (0) to bold (1). Kept in this browser only.
+  try { var b = localStorage.getItem("agora-look"); if (b !== null) document.documentElement.style.setProperty("--b", b); } catch (e) {}
+</script>
 <link rel="stylesheet" href="/static/agora.css">
 </head>
-<body>
-<div class="bar">
-  <a class="logo" href="/">Agora</a>
-  <span class="path">{% block path %}{% endblock %}</span>
-  <span class="grow"></span>
+<body class="{% block body_class %}plain{% endblock %}">
+{% include "_icons.html" %}
+<a class="skip" href="#main">Skip to the page</a>
+{% block tree %}{% endblock %}
+<header class="bar" {% block bar_live %}{% endblock %}>
   {% block bar %}{% endblock %}
-</div>
-<main>
-{% if provider == "stand-in" %}
-<p class="note">A stand-in agent is answering. No model is asked, so what it says is canned.</p>
-{% endif %}
-{% block main %}{% endblock %}
+</header>
+<div class="frieze" aria-hidden="true"></div>
+<main id="main">
+  {% if provider == "stand-in" %}
+  <p class="standin">A stand-in agent is answering. No model is asked, so what it says is canned.</p>
+  {% endif %}
+  {% block main %}{% endblock %}
+  <p class="look">
+    <label for="look">Look</label>
+    <span aria-hidden="true">Professional</span>
+    <input id="look" type="range" min="0" max="1" step="0.01" value="1" aria-label="Look, from professional to bold">
+    <span aria-hidden="true">Bold</span>
+  </p>
 </main>
+<svg class="hills" viewBox="0 0 1004 150" preserveAspectRatio="none" aria-hidden="true">
+  <path class="h1" d="M0 70 C90 30 170 62 260 44 S430 20 520 52 S700 84 790 46 S930 30 1004 58 V150 H0Z"/>
+  <path class="h2" d="M0 98 C110 64 200 104 310 80 S500 60 600 92 S800 112 880 82 S960 76 1004 90 V150 H0Z"/>
+  <path class="h3" d="M0 124 C120 100 240 132 360 112 S560 100 680 124 S880 134 1004 114 V150 H0Z"/>
+</svg>
+<div class="tex c" aria-hidden="true"></div><div class="tex" aria-hidden="true"></div>
 <script src="/static/htmx.min.js"></script>
 <script src="/static/agora.js"></script>
 </body>

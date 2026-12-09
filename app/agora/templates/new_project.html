@@ -1,10 +1,14 @@
 {% extends "base.html" %}
 {% block title %}New project · Agora{% endblock %}
-{% block path %}All projects / <b>New project</b>{% endblock %}
-{% block bar %}<a class="btn" href="/">Cancel</a>{% endblock %}
+{% block bar %}
+<a class="word" href="/">Agora</a>
+<nav class="path" aria-label="Where you are"><a href="/">All projects</a><span aria-hidden="true"> / </span><b>New project</b></nav>
+<span class="grow"></span>
+<a class="btn" href="/">Cancel</a>
+{% endblock %}
 {% block main %}
 <h1>New project</h1>
-<form class="card" method="post" action="/projects">
+<form class="slab card form" method="post" action="/projects">
   <label for="idea">Your idea, as rough as you like</label>
   <textarea id="idea" name="idea" required autofocus></textarea>
 
@@ -23,6 +27,6 @@
   <label for="name">Name</label>
   <input id="name" name="name" type="text" placeholder="Agora names it from the idea">
 
-  <p style="margin-top:18px"><button class="btn main">Start understanding</button></p>
+  <p class="go"><button class="btn pri">Start understanding</button></p>
 </form>
 {% endblock %}

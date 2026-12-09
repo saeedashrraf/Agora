@@ -1,0 +1,31 @@
+{% from "_run.html" import row_menu %}
+{% if projects %}
+<div class="heads" aria-hidden="true"><span>Project</span><span>Owner</span><span>State</span><span>Waiting on you</span><span>Spent</span><span></span></div>
+<ul class="projects">
+{% for p in projects %}
+{% set label, look = shown("project", p) %}
+<li class="slab prow">
+  <a class="nm" href="/projects/{{ p.id }}">
+    <span class="shield" aria-hidden="true">{{ p.name[:1]|upper }}</span>
+    <span><span class="title">{{ p.name }}</span>
+      <small>{% if p.current %}Step {{ p.current.number }}. {{ p.current.name }}{% endif %}</small></span>
+  </a>
+  <span class="owner"><span class="sr">Owner: </span>{{ p.owner }}</span>
+  <span><span class="stamp {{ look }}">{{ label }}</span></span>
+  <span>{% if p.waiting %}<span class="count" title="{{ p.waiting }} wait on you">{{ p.waiting }}</span>{% else %}<span class="zero">0</span>{% endif %}</span>
+  <span class="spentcell">
+    <b>{{ spend(p, p) }}</b>
+    {% set used = (p.spent_money if p.limit_unit == "money" else p.spent_tokens) / p.limit_amount %}
+    <i class="meter" aria-hidden="true"><b style="width:{{ [used * 100, 100]|min }}%"></b></i>
+    <span class="mut">of {% if p.limit_unit == "money" %}${{ "%g"|format(p.limit_amount) }}{% else %}{{ "{:,}".format(p.limit_amount|int) }}{% endif %}</span>
+  </span>
+  {% if p.state != "Completed" %}{{ row_menu("project", p.id, p.state, "/", p.name) }}{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% else %}
+<div class="slab empty">
+  <p>No project yet. Start one from a rough idea.</p>
+  <p><a class="btn pri" href="/projects/new"><svg class="ic"><use href="#i-plus"/></svg>New project</a></p>
+</div>
+{% endif %}

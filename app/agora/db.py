@@ -35,6 +35,7 @@ create table if not exists steps (
     number integer not null,
     name text not null,
     state text not null default 'Running',   -- Running, Confirmed
+    run text not null default 'Running',     -- Running, Paused, Stopped
     confirmed_at text
 );
 create table if not exists tasks (
@@ -43,6 +44,7 @@ create table if not exists tasks (
     position integer not null,
     name text not null,
     state text not null default 'Not started',  -- Not started, Running, Done
+    run text not null default 'Running',        -- Running, Paused, Stopped
     added_by text not null default 'Agora'
 );
 create table if not exists agents (
@@ -52,8 +54,12 @@ create table if not exists agents (
     role text not null,
     model text not null,
     effort text,
-    state text not null default 'Thinking',  -- Thinking, Asks you, Failed, Done
-    failure text
+    state text not null default 'Thinking',  -- Thinking, Asks you, Idle, Failed, Done
+    run text not null default 'Running',     -- Running, Paused, Stopped
+    failure text,
+    draft text,                              -- what the send box holds after a Stop
+    spent_money real not null default 0,
+    spent_tokens integer not null default 0
 );
 create table if not exists messages (
     id integer primary key,
@@ -70,7 +76,16 @@ create table if not exists saved (
 """
 
 # Columns added after the first slice, for data files made before them.
-ADDED_COLUMNS = [("projects", "effort", "text"), ("agents", "effort", "text")]
+ADDED_COLUMNS = [
+    ("projects", "effort", "text"),
+    ("agents", "effort", "text"),
+    ("steps", "run", "text not null default 'Running'"),
+    ("tasks", "run", "text not null default 'Running'"),
+    ("agents", "run", "text not null default 'Running'"),
+    ("agents", "draft", "text"),
+    ("agents", "spent_money", "real not null default 0"),
+    ("agents", "spent_tokens", "integer not null default 0"),
+]
 
 
 @contextmanager
