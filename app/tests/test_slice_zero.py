@@ -32,6 +32,11 @@ def agora(tmp_path, monkeypatch):
         return fake_models()
 
     monkeypatch.setattr(providers, "list_models", listed)
+
+    async def offline():
+        raise providers.ProviderError("offline in the tests")
+
+    monkeypatch.setattr(providers, "published_prices", offline)
     importlib.reload(web)
     runner._turns.clear()
     with TestClient(web.app) as client:

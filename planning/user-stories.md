@@ -42,11 +42,11 @@ flowchart LR
 | U2 | 1.1 | Attach files, links, or an imported project to the idea, so the agent works from my material. |
 | U3 | 1.2 | Read the say-back in the agent's conversation, or in the council's discussion, with every assumption it made and anything it thinks worth flagging pointed out, so I catch its assumptions. It can put questions to me there, each with options to pick (U12). |
 | U4 | 1.2 | See what it looked up and open each source, so I can check its reading. |
-| U6 | 1.3 | Comment on one part of the say-back, so my correction lands only there. |
+| U6 | 1.3 | Comment on one or more parts of the say-back, each with its own comment, sent together, so each correction lands only where it belongs. |
 | U7 | 1.3 | Reply to the say-back as a whole, so I can redirect it at once. |
 | U8 | 1.3 | Edit the say-back text directly, so fixing it is faster than explaining. |
 | U9 | 1.3 | Add material during the loop, so the next say-back uses what I forgot. |
-| U10 | 1.4 | Ask it to expand one part, so I get detail only where I want it. |
+| U10 | 1.4 | Ask it to expand one or more parts at once, so I get detail only where I want it. |
 | U11 | 1.4 | Ask for a diagram, picking a suggested kind or naming my own, so I see the idea my way. |
 | U12 | 1.5, 2.5, 3.7 | Answer an agent's question where it waits, by an option or my own words, so gaps are filled by me, not guessed. |
 | U13 | 1.6, 3.5, 3.7 | Approve or decline a request to add an agent, seeing its job, its reason, and how the agent asking would set it up (name, role, provider, model, and effort), which I can edit before approving. On approval a council of the two is created in the current task; on decline the agent goes on alone. So agents join only when needed. |
@@ -150,7 +150,7 @@ flowchart TD
 | D30 | 3.9 | Remove an item from Deleted for good, conversations included, so nothing of it is kept or used again. |
 | D31 | 3.10 | Open the visuals of the level I am in, a project, a step, a task, a council, or an agent, from its three-dot menu, so I see that part at a glance. |
 | D32 | 3.11 | Connect a model provider once, for all projects, with its API key, and replace or remove the key, so agents run on providers I control. |
-| D33 | 3.11 | Set once, for all projects, the price of each model, which Agora uses with the tokens each call spent to show spend in money, so the spend I see is right. |
+| D33 | 3.11 | See, for all projects, the price of each model as its provider publishes it, fetched at the start and again when I press Refresh, and change any price myself. Agora uses the prices, with the tokens each call spent, to show spend in money, so the spend I see is right. |
 | D34 | 3.2, 3.11 | Set a project's spend limit, and the provider, model, and effort its new agents start with, so every task works within them unless I give it its own. |
 | D35 | 3.6 | See a small failure mark on an agent that hit a provider error, while the rest of the work carries on, so I notice without being stopped. |
 | D36 | 3.1, 3.4, 3.6 | Switch between branches, of a project's repo or of a forked council or agent, and create new ones, so I can work on variants side by side. |
@@ -428,6 +428,8 @@ Each was merged into a screen that already exists; no screen was added.
 | Agents in Understanding may read the attached material and search and open web pages, and cannot change anything. What they looked up is linked under their say-back. | U2, U4 |
 | An agent's request to add an agent comes with how it would set the new agent up; the owner edits it and approves, and a council of the two is created in the current task, or declines, and the agent goes on alone. | U13, U16 |
 | Settings for all projects shows the Claude plan's usage, read through a request Claude Code marks experimental. | D58 |
+| Prices come from the page where the provider publishes them (for Claude, its pricing page), read the first time and on Refresh. Cache reads and writes are priced too. A price the owner changes is kept through later refreshes. | D33 |
+| A new agent's suggested background is three to five sentences: experience, what it knows well, and how it looks at problems. | U13 |
 
 ## Settled by the agent from the features' own words
 

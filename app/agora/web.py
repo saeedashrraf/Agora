@@ -1,5 +1,6 @@
 """The web part: receives every click and returns the right page."""
 
+from urllib.parse import quote
 import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -122,6 +123,11 @@ async def refresh_models(request: Request, model: str = Form(""), effort: str = 
         store.save_models(await providers.list_models())
     except providers.ProviderError as error:
         problem = str(error)
+    if not problem and (store.models_without_price() or not store.prices_checked()[0]):
+        try:   # the first time, fetch the published prices too
+            store.save_published_prices(await providers.published_prices())
+        except providers.ProviderError:
+            pass   # Settings for all projects shows why, with Refresh
     return page(request, "_model_fields.html", **_model_fields(model, effort, problem))
 
 
@@ -275,19 +281,26 @@ def _open_agent(agent_id: int) -> dict:
 
 @app.post("/agents/{agent_id}/messages", response_class=HTMLResponse)
 async def reply(request: Request, agent_id: int, text: str = Form(""), kind: str = Form("reply"),
-                line: str = Form(""), links: str = Form(""), files: list[UploadFile] = File(default=[])):
-    """A message to the agent: a reply, a comment on one line of its say-back,
-    or a request to expand one line. Material can come with it."""
+                links: str = Form(""), files: list[UploadFile] = File(default=[])):
+    """A message to the agent: a reply, comments on ticked lines of its
+    say-back (one comment each), or a request to expand ticked lines.
+    Material can come with a reply."""
     agent = _open_agent(agent_id)
     text = text.strip()
-    if kind == "expand":
-        if not line.strip():
-            raise HTTPException(400, "Say which line to expand.")
-        text = f"{say_back.EXPAND} “{line.strip()}”"
-    elif kind == "comment":
-        if not line.strip() or not text:
-            raise HTTPException(400, "Write your comment on the line first.")
-        text = f"{say_back.COMMENT} “{line.strip()}”: {text}"
+    if kind in ("expand", "comment"):
+        form = await request.form()
+        ticked = [(form.get(f"line-{i}", "").strip(), form.get(f"note-{i}", "").strip())
+                  for i in form.getlist("pick")]
+        ticked = [(line, note) for line, note in ticked if line]
+        problem = ""
+        if not ticked:
+            problem = "Tick at least one line first."
+        elif kind == "comment" and any(not note for _, note in ticked):
+            problem = "Write a comment under each ticked line, or untick it."
+        if problem:
+            return page(request, "_agent_live.html", problem=problem, **_agent_context(agent_id))
+        text = (say_back.expand_message([line for line, _ in ticked]) if kind == "expand"
+                else say_back.comment_message(ticked))
     elif kind != "reply":
         raise HTTPException(400, "Unknown kind of message.")
     paths = store.add_material(agent["project_id"], await _files(files), _links(links)) if files or links else []
@@ -375,6 +388,23 @@ def _settings_context(level: str, level_id: int) -> dict:
     return context
 
 
+@app.post("/settings/prices/refresh", response_class=HTMLResponse)
+async def refresh_prices(request: Request, model: str = Form("")):
+    """Read the prices again from where the provider publishes them."""
+    problem = ""
+    if not store.saved_models()[0]:
+        try:
+            store.save_models(await providers.list_models())
+        except providers.ProviderError as error:
+            problem = str(error)
+    if not problem:
+        try:
+            store.save_published_prices(await providers.published_prices())
+        except providers.ProviderError as error:
+            problem = str(error)
+    return page(request, "_prices.html", **_prices_context(problem, model))
+
+
 @app.get("/settings/{level}/{level_id}", response_class=HTMLResponse)
 def settings(request: Request, level: str, level_id: int, part: str = ""):
     return _framed(request, "settings.html", "settings.html", part, _settings_context(level, level_id))
@@ -430,28 +460,44 @@ def settings_fields(request: Request, model: str = "", effort: str = "", inherit
 
 # ---------- settings for all projects: prices and the plan's usage
 
+def _prices_context(problem: str = "", model: str = "") -> dict:
+    """The price card shows one model at a time: the one asked for, else the
+    newest project's, else the first in the list."""
+    checked, checked_at = store.prices_checked()
+    models = store.saved_models()[0]
+    ids = [m.id for m in models]
+    if model not in ids:
+        model = store.last_used_model()
+    if model not in ids:
+        model = ids[0] if ids else ""
+    return dict(models=models, chosen=store.find_model(model), price=store.prices_for(model) if model else None,
+                prices_info=checked, prices_at=checked_at, prices_problem=problem,
+                source=providers.CLAUDE_PRICES_URL, priced_any=bool(store.prices()))
+
+
 @app.get("/settings", response_class=HTMLResponse)
-def all_settings(request: Request, part: str = ""):
+def all_settings(request: Request, part: str = "", model: str = ""):
     usage, checked_at = store.saved_usage()
-    context = dict(prices=store.prices(), usage=usage, checked_at=checked_at,
-                   models=store.saved_models()[0])
-    return page(request, "_usage.html" if part == "usage" else "all_settings.html", **context)
+    context = dict(usage=usage, checked_at=checked_at, **_prices_context(model=model))
+    template = {"usage": "_usage.html", "prices": "_prices.html"}.get(part, "all_settings.html")
+    return page(request, template, **context)
 
 
 @app.post("/settings/prices")
-async def save_prices(request: Request):
-    form = await request.form()
-    for row in store.prices():
-        try:
-            given_in = float(form.get(f"in-{row['model_id']}", row["input_per_m"]))
-            given_out = float(form.get(f"out-{row['model_id']}", row["output_per_m"]))
-        except ValueError:
-            raise HTTPException(400, "Give each price as a number.")
-        if given_in < 0 or given_out < 0:
-            raise HTTPException(400, "A price cannot be below zero.")
-        if (given_in, given_out) != (row["input_per_m"], row["output_per_m"]):
-            store.set_price(row["model_id"], given_in, given_out)
-    return RedirectResponse("/settings", status_code=303)
+async def save_prices(model: str = Form(...), price_in: str = Form(...), price_out: str = Form(...)):
+    """The owner's own price for one model."""
+    if not store.find_model(model):
+        raise HTTPException(404, "No such model in the list.")
+    try:
+        given_in, given_out = float(price_in), float(price_out)
+    except ValueError:
+        raise HTTPException(400, "Give each price as a number.")
+    if given_in < 0 or given_out < 0:
+        raise HTTPException(400, "A price cannot be below zero.")
+    now = store.prices_for(model)
+    if not now or (given_in, given_out) != (now["input_per_m"], now["output_per_m"]):
+        store.set_price(model, given_in, given_out)
+    return RedirectResponse(f"/settings?model={quote(model)}#prices", status_code=303)
 
 
 @app.post("/settings/usage", response_class=HTMLResponse)

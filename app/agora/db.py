@@ -130,6 +130,9 @@ ADDED_COLUMNS = [
     ("agents", "background", "text"),
     ("messages", "kind", "text"),          # owner: reply, comment, expand; agent: say, expand
     ("messages", "looked_up", "text"),     # JSON list of what the agent read or searched
+    # prices fetched from the provider's published list, cache prices included
+    ("prices", "cache_write_per_m", "real"),
+    ("prices", "cache_read_per_m", "real"),
 ]
 
 

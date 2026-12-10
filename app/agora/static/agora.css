@@ -281,16 +281,23 @@ pre.raw { white-space: pre-wrap; font: 13.5px/1.4 "Space Mono", monospace; margi
 .cmp .grp, .grp { font-size: 12px; font-weight: 800; color: var(--quiet); margin-top: 8px; }
 .council-in + .council-in { margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--line) 35%, transparent); }
 .council-in h2 { font-size: calc(20px + var(--b) * 4px); }
-.line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-.line p { flex: 1; min-width: 60%; }
-.marks .t { flex: 1; }
-.lt { display: inline-flex; align-items: baseline; gap: 10px; font-size: 13px; position: relative; }
-.lt .cmt > summary, .link { font: inherit; font-size: 13px; font-weight: 400; background: none; border: 0; padding: 0;
-  color: var(--quiet); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.lt .cmt[open] { flex-basis: 100%; }
-.lt .cmt form { display: flex; gap: 6px; margin-top: 6px; min-width: 280px; }
-.lt .cmt input { padding: 5px 8px; }
-@media (max-width: 860px) { .marks li { grid-template-columns: auto 1fr; } .marks li .lt { grid-column: 2; } }
+.line { display: grid; grid-template-columns: 1fr; gap: 4px 10px; }
+.line.pickable { grid-template-columns: auto 1fr; align-items: baseline; }
+.line .note-box { grid-column: 2; }
+.marks .t { min-width: 0; }
+.marks.pickable li { grid-template-columns: auto auto 1fr; }
+.marks.pickable .note-box { grid-column: 3; }
+.pick { position: relative; display: inline-grid; place-items: center; cursor: pointer; align-self: start; margin-top: 3px; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { width: 18px; height: 18px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; }
+.pick input:checked + span { background: var(--ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7' fill='none' stroke='%23DFA02F' stroke-width='3'/%3E%3C/svg%3E"); }
+.pick input:focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
+.note-box { display: none; min-height: 0; font-size: 14px; padding: 6px 10px; }
+.pickable :has(> .pick input:checked) > .note-box, li:has(> .pick input:checked) > .note-box { display: block; }
+.pickbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0 2px; }
+.pickbar .note { flex: 1; min-width: 200px; }
+.pickform:not(:has(.pick input:checked)) .pickbar .btn { opacity: .45; pointer-events: none; }
 .quote { font-style: italic; color: var(--quiet); border-left: 3px solid var(--gold); padding-left: 10px; margin: 2px 0 6px; }
 .looked { font-size: 13px; margin-top: 8px; }
 .looked a { word-break: break-all; }
@@ -304,6 +311,9 @@ textarea.short { min-height: 0; }
 .prices table { width: 100%; border-collapse: collapse; margin: 8px 0; }
 .prices th, .prices td { text-align: left; padding: 6px 8px 6px 0; border-top: 1px solid color-mix(in srgb, var(--line) 30%, transparent); }
 .prices td input { width: 110px; }
+.price-one select { max-width: 320px; }
+.price-fields { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; }
+.price-fields input { width: 130px; }
 .usage { display: grid; gap: 10px; margin: 10px 0; }
 .usage li { display: grid; grid-template-columns: minmax(140px, 1fr) 140px 48px; gap: 4px 12px; align-items: center; }
 .usage li small { grid-column: 1 / -1; }
@@ -377,3 +387,12 @@ body.framed .hills { left: var(--tree); width: calc(100% - var(--tree)); }
   h1 { font-size: calc(36px + var(--b) * 16px); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+@media (max-width: 860px) {
+  .marks.pickable li { grid-template-columns: auto 1fr; }
+  .marks.pickable li .mark { grid-column: 2; justify-self: start; }
+  .marks.pickable li .t, .marks.pickable .note-box { grid-column: 2; }
+}
+.price-one .field { display: block; margin-top: 6px; }
+.price-one select { display: block; margin-top: 4px; }
+.prices .go { margin-bottom: 12px; }

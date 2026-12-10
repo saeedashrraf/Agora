@@ -31,11 +31,15 @@ class Reply:
     def tokens(self) -> int:
         return self.tokens_in + self.tokens_out + self.cache_write + self.cache_read
 
-    def money(self, input_per_m: float, output_per_m: float) -> float:
-        """What the call costs at these prices. The cache is priced as Anthropic
-        prices it: writing at 1.25 times the input price, reading at 0.1 times."""
-        return (self.tokens_in + self.cache_write * 1.25 + self.cache_read * 0.1) * input_per_m / 1e6 \
-            + self.tokens_out * output_per_m / 1e6
+    def money(self, input_per_m: float, output_per_m: float,
+              cache_write_per_m: float | None = None, cache_read_per_m: float | None = None) -> float:
+        """What the call costs at these prices, per million tokens. Without the
+        model's own cache prices, the cache is priced at Anthropic's usual
+        rates: writing at 1.25 times the input price, reading at 0.1 times."""
+        write = input_per_m * 1.25 if cache_write_per_m is None else cache_write_per_m
+        read = input_per_m * 0.1 if cache_read_per_m is None else cache_read_per_m
+        return (self.tokens_in * input_per_m + self.cache_write * write + self.cache_read * read
+                + self.tokens_out * output_per_m) / 1e6
 
 
 # The tools an agent may use to look things up. It can read, search and open
@@ -135,6 +139,50 @@ def read_plan_usage(answer: dict) -> dict:
             "plan": answer.get("subscription_type"), "rows": rows}
 
 
+# Where each provider publishes its prices. Read at the start and on Refresh.
+CLAUDE_PRICES_URL = "https://platform.claude.com/docs/en/about-claude/pricing.md"
+
+
+async def published_prices() -> dict[str, dict]:
+    """Claude's prices as Anthropic publishes them, by model name ('Opus 5.5'):
+    dollars per million tokens in, out, cache write (5 minutes) and cache hit."""
+    import urllib.request
+
+    def fetch() -> str:
+        request = urllib.request.Request(CLAUDE_PRICES_URL, headers={"User-Agent": "Agora"})
+        with urllib.request.urlopen(request, timeout=20) as answer:
+            return answer.read().decode("utf-8")
+
+    try:
+        text = await asyncio.to_thread(fetch)
+    except Exception as error:
+        raise ProviderError(f"Could not read Claude's prices from {CLAUDE_PRICES_URL}: {error}") from error
+    found = read_published_prices(text)
+    if not found:
+        raise ProviderError(f"No prices found at {CLAUDE_PRICES_URL}; the page may have changed.")
+    return found
+
+
+def read_published_prices(text: str) -> dict[str, dict]:
+    """Read the 'Model pricing' table: Model | input | 5m cache write | 1h cache
+    write | cache hit | output. A model listed twice (by prompt length) keeps
+    its first, shorter-prompt row."""
+    section = text.split("## Model pricing", 1)[-1].split("\n## ", 1)[0]
+    found = {}
+    for line in section.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 6 or not cells[0].startswith("Claude "):
+            continue
+        name = re.sub(r"\s*\(.*$", "", cells[0]).removeprefix("Claude ").strip()
+        money = [re.search(r"\$([\d.]+)", c) for c in cells[1:6]]
+        if name in found or not all(money):
+            continue
+        given, write5, _write1h, hit, out = (float(m.group(1)) for m in money)
+        found[name] = {"input_per_m": given, "output_per_m": out,
+                       "cache_write_per_m": write5, "cache_read_per_m": hit}
+    return found
+
+
 def prices_in(about: str) -> tuple[float, float] | None:
     """Read '$4/$20 per Mtok' from what Claude Code says of a model."""
     found = re.search(r"\$([\d.]+)\s*/\s*\$([\d.]+)\s*per\s*Mtok", about)
@@ -160,8 +208,9 @@ class StandIn:
             text = "Customers first, then my own team."
             return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
         elif last.startswith(say_back.EXPAND):
-            line = last[len(say_back.EXPAND):].strip().strip("“”\"")
-            answer = {"expanded": line, "detail": f"More on this: {line} This is a stand-in, so the detail is canned."}
+            lines = re.findall(r"^- “(.*)”$", last, flags=re.M)
+            answer = {"expanded": [{"line": line, "detail": f"More on this: {line} This is a stand-in, so the detail is canned."}
+                                   for line in lines]}
         else:
             idea = messages[0]["text"].split("\n\n", 1)[-1].split("\n\nMaterial:")[0].strip()
             replies = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
@@ -177,7 +226,9 @@ class StandIn:
                 answer["request"] = {"job": "Check what other shops do for returns",
                                      "reason": "I cannot tell how strict the rules should be.",
                                      "name": "Scout", "role": "Looks at how others handle returns",
-                                     "background": "Has run support for an online shop.",
+                                     "background": ("Has run customer support for an online shop for six years. Knows how returns, "
+                                                    "refunds and exchanges work day to day, and where customers get stuck. "
+                                                    "Looks at a problem from the customer's side first, then asks what it costs the shop."),
                                      "model": model, "effort": effort}
         text = json.dumps(answer, indent=1)
         looked_up = []

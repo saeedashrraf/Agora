@@ -2,44 +2,48 @@
 {% set last_say = namespace(id=none) %}
 {% for message in messages %}{% if message.sender == "agent" and read_say_back(message.text).is_say_back %}{% set last_say.id = message.id %}{% endif %}{% endfor %}
 
-{% macro line_tools(text) %}
-{% if open %}
-<span class="lt">
-  <details class="cmt">
-    <summary>Comment</summary>
-    <form hx-post="/agents/{{ agent.id }}/messages" hx-target="#live">
-      <input type="hidden" name="kind" value="comment"><input type="hidden" name="line" value="{{ text }}">
-      <input type="text" name="text" required placeholder="Your comment on this line" aria-label="Your comment on: {{ text }}">
-      <button class="btn small">Send</button>
-    </form>
-  </details>
-  <button class="link" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
-          hx-vals='{{ {"kind": "expand", "line": text}|tojson }}'>Expand</button>
-</span>
-{% endif %}
+{% set n = namespace(i=0) %}
+{% macro pickable(text, i) %}
+<label class="pick"><input type="checkbox" name="pick" value="{{ i }}" aria-label="Tick: {{ text }}"><span aria-hidden="true"></span></label>
+<input type="hidden" name="line-{{ i }}" value="{{ text }}">
+{% endmacro %}
+{% macro note_box(i) %}
+<textarea class="note-box" name="note-{{ i }}" rows="2" placeholder="Your comment on this line" aria-label="Your comment on this line"></textarea>
 {% endmacro %}
 
+{% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
 {% for message in messages %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}">
   <span class="av" aria-hidden="true">{{ "Y" if message.sender == "owner" else agent.name[:1] }}</span>
   <div class="body">
   {% if message.sender == "owner" %}
-  <p class="who"><b>You</b> <span>{{ {"comment": "commented on one line", "expand": "asked for more on one line"}.get(message.kind, "") }}{{ ", " if message.kind in ("comment", "expand") }}{{ message.created_at }}</span></p>
+  <p class="who"><b>You</b> <span>{% if message.kind in ("comment", "expand") %}{% set k = message.text.count("\n- “") %}{{ "commented on" if message.kind == "comment" else "asked for more on" }} {{ k }} line{{ "s" if k != 1 }}{% endif %}{{ ", " if message.kind in ("comment", "expand") }}{{ message.created_at }}</span></p>
   <p class="said">{{ message.text }}</p>
   {% else %}
   {% set said = read_say_back(message.text) %}
   {% set latest = message.id == last_say.id %}
   {% if said.expanded is not none %}
-  <p class="who"><b>{{ agent.name }}</b> <span>explains one line, {{ message.created_at }}</span></p>
-  <p class="quote">{{ said.expanded }}</p>
-  <p>{{ said.detail }}</p>
+  <p class="who"><b>{{ agent.name }}</b> <span>explains {{ said.expanded|length }} line{{ "s" if said.expanded|length != 1 }}, {{ message.created_at }}</span></p>
+  {% for e in said.expanded %}
+  <p class="quote">{{ e.line }}</p>
+  <p>{{ e.detail }}</p>
+  {% endfor %}
   {% elif said.readable %}
   <p class="who"><b>{{ agent.name }}</b> <span>said the idea back, {{ message.created_at }}</span></p>
-  <div class="line"><p>{{ said.understood }}</p>{% if latest %}{{ line_tools(said.understood) }}{% endif %}</div>
-  <ul class="marks">
-    {% for line in said.assumptions %}<li><span class="mark assumed">Assumed</span><span class="t">{{ line }}</span>{% if latest %}{{ line_tools(line) }}{% endif %}</li>{% endfor %}
-    {% for line in said.flags %}<li><span class="mark flag">Flag</span><span class="t">{{ line }}</span>{% if latest %}{{ line_tools(line) }}{% endif %}</li>{% endfor %}
+  {% if latest and open %}<form class="pickform" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live">{% endif %}
+  <div class="line {{ 'pickable' if latest and open }}">{% if latest and open %}{{ pickable(said.understood, n.i) }}{% endif %}<p class="t">{{ said.understood }}</p>{% if latest and open %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</div>
+  <ul class="marks {{ 'pickable' if latest and open }}">
+    {% for line in said.assumptions %}<li>{% if latest and open %}{{ pickable(line, n.i) }}{% endif %}<span class="mark assumed">Assumed</span><span class="t">{{ line }}</span>{% if latest and open %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
+    {% for line in said.flags %}<li>{% if latest and open %}{{ pickable(line, n.i) }}{% endif %}<span class="mark flag">Flag</span><span class="t">{{ line }}</span>{% if latest and open %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
   </ul>
+  {% if latest and open %}
+  <div class="pickbar">
+    <span class="note">Tick lines to expand them, or to comment on each.</span>
+    <button class="btn small" name="kind" value="expand">Expand ticked</button>
+    <button class="btn small" name="kind" value="comment">Send comments</button>
+  </div>
+  </form>
+  {% endif %}
   {% if said.question %}
   <p class="asks"><b>It asks:</b> {{ said.question }}</p>
   {% if loop.last and agent.state == "Asks you" and open %}
@@ -78,7 +82,7 @@
       <label for="rq-role-{{ asked.id }}">Role</label>
       <input id="rq-role-{{ asked.id }}" type="text" name="role" value="{{ asked.role }}" required>
       <label for="rq-bg-{{ asked.id }}">Background</label>
-      <input id="rq-bg-{{ asked.id }}" type="text" name="background" value="{{ asked.background }}">
+      <textarea id="rq-bg-{{ asked.id }}" name="background" rows="4">{{ asked.background }}</textarea>
       <p class="note">Provider: Claude. On approval, a council of {{ agent.name }} and the new agent is created in this task, and the new agent says the idea back first.</p>
       <span class="acts">
         <button class="btn pri">Approve</button>

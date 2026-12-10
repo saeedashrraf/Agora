@@ -13,21 +13,106 @@ import pytest
 from test_slice_zero import agora, fake_models, start  # noqa: F401  (the fixture and helpers)
 
 
+@pytest.fixture(autouse=True)
+def no_web(monkeypatch):
+    """No test reads the real pricing page; tests that want prices give them."""
+    from agora import providers
+
+    async def offline():
+        raise providers.ProviderError("offline in the tests")
+
+    monkeypatch.setattr(providers, "published_prices", offline)
+
+
 def settle(client):
     client.quiet()
 
 
 # ---------- prices and spend
 
-def test_prices_come_from_the_fetched_list_and_an_edit_stays(agora):
+PRICING = (Path(__file__).parent / "fixtures/claude-pricing.md").read_text()
+
+
+def published(monkeypatch, text=PRICING):
+    from agora import providers
+
+    async def fetch():
+        found = providers.read_published_prices(text)
+        if not found:
+            raise providers.ProviderError("No prices found")
+        return found
+
+    monkeypatch.setattr(providers, "published_prices", fetch)
+
+
+def test_published_prices_are_read_from_the_model_pricing_table_only():
+    from agora.providers import read_published_prices
+    found = read_published_prices(PRICING)
+    assert found["Opus 5.5"] == {"input_per_m": 4.0, "output_per_m": 20.0,
+                                 "cache_write_per_m": 5.0, "cache_read_per_m": 0.2}
+    assert found["Haiku 5.5"]["input_per_m"] == 0.1          # the first row: prompts up to 100,000 tokens
+    assert "Mythos 5.2" in found                             # a name with a link after it
+    assert read_published_prices("no table here") == {}
+
+
+def test_prices_are_fetched_with_the_models_and_refreshed_on_request(agora, monkeypatch):
+    from agora import store
+    published(monkeypatch)
+    agora.post("/models/refresh")
+    assert store.prices_for("claude-opus-5-5")["cache_read_per_m"] == 0.2
+    assert store.models_without_price() == ["Old 1"]
+    saved = agora.post("/settings/prices", data={"model": "claude-opus-5-5", "price_in": "5", "price_out": "25"},
+                       follow_redirects=False)
+    assert saved.headers["location"] == "/settings?model=claude-opus-5-5#prices"
+    card = agora.post("/settings/prices/refresh", data={"model": "claude-opus-5-5"}).text   # keeps the owner's price
+    assert store.price_of("claude-opus-5-5") == (5.0, 25.0)
+    assert store.prices_for("claude-opus-5-5")["cache_read_per_m"] == pytest.approx(0.25)  # keeps its share
+    assert "Set by you" in card
+    card = agora.get("/settings", params={"part": "prices", "model": "claude-old-1"}).text
+    assert "No published price for Old 1" in card
+
+
+def test_the_price_card_shows_one_chosen_model(agora, monkeypatch):
+    published(monkeypatch)
+    agora.post("/models/refresh")
+    card = agora.get("/settings", params={"part": "prices", "model": "claude-opus-5-5"}).text
+    assert card.count('name="price_in"') == 1 and 'value="4"' in card and "Cache write $5, cache hit $0.2" in card
+    card = agora.get("/settings", params={"part": "prices", "model": "claude-old-1"}).text
+    assert '<option value="claude-old-1" selected' in card and 'value="4"' not in card
+    start(agora)                                                     # the newest project's model comes first
+    card = agora.get("/settings", params={"part": "prices"}).text
+    assert '<option value="claude-opus-5-5" selected' in card
+
+
+def test_a_model_without_a_price_can_be_given_one(agora):
+    from agora import store
+    agora.post("/models/refresh")
+    agora.post("/settings/prices", data={"model": "claude-old-1", "price_in": "1", "price_out": "2"})
+    assert store.price_of("claude-old-1") == (1.0, 2.0)
+    assert agora.post("/settings/prices", data={"model": "nope", "price_in": "1", "price_out": "2"}).status_code == 404
+
+
+def test_a_failed_price_read_says_why(agora, monkeypatch):
+    published(monkeypatch, text="")
+    agora.post("/models/refresh")
+    assert "No prices found" in agora.post("/settings/prices/refresh").text
+
+
+def test_cache_tokens_are_priced_at_the_models_own_cache_prices(agora, monkeypatch):
+    from agora.providers import Reply
+    reply = Reply(text="", tokens_in=1_000_000, tokens_out=0, cache_read=1_000_000, cache_write=1_000_000)
+    assert reply.money(4, 20, 5, 0.2) == pytest.approx(4 + 5 + 0.2)
+
+
+def test_prices_from_the_model_list_still_count_when_the_page_cannot_be_read(agora):
     from agora import store
     agora.post("/models/refresh")
     assert store.price_of("claude-opus-5-5") == (4.0, 20.0)
     assert store.price_of("claude-old-1") == (0.0, 0.0)         # no price given: nothing counted
-    agora.post("/settings/prices", data={"in-claude-opus-5-5": "5", "out-claude-opus-5-5": "25"})
+    agora.post("/settings/prices", data={"model": "claude-opus-5-5", "price_in": "5", "price_out": "25"})
     agora.post("/models/refresh")                                   # a refresh leaves the owner's price
     assert store.price_of("claude-opus-5-5") == (5.0, 25.0)
-    assert "set by you" in agora.get("/settings").text
+    assert "Set by you" in agora.get("/settings", params={"model": "claude-opus-5-5"}).text
 
 
 def test_spend_is_tokens_times_the_price_table(agora):
@@ -277,35 +362,61 @@ def test_the_agent_may_look_but_never_change(monkeypatch):
 
 # ---------- Comment, Expand, Suggest an answer
 
-def test_comment_on_one_line_brings_a_new_say_back(agora):
+def test_comments_on_several_ticked_lines_go_in_one_message(agora):
     from agora import say_back, store
     start(agora)
-    agora.post("/agents/1/messages", data={"kind": "comment", "line": "A first version is wanted soon.",
-                                           "text": "No rush; quality first."})
+    agora.post("/agents/1/messages", data={
+        "kind": "comment", "pick": ["1", "2"],
+        "line-0": "You want this: A booking page for my barber shop", "note-0": "unused, not ticked",
+        "line-1": "It is for people who are not technical.", "note-1": "They are mostly students.",
+        "line-2": "A first version is wanted soon.", "note-2": "No rush; quality first."})
     settle(agora)
     sent = store.messages(1)[-2]
-    assert sent["kind"] == "comment" and sent["text"].startswith(f"{say_back.COMMENT} “A first version")
+    assert sent["kind"] == "comment" and sent["text"].startswith(say_back.COMMENT)
+    assert "“It is for people who are not technical.”: They are mostly students." in sent["text"]
+    assert "“A first version is wanted soon.”: No rush; quality first." in sent["text"]
+    assert "unused" not in sent["text"]
+    assert "commented on 2 lines" in agora.get("/agents/1").text
     assert store.latest_say_back(1).understood.startswith("You want this")
-    assert "commented on one line" in agora.get("/agents/1").text
 
 
-def test_expand_explains_one_line_and_keeps_the_say_back(agora):
+def test_expanding_several_ticked_lines_brings_one_answer_for_each(agora):
     from agora import store
     start(agora)
-    agora.post("/agents/1/messages", data={"kind": "expand", "line": "A first version is wanted soon."})
+    agora.post("/agents/1/messages", data={"kind": "expand", "pick": ["1", "2"],
+                                           "line-1": "It is for people who are not technical.",
+                                           "line-2": "A first version is wanted soon."})
     settle(agora)
-    last = store.messages(1)[-1]
-    assert last["kind"] == "expand"
+    said = __import__("agora.say_back", fromlist=["read"]).read(store.messages(1)[-1]["text"])
+    assert [e["line"] for e in said.expanded] == ["It is for people who are not technical.",
+                                                  "A first version is wanted soon."]
     assert store.latest_say_back(1).question == "Who is it for first?"      # the say-back still stands
     page = agora.get("/agents/1").text
-    assert "explains one line" in page and "More on this" in page
+    assert "explains 2 lines" in page and page.count("More on this") == 2
 
 
-def test_each_line_of_the_latest_say_back_has_comment_and_expand(agora):
+def test_a_quoted_line_stays_on_one_line_so_the_count_is_right():
+    from agora import say_back
+    text = say_back.expand_message(["two\n- “parts”", "three"])
+    assert text.count("\n- “") == 2
+
+
+def test_ticked_lines_need_a_comment_each_and_nothing_is_sent_otherwise(agora):
+    from agora import store
+    start(agora)
+    before = len(store.messages(1))
+    answer = agora.post("/agents/1/messages", data={"kind": "comment", "pick": ["1"], "line-1": "x", "note-1": ""})
+    assert "Write a comment under each ticked line" in answer.text
+    answer = agora.post("/agents/1/messages", data={"kind": "expand"})
+    assert "Tick at least one line" in answer.text
+    assert len(store.messages(1)) == before
+
+
+def test_each_line_of_the_latest_say_back_can_be_ticked(agora):
     start(agora)
     page = agora.get("/agents/1", params={"part": "live"}).text
-    assert page.count("<summary>Comment</summary>") == 4               # understood, 2 assumed, 1 flag
-    assert page.count(">Expand</button>") == 4
+    assert page.count('name="pick"') == 4 and page.count('class="note-box"') == 4   # understood, 2 assumed, 1 flag
+    assert "Expand ticked" in page and "Send comments" in page
 
 
 def test_suggest_an_answer_fills_the_send_box_and_adds_nothing_to_the_conversation(agora):
@@ -320,9 +431,8 @@ def test_suggest_an_answer_fills_the_send_box_and_adds_nothing_to_the_conversati
 
 def test_bad_messages_are_refused(agora):
     start(agora)
-    assert agora.post("/agents/1/messages", data={"kind": "comment", "line": "x"}).status_code == 400
-    assert agora.post("/agents/1/messages", data={"kind": "expand"}).status_code == 400
     assert agora.post("/agents/1/messages", data={"kind": "shout", "text": "x"}).status_code == 400
+    assert agora.post("/agents/1/messages", data={"text": "  "}).status_code == 400
 
 
 # ---------- an agent asks to add an agent

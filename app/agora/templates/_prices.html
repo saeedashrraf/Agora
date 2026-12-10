@@ -1,0 +1,36 @@
+{# The price card: one model at a time, its prices as its provider publishes them, which the owner can change. #}
+<h2><svg class="ic"><use href="#i-coin"/></svg>Prices</h2>
+<p class="note">Dollars per million tokens, read from where the provider publishes them
+  (<a href="{{ source }}" target="_blank" rel="noopener">Claude's prices</a>).
+  Agora counts each call's tokens at these prices. A price you change stays as you set it.</p>
+{% if models %}
+<form method="post" action="/settings/prices" class="price-one">
+  <label class="field">Model
+    <select name="model" hx-get="/settings?part=prices" hx-target="#prices" hx-swap="innerHTML" hx-trigger="change">
+      {% for m in models %}<option value="{{ m.id }}" {{ "selected" if chosen and m.id == chosen.id }}>{{ m.name }}</option>{% endfor %}
+    </select>
+  </label>
+  {% if chosen %}
+  {% set p = price %}
+  <div class="price-fields">
+    <label class="field">In
+      <input type="number" step="any" min="0" name="price_in" value="{{ '%g'|format(p.input_per_m) if p }}" required></label>
+    <label class="field">Out
+      <input type="number" step="any" min="0" name="price_out" value="{{ '%g'|format(p.output_per_m) if p }}" required></label>
+  </div>
+  <p class="note">
+    {% if p and p.cache_read_per_m is not none %}Cache write ${{ '%g'|format(p.cache_write_per_m) }}, cache hit ${{ '%g'|format(p.cache_read_per_m) }}.{% endif %}
+    {% if p and p.edited %}Set by you.{% elif not p and prices_info %}No published price for {{ chosen.name }}, so its spend counts as $0 until you set one.{% endif %}
+  </p>
+  <p class="go"><button class="btn pri">Save price</button></p>
+  {% endif %}
+</form>
+{% elif not prices_problem %}
+<p class="note">Reading the prices…</p>
+{% endif %}
+{% if prices_problem %}<p class="fail">{{ prices_problem }}</p>{% endif %}
+<p class="note">
+  <button type="button" class="btn small" hx-post="/settings/prices/refresh" hx-target="#prices" hx-swap="innerHTML"
+          hx-include="closest section" hx-indicator="#pricing">Refresh prices</button>
+  {% if prices_at %}Read {{ prices_at }} UTC.{% endif %} <span id="pricing" class="htmx-indicator">Reading…</span>
+</p>

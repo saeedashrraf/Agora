@@ -7,8 +7,8 @@ reads that text for showing it; it never changes what is stored.
 import json
 from dataclasses import dataclass, field
 
-EXPAND = "Expand:"          # a message that starts so asks for detail on one line
-COMMENT = "Comment on"      # a message that starts so is about one line only
+EXPAND = "Expand:"          # a message that starts so asks for detail on the lines it quotes
+COMMENT = "Comment on"      # a message that starts so comments on the lines it quotes
 COMPARE_MARK = "You compare how several agents understood the same idea."
 SUGGEST_MARK = "You draft an answer for the person."
 
@@ -28,8 +28,10 @@ question, and give two to four options the person can pick from.
 search and open web pages, when that helps you understand. You cannot change \
 anything.
 - When another agent would clearly help you understand, ask for one: say its \
-job, why, and how you would set it up. Choose its model and effort only from \
-this list: {models}. Ask at most once.
+job, why, and how you would set it up. Give it a real background of three to \
+five sentences: its experience, what it knows well, and how it looks at \
+problems, so it can bring a view of its own. Choose its model and effort only \
+from this list: {models}. Ask at most once.
 
 Answer with one JSON object and nothing else, in this form:
 {{"understood": "the idea in your words",
@@ -37,18 +39,20 @@ Answer with one JSON object and nothing else, in this form:
  "flags": ["something worth flagging"],
  "question": {{"text": "one question", "options": ["first", "second"]}},
  "request": {{"job": "what the new agent would do", "reason": "why it is needed",
-   "name": "a short name", "role": "its role in one line", "background": "its background in one line",
+   "name": "a short name", "role": "its role in one line",
+   "background": "three to five sentences: experience, what it knows well, how it looks at problems",
    "model": "a model id from the list", "effort": "one of that model's levels"}}}}
 
 Use an empty list where you have nothing to list, and null for "question" and \
 "request" when you have none.
 
-When the person's message starts with "{comment}", it is about one line of \
-your last say-back only: say the idea back again, with that line changed.
+When the person's message starts with "{comment}", it comments on the lines \
+of your last say-back that it quotes, each with its own comment: say the idea \
+back again, with each of those lines changed as asked, and the rest kept.
 
 When the person's message starts with "{expand}", answer with this JSON \
-instead, and nothing else: {{"expanded": "the line they asked about", \
-"detail": "that line explained in a few more sentences"}}"""
+instead, and nothing else, one entry for each line it quotes: \
+{{"expanded": [{{"line": "a line they asked about", "detail": "that line explained in a few more sentences"}}]}}"""
 
 
 def system_prompt(models: list[tuple[str, list[str]]], role: str | None = None,
@@ -95,9 +99,8 @@ class SayBack:
     question: str | None = None
     options: list[str] = field(default_factory=list)
     request: Request | None = None
-    expanded: str | None = None   # set when this answer explains one line
-    detail: str | None = None
-    readable: bool = True         # False when the text was not in the agreed form
+    expanded: list[dict] | None = None   # set when this answer explains lines: [{line, detail}]
+    readable: bool = True                # False when the text was not in the agreed form
 
     @property
     def is_say_back(self) -> bool:
@@ -111,7 +114,11 @@ def read(text: str) -> SayBack:
         start, end = text.index("{"), text.rindex("}") + 1
         data = json.loads(text[start:end])
         if "expanded" in data:
-            return SayBack(understood="", expanded=str(data["expanded"]), detail=str(data.get("detail") or ""))
+            given = data["expanded"]
+            if isinstance(given, str):   # one line, the earlier form
+                given = [{"line": given, "detail": data.get("detail") or ""}]
+            return SayBack(understood="", expanded=[{"line": str(e.get("line") or ""), "detail": str(e.get("detail") or "")}
+                                                    for e in given if isinstance(e, dict)])
         question = data.get("question") or {}
         asked = data.get("request") or None
         request = None
@@ -137,6 +144,18 @@ def read_comparison(text: str | None) -> dict:
                 "differ": [str(x) for x in data.get("differ") or []]}
     except (ValueError, TypeError, AttributeError):
         return {"shared": [], "differ": []}
+
+
+def _one_line(text: str) -> str:
+    return " ".join(text.split())
+
+
+def expand_message(lines: list[str]) -> str:
+    return EXPAND + "\n" + "\n".join(f"- “{_one_line(line)}”" for line in lines)
+
+
+def comment_message(pairs: list[tuple[str, str]]) -> str:
+    return COMMENT + " these lines:\n" + "\n".join(f"- “{_one_line(line)}”: {_one_line(note)}" for line, note in pairs)
 
 
 def first_message(idea: str, files: list[str] = (), links: list[str] = ()) -> str:

@@ -47,16 +47,79 @@ def prices() -> list[dict]:
 def price_of(model_id: str) -> tuple[float, float]:
     """Dollars per million tokens in and out. Unknown models cost nothing,
     and Settings for all projects shows them so the owner can set a price."""
+    found = prices_for(model_id)
+    return (found["input_per_m"], found["output_per_m"]) if found else (0.0, 0.0)
+
+
+def prices_for(model_id: str) -> dict | None:
     with connect() as con:
-        row = con.execute("select input_per_m, output_per_m from prices where model_id = ?",
-                          (model_id,)).fetchone()
-    return (row[0], row[1]) if row else (0.0, 0.0)
+        row = con.execute("select * from prices where model_id = ?", (model_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def save_published_prices(published: dict[str, dict]) -> int:
+    """Put the provider's published prices in the table, for every model in
+    the fetched list. A price the owner changed is left as the owner set it.
+    Returns how many models got a price."""
+    count = 0
+    models = saved_models()[0]   # read before the write opens, or the two would wait on each other
+    with connect() as con:
+        for model in models:
+            found = published.get(model.name)
+            if not found:
+                continue
+            count += 1
+            con.execute(
+                "insert into prices (model_id, name, input_per_m, output_per_m, cache_write_per_m, cache_read_per_m)"
+                " values (?, ?, ?, ?, ?, ?) on conflict(model_id) do update set name = excluded.name,"
+                " input_per_m = case when prices.edited then prices.input_per_m else excluded.input_per_m end,"
+                " output_per_m = case when prices.edited then prices.output_per_m else excluded.output_per_m end,"
+                " cache_write_per_m = case when prices.edited then prices.cache_write_per_m else excluded.cache_write_per_m end,"
+                " cache_read_per_m = case when prices.edited then prices.cache_read_per_m else excluded.cache_read_per_m end",
+                (model.id, model.name, found["input_per_m"], found["output_per_m"],
+                 found["cache_write_per_m"], found["cache_read_per_m"]))
+        con.execute(
+            "insert into saved (key, value, saved_at) values ('prices', ?, datetime('now'))"
+            " on conflict(key) do update set value = excluded.value, saved_at = excluded.saved_at",
+            (json.dumps({"source": providers.CLAUDE_PRICES_URL, "models": count}),))
+    return count
+
+
+def prices_checked() -> tuple[dict | None, str | None]:
+    with connect() as con:
+        row = con.execute("select value, saved_at from saved where key = 'prices'").fetchone()
+    return (json.loads(row["value"]), row["saved_at"]) if row else (None, None)
+
+
+def models_without_price() -> list[str]:
+    priced = {p["model_id"] for p in prices()}
+    return [m.name for m in saved_models()[0] if m.id not in priced]
 
 
 def set_price(model_id: str, input_per_m: float, output_per_m: float) -> None:
+    """The owner's own price. Its cache prices keep their share of the input
+    price; a model with no price yet gets the usual cache shares."""
+    model = find_model(model_id)
     with connect() as con:
-        con.execute("update prices set input_per_m = ?, output_per_m = ?, edited = 1 where model_id = ?",
-                    (input_per_m, output_per_m, model_id))
+        row = con.execute("select * from prices where model_id = ?", (model_id,)).fetchone()
+        if row and row["input_per_m"] and row["cache_write_per_m"] is not None:
+            write = row["cache_write_per_m"] / row["input_per_m"] * input_per_m
+            read = row["cache_read_per_m"] / row["input_per_m"] * input_per_m
+        else:
+            write, read = input_per_m * 1.25, input_per_m * 0.1
+        con.execute(
+            "insert into prices (model_id, name, input_per_m, output_per_m, cache_write_per_m, cache_read_per_m, edited)"
+            " values (?, ?, ?, ?, ?, ?, 1) on conflict(model_id) do update set input_per_m = excluded.input_per_m,"
+            " output_per_m = excluded.output_per_m, cache_write_per_m = excluded.cache_write_per_m,"
+            " cache_read_per_m = excluded.cache_read_per_m, edited = 1",
+            (model_id, model.name if model else model_id, input_per_m, output_per_m, write, read))
+
+
+def last_used_model() -> str | None:
+    """The model of the newest project, to open the price card on."""
+    with connect() as con:
+        row = con.execute("select model from projects order by id desc limit 1").fetchone()
+    return row["model"] if row else None
 
 
 def save_usage(usage: dict) -> None:
@@ -270,7 +333,9 @@ def set_agent(agent_id: int, state: str, failure: str | None = None) -> None:
 def add_spend(agent_id: int, reply: "providers.Reply") -> None:
     """Count a call: its tokens, and its money at the price table's prices."""
     agent = get_agent(agent_id)
-    money = reply.money(*price_of(agent["model"]))
+    found = prices_for(agent["model"]) or {}
+    money = reply.money(found.get("input_per_m", 0.0), found.get("output_per_m", 0.0),
+                        found.get("cache_write_per_m"), found.get("cache_read_per_m"))
     tokens = reply.tokens
     with connect() as con:
         con.execute("update agents set spent_tokens = spent_tokens + ?, spent_money = spent_money + ?"
