@@ -180,7 +180,9 @@ def import_from(kind: str, address: str) -> Path:
         shutil.copytree(source, target, ignore=shutil.ignore_patterns(".git"))
     else:
         raise ValueError("Choose a repo or a folder.")
-    shutil.rmtree(target / ".git", ignore_errors=True)
+    if (target / ".git").exists():
+        from .past import remove_tree
+        remove_tree(target / ".git")
     return target
 
 
@@ -190,5 +192,6 @@ def bring_in(project_id: int, imported: str, address: str) -> None:
     if config.home() / "imports" not in source.parents or not source.is_dir():
         raise ValueError("That import is not there any more.")
     shutil.copytree(source, _folder(project_id), dirs_exist_ok=True)
-    shutil.rmtree(source, ignore_errors=True)
+    from .past import remove_tree
+    remove_tree(source)
     commit(project_id, f"Import from {address}", config.DEFAULT_USER)

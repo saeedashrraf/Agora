@@ -60,7 +60,10 @@ async def delete(kind: str, item_id: int, confirm: str = Form("")):
     project_id = store.project_of(kind, item_id)
     back = _above(kind, item_id)
     runner.stop(kind, item_id)
-    past.delete(kind, item_id)
+    try:
+        past.delete(kind, item_id)
+    except ValueError as error:
+        raise HTTPException(409, str(error))
     runner.tell(project_id)
     return RedirectResponse(back, status_code=303)
 

@@ -166,3 +166,43 @@ def test_N02_an_owners_edit_is_a_new_version_and_the_original_stays(agora):
     assert now["text"] == "A booking page, edited" and now["edited_from"] == first["id"]
     with connect() as con:
         assert con.execute("select text from messages where id = ?", (first["id"],)).fetchone()[0] == first["text"]
+
+
+def test_a_folder_in_use_or_read_only_never_leaves_a_half_deleted_project(agora, monkeypatch):
+    """Windows keeps git's object files read-only and will not move a folder in use.
+    A delete that cannot move the folder changes nothing; Restore mends a half-moved folder."""
+    import os
+    import stat
+    from pathlib import Path
+    from agora import past, store
+    start(agora)
+    folder = Path(store.get_project(1)["folder"])
+    obj = next(p for p in (folder / ".git" / "objects").rglob("*") if p.is_file())
+    os.chmod(obj, stat.S_IREAD)
+
+    def no_rename(*a):
+        raise OSError("in use")
+
+    monkeypatch.setattr(os, "replace", no_rename)
+    real = past.remove_tree
+    calls = []
+
+    def stuck_once(path):
+        calls.append(path)
+        if len(calls) == 1:
+            raise PermissionError(13, "Access is denied", str(obj))
+        real(path)
+
+    monkeypatch.setattr(past, "remove_tree", stuck_once)
+    r = agora.post("/delete/project/1", data={"confirm": "yes"})
+    assert r.status_code == 409 and "nothing was deleted" in r.text
+    assert store.get_project(1) and (folder / "README.md").exists() and past.deleted(kind="project") == []
+    monkeypatch.setattr(past, "remove_tree", real)
+    agora.post("/delete/project/1", data={"confirm": "yes"})                 # read-only files go too
+    assert store.get_project(1) is None and not folder.exists()
+    folder.mkdir(parents=True)                                               # a folder left half-moved,
+    (folder / "leftover.txt").write_text("x")                                # with a read-only file in it
+    os.chmod(folder / "leftover.txt", stat.S_IREAD)
+    agora.post(f"/trash/{past.deleted(kind='project')[0]['id']}/restore")
+    assert (folder / "README.md").exists() and (folder / ".git").exists() and store.get_project(1)
+    assert not (folder / "leftover.txt").exists() and past.deleted(kind="project") == []

@@ -1,6 +1,6 @@
 {# Small shared pieces: a confirm window, a Paste button, the Files card. #}
-{% macro confirm(id, action, title, lines, label, danger=false, fields="", icon="") %}
-<button type="button" class="mi {{ 'danger' if danger }}" data-open="{{ id }}" {% if icon %}aria-label="{{ title }}" title="{{ label }}"{% endif %}>{% if icon %}<svg class="ic"><use href="#i-{{ icon }}"/></svg>{% else %}{{ label }}{% endif %}</button>
+{% macro confirm(id, action, title, lines, label, danger=false, fields="", icon="", cls="mi") %}
+<button type="button" class="{{ cls }} {{ 'danger' if danger }}" data-open="{{ id }}" {% if icon %}aria-label="{{ title }}" title="{{ label }}"{% endif %}>{% if icon %}<svg class="ic"><use href="#i-{{ icon }}"/></svg>{% else %}{{ label }}{% endif %}</button>
 <dialog id="{{ id }}" class="slab win" aria-labelledby="{{ id }}-t">
   <form method="post" action="{{ action }}">
     <h3 id="{{ id }}-t">{{ title }}</h3>

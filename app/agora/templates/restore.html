@@ -10,7 +10,7 @@
   {% for p in points %}
   <li class="row"><span class="name">{{ p.label }}<small>{{ p.at }}</small></span>
     {{ confirm("back-" ~ p.id, "/snapshots/" ~ p.id ~ "/go-back", "Go back to: " ~ p.label ~ "?",
-       ["The work done after this point moves to Deleted.", "You can restore it from there, or fork a new path instead."], "Go back", true) }}</li>
+       ["The work done after this point moves to Deleted.", "You can restore it from there, or fork a new path instead."], "Go back", true, cls="btn small") }}</li>
   {% else %}<li class="note">No point to go back to yet.</li>{% endfor %}
   </ul>
   <p><a class="btn" href="/projects/{{ project.id }}/fork">Fork a new path instead</a></p>

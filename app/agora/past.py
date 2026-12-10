@@ -6,7 +6,11 @@ again under new ids.
 """
 
 import json
+import os
 import shutil
+import stat
+import sys
+import time
 from pathlib import Path
 
 from . import config, store
@@ -103,8 +107,49 @@ def _also(data: dict, kind: str = "") -> str:
     return ", ".join(f"{c} {n}{'s' if c != 1 else ''}" for c, n in counted if c) or "nothing else"
 
 
+def _writable(func, path, *_):
+    """Windows will not remove a read-only file, and git keeps its objects
+    read-only: make it writable and try once more."""
+    os.chmod(path, stat.S_IWRITE)
+    func(path)
+
+
+def remove_tree(path: Path) -> None:
+    if sys.version_info >= (3, 12):
+        shutil.rmtree(path, onexc=_writable)
+    else:
+        shutil.rmtree(path, onerror=_writable)
+
+
+def _copy_writable(source: str, target: str) -> None:
+    """Copy one file over another even when the old one is read-only."""
+    if os.path.exists(target):
+        os.chmod(target, stat.S_IWRITE)
+    shutil.copy2(source, target)
+
+
+def move_folder(source: Path, target: Path) -> None:
+    """Move a folder whole, or leave it exactly as it was and say why."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    for attempt in range(3):
+        try:
+            os.replace(source, target)
+            return
+        except OSError:
+            time.sleep(0.3 * attempt)       # an agent that was just stopped may still be letting go
+    shutil.copytree(source, target)
+    try:
+        remove_tree(source)
+    except OSError as error:
+        shutil.copytree(target, source, dirs_exist_ok=True, copy_function=_copy_writable)   # put back what went
+        remove_tree(target)
+        raise ValueError(f"The project's folder is in use, so nothing was deleted. Close any program or window "
+                         f"that has it open, then try again. ({error.strerror}: {error.filename})") from None
+
+
 def delete(kind: str, item_id: int) -> int:
-    """Move the item, and everything inside it, to Deleted. Returns its trash id."""
+    """Move the item, and everything inside it, to Deleted. A project's folder
+    moves first: if it cannot, nothing changes. Returns its trash id."""
     label, place, project_id = _place(kind, item_id)
     data = rows(kind, item_id)
     data.pop("snapshots", None) if kind != "project" else None
@@ -113,10 +158,10 @@ def delete(kind: str, item_id: int) -> int:
                                " values (?, ?, ?, ?, ?, ?, ?)",
                                (kind, item_id, project_id, label, place, _also(data, kind), json.dumps(data))).lastrowid
         _delete(con, data)
-    if kind == "project":
-        folder = Path(data["projects"][0]["folder"])
-        if folder.exists():
-            shutil.move(str(folder), str(_trash_dir(trash_id)))
+        if kind == "project":
+            folder = Path(data["projects"][0]["folder"])
+            if folder.exists():
+                move_folder(folder, _trash_dir(trash_id))   # an error here undoes the rows above
     return trash_id
 
 
@@ -172,11 +217,16 @@ def restore(trash_id: int) -> tuple[str, int | None]:
             restore(parent)
         with connect() as con:
             _insert(con, data)
-        if row["kind"] == "project" and _trash_dir(trash_id).exists():
-            shutil.move(str(_trash_dir(trash_id)), data["projects"][0]["folder"])
+            if row["kind"] == "project" and _trash_dir(trash_id).exists():
+                folder = Path(data["projects"][0]["folder"])
+                if folder.exists():
+                    # what an earlier failed delete left behind; the copy in Deleted is whole
+                    remove_tree(folder)
+                move_folder(_trash_dir(trash_id), folder)    # an error here undoes the rows above
     with connect() as con:
         con.execute("delete from trash where id = ?", (trash_id,))
-    shutil.rmtree(_trash_dir(trash_id), ignore_errors=True)
+    if _trash_dir(trash_id).exists():
+        remove_tree(_trash_dir(trash_id))
     return row["kind"], row["item_id"]
 
 
@@ -201,9 +251,10 @@ def _missing_parents(data: dict) -> list[int]:
 
 
 def remove_for_good(trash_id: int) -> None:
+    if _trash_dir(trash_id).exists():
+        remove_tree(_trash_dir(trash_id))
     with connect() as con:
         con.execute("delete from trash where id = ?", (trash_id,))
-    shutil.rmtree(_trash_dir(trash_id), ignore_errors=True)
 
 
 # ---------- restore points

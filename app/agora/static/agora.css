@@ -489,3 +489,7 @@ header.bar .del .mi { display: inline-grid; place-items: center; width: 40px; he
 header.bar .del .mi .ic { margin: 0; }
 .canvas svg { max-width: 640px; margin: 0 auto; }
 header.bar .path { min-width: 0; flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.btn.danger { color: var(--terra); }
+.row > form, .row > .btn { flex: none; }
+.row > .acts { flex: none; margin-top: 0; }
+.btn.danger { color: var(--terra); }
