@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Import a project · Agora{% endblock %}
+{% block bar %}<a class="word" href="/">Agora</a><span class="grow"></span><a class="btn" href="/">Cancel</a>{% endblock %}
+{% block main %}
+<h1>Import a project</h1>
+<form class="slab card form" method="post" action="/import">
+  <p>Does the project come from a repo or from a folder?</p>
+  <label class="opt"><input type="radio" name="kind" value="repo" {{ "checked" if kind == "repo" }}> A repo</label>
+  <label class="opt"><input type="radio" name="kind" value="folder" {{ "checked" if kind == "folder" }}> A folder on this computer</label>
+  <label for="ia">Its address</label><input id="ia" name="address" value="{{ address }}" required placeholder="https://github.com/you/project or C:\Users\you\project">
+  {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
+  <p class="note">Then New project opens with it attached.</p>
+  <p class="go"><button class="btn pri">Import</button></p>
+</form>
+{% endblock %}

@@ -425,11 +425,13 @@ Each was merged into a screen that already exists; no screen was added.
 | No model is fixed in Agora. The models and each model's effort levels are fetched from the provider: the first time by itself, then when Refresh models is pressed. A project keeps the exact version it started with. Effort starts on Medium where the model has it. | U1, D34 |
 | Pause lets a call in flight finish and keeps its answer. Stop throws the call in flight away, leaves no trace of it, and puts the message it was answering back in the send box. A reply to a paused or stopped agent resumes it, and the levels above it. | D7, D18, D21, D47 |
 | A level that reaches its spend limit is paused, marked 'limit reached'; no new call starts there until the owner raises the limit and resumes. A level with no limit of its own counts toward the one above. Money spent is each call's tokens at the price table's prices; the prices come from Claude Code and the owner can edit them. | D6, D16, D33, D34, D54 |
-| Agents in Understanding may read the attached material and search and open web pages, and cannot change anything. What they looked up is linked under their say-back. | U2, U4 |
+| Agents in Understanding, Planners and checking agents may read the material and search and open web pages, and change nothing. An agent working on a subtask says it back first; after the owner presses Start the work, it may also write files and run commands, inside the project folder only. Each write and command is shown under its message and in What it made, and committed under its name. Council members only talk. What any agent looked up is linked under its message. | U2, U4, D9, D10 |
 | An agent's request to add an agent comes with how it would set the new agent up; the owner edits it and approves, and a council of the two is created in the current task, or declines, and the agent goes on alone. | U13, U16 |
 | Settings for all projects shows the Claude plan's usage, read through a request Claude Code marks experimental. | D58 |
 | Prices come from the page where the provider publishes them (for Claude, its pricing page), read the first time and on Refresh. Cache reads and writes are priced too. A price the owner changes is kept through later refreshes. | D33 |
 | A new agent's suggested background is three to five sentences: experience, what it knows well, and how it looks at problems. | U13 |
+| Forking a project makes a linked copy of it, a new path, which the Path menu switches to; forking a conversation or a discussion makes a path of it. A path is never a git branch. | C14, D13, D22, D36 |
+| In a council, two members hear each other only when they share a conversation, so the canvas and the conversations always agree. A new seat joins the first conversation, so everyone hears everyone until the owner changes it. | C13, C24, C25 |
 
 ## Settled by the agent from the features' own words
 

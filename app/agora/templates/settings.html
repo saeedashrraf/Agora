@@ -1,7 +1,7 @@
 {% extends "framed.html" %}
 {% block title %}Settings · {{ project.name }}{% endblock %}
 {% block main %}
-{% set what = {"project": "Project", "step": "Step " ~ item.number, "task": "Task"}[settings_of] %}
+{% set what = {"project": "Project", "step": "Step " ~ item.number, "task": "Task", "council": "Council"}[settings_of] %}
 <p class="now"><u></u>{{ what }}, settings</p>
 <h1>Settings</h1>
 {% set own = (item.limit_amount, item.limit_unit or "money") if item.limit_amount else none %}

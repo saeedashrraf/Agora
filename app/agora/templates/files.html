@@ -1,0 +1,17 @@
+{% extends "framed.html" %}
+{% from "_ui.html" import file_menu %}
+{% block title %}Files · {{ project.name }}{% endblock %}
+{% block main %}
+<h1>Files</h1>
+<div class="toolbar slab">
+  <details class="addbox"><summary>Add files</summary><form method="post" action="/projects/{{ project.id }}/upload" enctype="multipart/form-data">
+    <input type="file" name="files" multiple aria-label="Files to add"><button class="btn small">Add</button></form></details>
+  <details class="addbox"><summary>New file</summary><form method="post" action="/projects/{{ project.id }}/new-file">
+    <input name="path" required placeholder="notes/plan.md" aria-label="Path of the new file"><button class="btn small">Make it</button></form></details>
+  <a class="btn small" href="/projects/{{ project.id }}/download.zip">Download</a>
+</div>
+<section class="slab card"><ul class="rows">{% for f in files %}
+  <li class="row"><a class="name" href="/projects/{{ project.id }}/open/{{ f.path }}">{{ f.path }}<small>{{ f.who }}, {{ f.at }}</small></a>
+    <a class="btn small" href="/projects/{{ project.id }}/open/{{ f.path }}">Open</a>{{ file_menu(project, f) }}</li>
+  {% else %}<li class="note">No file made or changed here yet.</li>{% endfor %}</ul></section>
+{% endblock %}

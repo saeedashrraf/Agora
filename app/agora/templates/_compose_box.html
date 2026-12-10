@@ -8,9 +8,18 @@
               aria-label="Message {{ agent.name }}" {% if draft %}autofocus{% endif %}>{{ draft or '' }}</textarea>
     <button class="btn pri">Send</button>
   </div>
+  {% if council and council.seats|length > 1 %}
+  <label class="opt">Write as <select name="as_member"><option value="">You</option>
+    {% for m in council.seats if m.id != agent.id %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></label>{% endif %}
   <details class="attach">
     <summary><svg class="ic"><use href="#i-in"/></svg>Attach material</summary>
     <input name="files" type="file" multiple aria-label="Files to attach">
     <textarea name="links" rows="2" class="short" placeholder="Links, one to a line" aria-label="Links, one to a line"></textarea>
   </details>
 </form>
+<details class="attach diagram"><summary><svg class="ic"><use href="#i-chip"/></svg>Ask for a diagram</summary>
+  <form class="inline" method="post" action="/visuals/agent/{{ agent.id }}/ask">
+    <select name="kind" aria-label="A suggested kind" onchange="this.form.text.value = this.value"><option value="">A suggested kind…</option>
+      <option>A flowchart of what {{ agent.name }} described</option><option>A timeline of the plan</option><option>A map of the parts and how they connect</option></select>
+    <input name="text" required placeholder="Or say what it should show" aria-label="What the diagram should show"><button class="btn small">Draw it</button></form>
+</details>

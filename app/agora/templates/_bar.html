@@ -17,11 +17,21 @@
   {% else %}<span class="mut" title="{{ 'Counts toward the limit above' if level != 'project' }}">spent</span>{% endif %}
 </span>
 <span class="runs">{{ buttons(level, level_id, run, request.url.path, label=" " ~ level, cls="btn") }}</span>
-{% if level in ("project", "step", "task") %}
+<span class="del">{% from "_ui.html" import confirm %}{{ confirm("del-bar", "/delete/" ~ level ~ "/" ~ level_id, "Delete this " ~ level ~ "?",
+     ["Everything inside it goes too.", "It moves to Deleted, where you can restore it."], "Delete", true, "", "x") }}</span>
 <details class="rm more">
   <summary aria-label="More views of this {{ level }}">•••</summary>
   <div class="pop slab">
-    <a class="mi" href="/settings/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+    {% if level == "project" %}<a class="mi" href="/projects/{{ project.id }}/repo"><svg class="ic"><use href="#i-source"/></svg>Repo</a>
+    {% elif level in ("step", "task") %}<a class="mi" href="/files/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-source"/></svg>Files</a>
+    {% elif level == "council" %}<a class="mi" href="/councils/{{ level_id }}?view=setup#files"><svg class="ic"><use href="#i-source"/></svg>Files</a>{% endif %}
+    <a class="mi" href="/visuals/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-chip"/></svg>Visuals</a>
+    <a class="mi" href="/past/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-up"/></svg>Past</a>
+    {% if level != "agent" %}<a class="mi" href="/settings/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>{% endif %}
+    {% if level == "project" %}
+    <p class="grp">Path</p>
+    {% for pth in paths_of(project.id) %}<a class="mi {{ 'on' if pth.id == project.id }}" href="/projects/{{ pth.id }}">{{ pth.path_name or "The original path" }}</a>{% endfor %}
+    <a class="mi" href="/projects/{{ project.id }}/fork">Fork a new path</a>
+    {% endif %}
   </div>
 </details>
-{% endif %}

@@ -1,0 +1,13 @@
+{% extends "framed.html" %}
+{% block title %}{{ file_path }} · {{ project.name }}{% endblock %}
+{% block main %}
+<h1 class="mono">{{ file_path }}</h1>
+<p class="lead">{% if source %}<a href="{{ source }}">Source: the discussion it came from</a>{% else %}Made by you, or imported.{% endif %}
+  · <a href="/projects/{{ project.id }}/download/{{ file_path }}">Download</a></p>
+{% if text is not none %}
+<form class="slab card form" method="post" action="/projects/{{ project.id }}/open/{{ file_path }}">
+  <label for="ft">Read and edit</label><textarea id="ft" name="text" rows="22" class="mono">{{ text }}</textarea>
+  <p class="go"><button class="btn pri">Save</button></p></form>
+{% else %}<p class="slab card note">This file is not text, so it cannot be shown here. Download it to open it.</p>{% endif %}
+<section class="slab card"><h2>Its changes</h2><ul>{% for h in history %}<li>{{ h }}</li>{% endfor %}</ul></section>
+{% endblock %}

@@ -1,8 +1,8 @@
 {# A council of agents in Understanding: who sits in it, whether each said the idea back,
    and the points they share and differ on. Their discussion together comes in slice 8. #}
-<h2><svg class="ic"><use href="#i-council"/></svg>{{ council.name }}</h2>
+<h2><svg class="ic"><use href="#i-council"/></svg><a href="/councils/{{ council.id }}">{{ council.name }}</a></h2>
 <ul class="members">
-  {% for m in council.members %}
+  {% for m in council.members or council.seats %}
   {% set label, look = shown("agent", m) %}
   <li><a href="/agents/{{ m.id }}">{{ m.name }}</a> <small class="mut">{{ m.role }}</small>
     <span class="stamp {{ look }} sm">{{ label }}</span></li>

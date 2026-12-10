@@ -1,4 +1,4 @@
-{% from "_run.html" import row_menu %}
+{% from "_ui.html" import item_menu %}
 {% if projects %}
 <div class="heads" aria-hidden="true"><span>Project</span><span>Owner</span><span>State</span><span>Waiting on you</span><span>Spent</span><span></span></div>
 <ul class="projects">
@@ -19,7 +19,7 @@
     <i class="meter" aria-hidden="true"><b style="width:{{ [used * 100, 100]|min }}%"></b></i>
     <span class="mut">of {% if p.limit_unit == "money" %}${{ "%g"|format(p.limit_amount) }}{% else %}{{ "{:,}".format(p.limit_amount|int) }}{% endif %}</span>
   </span>
-  {% if p.state != "Completed" %}{{ row_menu("project", p.id, p.state, "/", p.name) }}{% endif %}
+  {{ item_menu("project", p.id, p.name, p.state if p.state != "Completed" else none, "/") }}
 </li>
 {% endfor %}
 </ul>

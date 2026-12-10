@@ -10,7 +10,8 @@ from contextlib import contextmanager
 
 from . import config
 
-_lock = threading.Lock()
+_lock = threading.RLock()
+_local = threading.local()
 
 SCHEMA = """
 create table if not exists projects (
@@ -101,11 +102,129 @@ create table if not exists requests (
     state text not null default 'Waiting',             -- Waiting, Approved, Declined
     council_id integer references councils(id)
 );
+create table if not exists subtasks (
+    id integer primary key,
+    task_id integer not null references tasks(id),
+    position integer not null,
+    name text not null,
+    success text not null default '',    -- what success means for it
+    checks text not null default '[]',   -- JSON: its success checks
+    requirements text not null default '[]',  -- JSON: [{text, met}]
+    agent_id integer,                    -- who works on it: an agent ...
+    council_id integer,                  -- ... or a council
+    state text not null default 'Not started',  -- Not started, Saying back, Working, Finished, Accepted, Rejected
+    report text,                         -- JSON: the worker's evidence
+    verdict text,                        -- JSON: the second agent's check
+    checker_id integer,
+    reason text                          -- why the owner rejected it
+);
+create table if not exists files (
+    id integer primary key,
+    project_id integer not null references projects(id),
+    path text not null,
+    action text not null,                -- made, changed, deleted
+    who text not null,                   -- an agent's name or the owner
+    agent_id integer,
+    message_id integer,                  -- the discussion it came from
+    at text not null default (datetime('now'))
+);
+create table if not exists conversations (
+    id integer primary key,
+    council_id integer not null references councils(id),
+    name text not null,
+    members text not null default '[]'   -- JSON: agent ids; the canvas lines come from these
+);
+create table if not exists talk (
+    id integer primary key,
+    council_id integer not null references councils(id),
+    conversation_id integer not null,
+    round integer not null default 0,
+    agent_id integer,                    -- the speaker; null for the owner
+    sender text not null,                -- agent, owner, moderator
+    as_agent integer,                    -- the owner writing as this member
+    text text not null,                  -- exactly as the model returned it
+    alone integer not null default 0,    -- a first turn, written without seeing the others
+    path_id integer not null default 0,
+    hidden integer not null default 0,
+    created_at text not null default (datetime('now'))
+);
+create table if not exists council_files (
+    id integer primary key,
+    council_id integer not null references councils(id),
+    path text not null,
+    members text not null default '[]'   -- JSON: agent ids it is given to
+);
+create table if not exists setups (
+    id integer primary key,
+    name text not null,
+    project_id integer,
+    data text not null,                  -- JSON: seats, way, shared prompt, conversations
+    saved_at text not null default (datetime('now'))
+);
+create table if not exists trash (
+    id integer primary key,
+    kind text not null,                  -- project, step, task, council, agent, file, messages
+    item_id integer,
+    project_id integer,
+    label text not null,
+    place text not null,                 -- where it was
+    also text not null default '',       -- what restoring it also restores
+    data text not null,                  -- JSON: the rows, as they were
+    deleted_at text not null default (datetime('now'))
+);
+create table if not exists snapshots (
+    id integer primary key,
+    kind text not null,                  -- step or task
+    item_id integer not null,
+    project_id integer not null,
+    label text not null,                 -- e.g. "Start of step 2", "End of task Build it"
+    data text not null,                  -- JSON: the rows then
+    git_commit text,
+    at text not null default (datetime('now'))
+);
+create table if not exists paths (
+    id integer primary key,
+    kind text not null,                  -- agent or council
+    item_id integer not null,
+    name text not null,
+    from_id integer,                     -- the message it forked from
+    created_at text not null default (datetime('now'))
+);
+create table if not exists visuals (
+    id integer primary key,
+    level text not null,
+    level_id integer not null,
+    title text not null,
+    source text not null,                -- understanding, agora, you
+    reason text not null default '',
+    diagram text not null,               -- Mermaid
+    made_at text not null default (datetime('now'))
+);
+create table if not exists devices (
+    token text primary key,
+    name text not null,
+    added_at text not null default (datetime('now'))
+);
+create table if not exists keys (
+    provider text primary key,
+    secret blob not null,                -- encrypted; never shown again in full
+    last4 text not null,
+    added_at text not null default (datetime('now'))
+);
 create table if not exists saved (
     key text primary key,                -- e.g. 'models'
     value text not null,                 -- JSON
     saved_at text not null default (datetime('now'))
 );
+"""
+
+INDEXES = """
+create index if not exists i_tasks_step on tasks(step_id);
+create index if not exists i_agents_task on agents(task_id);
+create index if not exists i_messages_agent on messages(agent_id);
+create index if not exists i_subtasks_task on subtasks(task_id);
+create index if not exists i_talk_council on talk(council_id);
+create index if not exists i_files_project on files(project_id);
 """
 
 # Columns added after the first slice, for data files made before them.
@@ -133,20 +252,72 @@ ADDED_COLUMNS = [
     # prices fetched from the provider's published list, cache prices included
     ("prices", "cache_write_per_m", "real"),
     ("prices", "cache_read_per_m", "real"),
+    # slice 4: the plan, success, finishing a step, the next step's options
+    ("steps", "goal", "text"),                 # the step's known end
+    ("steps", "success", "text"),              # JSON list: what success means, agreed
+    ("steps", "plan", "text"),                 # JSON: the agreed plan
+    ("steps", "proposed", "text"),             # JSON: a plan or change that waits for the owner
+    ("steps", "options", "text"),              # JSON: options for the next step
+    ("steps", "finished_at", "text"),
+    ("steps", "not_yet", "integer not null default 0"),   # the owner answered Not yet
+    ("tasks", "kind", "text not null default 'work'"),   # understand, plan, work, join, whole, choose
+    ("tasks", "goal", "text"),                 # its measurable end
+    ("tasks", "ways", "text"),                 # join: JSON ways suggested; whole: JSON results
+    ("tasks", "agreed", "text"),               # join: the way agreed; whole: the owner's answer
+    ("tasks", "finished_at", "text"),
+    # slice 5: an agent's mode, its own prompt, what it is given, the subtask it works on
+    ("agents", "mode", "text not null default 'understand'"),
+    ("agents", "prompt", "text"),
+    ("agents", "given", "text"),               # JSON: files and links it is given
+    ("agents", "subtask_id", "integer"),
+    ("agents", "path_id", "integer not null default 0"),
+    ("agents", "why", "text"),                 # why it sits in its council
+    ("agents", "votes", "integer not null default 1"),
+    # slice 8: councils
+    ("councils", "question", "text"),
+    ("councils", "way", "text"),
+    ("councils", "why_way", "text"),
+    ("councils", "shared_prompt", "text"),
+    ("councils", "links", "text"),
+    ("councils", "state", "text not null default 'Setup'"),   # Setup, Running, Ended
+    ("councils", "run", "text not null default 'Running'"),
+    ("councils", "round", "integer not null default 0"),
+    ("councils", "outcome", "text"),           # JSON points
+    ("councils", "moderator_id", "integer"),
+    ("councils", "path_id", "integer not null default 0"),
+    ("councils", "ended_at", "text"),
+    ("councils", "limit_amount", "real"), ("councils", "limit_unit", "text"),
+    ("councils", "model", "text"), ("councils", "effort", "text"), ("councils", "paused_reason", "text"),
+    ("requests", "question", "text"),
+    # slice 10: paths and versions
+    ("messages", "path_id", "integer not null default 0"),
+    ("messages", "hidden", "integer not null default 0"),
+    ("messages", "edited_from", "integer"),
+    ("projects", "path_of", "integer"),        # a forked path of this project
+    ("projects", "path_name", "text"),
+    ("projects", "remote", "text"),
+    # slice 13: which provider a stored price or model belongs to
+    ("prices", "provider", "text"),
 ]
 
 
 @contextmanager
 def connect():
-    """One short connection per piece of work, committed on the way out."""
+    """One short connection per piece of work, committed on the way out.
+    A connection opened inside another on the same thread shares it."""
+    if getattr(_local, "con", None) is not None:
+        yield _local.con
+        return
     with _lock:
         con = sqlite3.connect(config.database_file())
         con.row_factory = sqlite3.Row
         con.execute("pragma foreign_keys = on")
+        _local.con = con
         try:
             yield con
             con.commit()
         finally:
+            _local.con = None
             con.close()
 
 
@@ -157,3 +328,11 @@ def setup() -> None:
             have = {row["name"] for row in con.execute(f"pragma table_info({table})")}
             if column not in have:
                 con.execute(f"alter table {table} add column {column} {kind}")
+        if "kind" in {row["name"] for row in con.execute("pragma table_info(tasks)")}:
+            con.execute("update tasks set kind = 'understand' where kind = 'work' and name in"
+                        " ('Read the material', 'Say the idea back') and step_id in (select id from steps where number = 1)")
+        for statement in INDEXES.strip().splitlines():
+            try:
+                con.execute(statement)
+            except sqlite3.OperationalError:
+                pass   # a table from before that lacks the column; the screens still work

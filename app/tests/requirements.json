@@ -1,0 +1,758 @@
+{
+ "A-09": {
+  "text": "New project must be one page. The idea is the only field that must be filled, and it may be rough.",
+  "stories": "U1"
+ },
+ "A-13": {
+  "text": "The name must be optional. When it is left empty, Agora names the project from the idea.",
+  "stories": "U1"
+ },
+ "A-14": {
+  "text": "Start understanding must create the project, create its first step, Understanding, with its two fixed tasks, and open that step.",
+  "stories": "U1, U19"
+ },
+ "A-15": {
+  "text": "Cancel must return to All projects without creating anything.",
+  "stories": "U1"
+ },
+ "S-01": {
+  "text": "The first step of every project must be Understanding. It must have the same cards as any step.",
+  "stories": "U19"
+ },
+ "S-02": {
+  "text": "Understanding must begin with two fixed tasks, Read the material and Say the idea back. A further task is added only when it is needed, and must be marked as added by the agent.",
+  "stories": "U19"
+ },
+ "S-03": {
+  "text": "The step's screen must have a Confirm the understanding button. Confirming must save the understanding and its discussion log as files.",
+  "stories": "U17"
+ },
+ "S-04": {
+  "text": "When the understanding is not right, the owner replies and the agent says it back again. The number of rounds is not limited.",
+  "stories": "U7, U17"
+ },
+ "PR-12": {
+  "text": "The confirmed understanding and its discussion log must be files in the repo.",
+  "stories": "U17"
+ },
+ "N-01": {
+  "text": "The stored text of a model's output must be exactly what the model returned.",
+  "stories": "Decided: words unchanged"
+ },
+ "N-12": {
+  "text": "A provider error must stop only the agent it happened to.",
+  "stories": "D35"
+ },
+ "N-13": {
+  "text": "Work must keep running when the owner closes the browser. On the owner's own computer this means Agora keeps running in the background, and work stops when the computer sleeps or is switched off.",
+  "stories": "Decided 2026-12-09"
+ },
+ "F-01": {
+  "text": "The left side must show All projects, the open project, and every step of it that exists.",
+  "stories": "D5"
+ },
+ "F-02": {
+  "text": "When a step is open, the tree must also show its tasks and councils, and under each the agents or members that work in it.",
+  "stories": "D44, D48"
+ },
+ "F-03": {
+  "text": "Every item in the tree shows an icon for its kind, its state, and a count of the items that wait on the owner. The count of an item is the sum of everything below it.",
+  "stories": "D23, D39"
+ },
+ "F-04": {
+  "text": "An agent that hit a provider error must show a red failure mark in the tree, while the other agents keep working.",
+  "stories": "D35"
+ },
+ "F-05": {
+  "text": "Choosing an item in the tree must open that item's screen.",
+  "stories": "D1, D48"
+ },
+ "F-06": {
+  "text": "The tree must not appear on All projects, New project, Deleted projects, or Settings for all projects.",
+  "stories": "D1"
+ },
+ "F-07": {
+  "text": "The top bar must show a button that goes one level up, the path to the current screen, and what this level has spent against its limit.",
+  "stories": "D6"
+ },
+ "F-08": {
+  "text": "The top bar must offer Pause, Stop, and Delete for the current level. Pause must become Resume while the level is paused.",
+  "stories": "D7, D11, D18, D21, D47"
+ },
+ "F-09": {
+  "text": "Pausing or stopping a level must act on everything inside it.",
+  "stories": "D7, D18, D47"
+ },
+ "F-10": {
+  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings. An agent has Visuals and Past only.",
+  "stories": "D8, D25, D31"
+ },
+ "F-11": {
+  "text": "Every step, task, council, and subtask shown in a list must have a three-dot menu on its row, grouped as Run (Pause or Resume, Stop), (Copy), and (Delete).",
+  "stories": "D13, D27, D28, D49"
+ },
+ "A-01": {
+  "text": "The list must show every project the owner owns or was given access to, the most recently worked on first. Completed projects stay in the same list.",
+  "stories": "D1"
+ },
+ "A-02": {
+  "text": "Each row must show the project's name, its owner, its current step, its state, the count of items that wait on the owner, and what it has spent against its limit.",
+  "stories": "D1, D6, D39"
+ },
+ "A-03": {
+  "text": "The states must be Running, Paused, Stopped, and Completed. Stopped must be shown in red.",
+  "stories": "D1"
+ },
+ "A-04": {
+  "text": "Choosing a row must open that project.",
+  "stories": "D1"
+ },
+ "A-05": {
+  "text": "Each row must have a menu with Pause or Resume, Stop, Copy, and Delete.",
+  "stories": "D7, D27, D28"
+ },
+ "A-07": {
+  "text": "The screen must not show a total spend across projects.",
+  "stories": "D1"
+ },
+ "PR-01": {
+  "text": "The Steps card must show every step that exists, in order, each with its number, name, and state.",
+  "stories": "D5"
+ },
+ "PR-02": {
+  "text": "The current step must be marked and must show how many agents work in it and how many items wait on the owner.",
+  "stories": "D5, D23"
+ },
+ "PR-03": {
+  "text": "Each step on the card must show, written in its bar, how many items wait on the owner in it. The card must not show a total and must not list the items. The whole project's count shows in the tree and on All projects.",
+  "stories": "D23"
+ },
+ "PR-04": {
+  "text": "Steps that have not been chosen yet must not be shown.",
+  "stories": "D5"
+ },
+ "PR-05": {
+  "text": "Choosing a step must open it.",
+  "stories": "D48"
+ },
+ "N-06": {
+  "text": "Pause and stop must take effect before the next model call starts. Pause lets a call in flight finish and keeps its answer. Stop throws the call in flight away, leaves no trace of it in the conversation, and puts the message it was answering back in the send box.",
+  "stories": "Decided: acceptance note"
+ },
+ "N-07": {
+  "text": "After Stop, the thrown-away call must be gone and the message back in the send box within 10 seconds.",
+  "stories": "Proposed"
+ },
+ "N-14": {
+  "text": "Every change must be saved before the screen shows it as done. A crash may lose at most the call in flight.",
+  "stories": "Proposed"
+ },
+ "N-22": {
+  "text": "A message must appear in a conversation within 1 second of the model returning it.",
+  "stories": "Proposed"
+ },
+ "N-23": {
+  "text": "Counts of items that wait on the owner must be correct within 5 seconds. Agora sends no notifications; the owner sees the counts when they look.",
+  "stories": "Decided: no notifications; Proposed: 5 seconds"
+ },
+ "N-26": {
+  "text": "Every action must be reachable by keyboard with a visible focus. Text must keep a contrast of at least 4.5 to 1 at both ends of the look.",
+  "stories": "Proposed"
+ },
+ "N-27": {
+  "text": "Everything an agent sends the owner must be short first and expandable. Screens use plain words.",
+  "stories": "Rule 2"
+ },
+ "N-28": {
+  "text": "Agora must be open source and must not be limited to coding tasks.",
+  "stories": "Rules"
+ },
+ "F-27": {
+  "text": "Settings on a project, step, task, and council must hold its spend limit, in money or in tokens, and the provider, model, and effort its new agents start with. A lower level's values must override those of the level above.",
+  "stories": "D16, D34, D54"
+ },
+ "F-28": {
+  "text": "Effort must offer only the levels the chosen model has.",
+  "stories": "D34"
+ },
+ "PR-19": {
+  "text": "Settings must hold the project's name, its spend limit, and the provider, model, and effort its new agents start with. Providers and prices are not set here.",
+  "stories": "D34"
+ },
+ "A-11": {
+  "text": "The page must ask for the starting model before the spend limit.",
+  "stories": "U1"
+ },
+ "A-12": {
+  "text": "The spend limit must be given in money or in tokens. The page must show the chosen model's prices and what the limit comes to in the other unit.",
+  "stories": "U1"
+ },
+ "A-19": {
+  "text": "Prices must list each model with its price per million tokens in and out, and for cache reads and writes, read from the page where its provider publishes them: the first time, and again when the owner presses Refresh. The owner must be able to edit each price, and an edited price must stay through later refreshes.",
+  "stories": "D33"
+ },
+ "A-20": {
+  "text": "Providers and prices must hold for every project. Agora must use the prices, with the tokens each call spent, wherever it shows spend in money.",
+  "stories": "D32, D33"
+ },
+ "G-14": {
+  "text": "Setup must hold the agent's provider, model, effort, and spend limit. The owner can change the model in the middle of a conversation.",
+  "stories": "C6, D6"
+ },
+ "N-09": {
+  "text": "Spend must be counted from the tokens each call reports and the price table, and updated after every call.",
+  "stories": "D33"
+ },
+ "N-10": {
+  "text": "The spend shown must be up to date within 5 seconds of a call ending.",
+  "stories": "Proposed"
+ },
+ "N-11": {
+  "text": "Once a level reaches its spend limit, no new call may start in it, and the level waits for the owner.",
+  "stories": "Proposed"
+ },
+ "A-21": {
+  "text": "Settings for all projects must show the Claude plan's usage: the 5-hour window, the weekly windows, and each model's own window, such as Fable's, each as a percentage with when it resets.",
+  "stories": "D58"
+ },
+ "A-10": {
+  "text": "The owner must be able to attach files, links, and an imported project to the idea.",
+  "stories": "U2"
+ },
+ "S-07": {
+  "text": "Confirming the understanding must not finish the step. The owner can still add tasks to it.",
+  "stories": "D55, U17"
+ },
+ "G-03": {
+  "text": "An agent that starts work must first say its task back. Each assumption it made and anything it thinks worth flagging must be marked, and what it looked up must be linked.",
+  "stories": "U3, U4"
+ },
+ "G-04": {
+  "text": "Each part of the latest say-back must be one the owner can tick. With one or more parts ticked, Expand asks for more detail on each, and Comment sends a comment written under each ticked part, all in one message, each answering its own part only.",
+  "stories": "U6, U10"
+ },
+ "G-05": {
+  "text": "A question from the agent must show options to pick from and room for the owner's own answer. Suggest an answer must draft one for the owner to check.",
+  "stories": "D24, U12"
+ },
+ "G-06": {
+  "text": "A request to add an agent must show the job, the reason, and how the agent asking would set the new agent up (name, role, provider, model, and effort), which the owner can edit. It must wait for the owner to approve or decline it. Approving creates a council of the two in the current task; declining leaves the agent to go on alone.",
+  "stories": "U13"
+ },
+ "G-08": {
+  "text": "The send box must let the owner write to the agent, choose whom to write as, attach material, and ask for a diagram of a suggested kind or of their own.",
+  "stories": "D20, U7, U9, U11"
+ },
+ "S-08": {
+  "text": "The Tasks card must list the step's tasks and the Councils card its councils, each with its state and its count of items that wait on the owner.",
+  "stories": "D23, D48"
+ },
+ "S-09": {
+  "text": "Choosing a task or a council must open it.",
+  "stories": "D48"
+ },
+ "S-10": {
+  "text": "The plus button on Tasks must add a task to the step.",
+  "stories": "D55"
+ },
+ "S-12": {
+  "text": "The Plan card must show how many tasks the plan has and lead to the plan.",
+  "stories": "D48"
+ },
+ "S-13": {
+  "text": "The plan must list the step's tasks, each with a measurable end and with how many agents and councils work on it. Choosing that number must open the task's subtasks with the number on each.",
+  "stories": "D14"
+ },
+ "S-14": {
+  "text": "Work must not start before the owner agrees the plan. A change that Agora makes to the plan must wait for the owner to agree it.",
+  "stories": "D14"
+ },
+ "S-15": {
+  "text": "The plan must state what success means for the step. The owner can edit it. One written by an agent or a council must wait for the owner's approval.",
+  "stories": "C22"
+ },
+ "S-16": {
+  "text": "The plan must list the success checks Agora recommends. The owner chooses among them, and only the chosen checks run.",
+  "stories": "P1"
+ },
+ "S-17": {
+  "text": "Join the parts and Check the whole must be tasks in the plan only when the step has parts to join.",
+  "stories": "D14, P6, P7"
+ },
+ "S-18": {
+  "text": "When every task in the step is done, Agora must ask the owner to mark the step finished. The owner answers Mark finished or Not yet.",
+  "stories": "D53"
+ },
+ "S-19": {
+  "text": "A step must not be marked finished while one of its tasks is open.",
+  "stories": "D55"
+ },
+ "S-20": {
+  "text": "Marking a step finished must close it and create its result file and its discussion file.",
+  "stories": "C21"
+ },
+ "S-21": {
+  "text": "Agora must then show at least two options for the next step, each with a reason and a known end, and always the option to finish the project.",
+  "stories": "C21"
+ },
+ "S-22": {
+  "text": "The owner must be able to start an option, change it first, or send the options to a council.",
+  "stories": "C21"
+ },
+ "S-23": {
+  "text": "Starting an option must create the new step and open it. Finishing the project must mark it Completed and keep it in the list.",
+  "stories": "C21, D1"
+ },
+ "N-03": {
+  "text": "Each finished step must leave two files: its result, and the discussion behind it.",
+  "stories": "Rule 7"
+ },
+ "N-05": {
+  "text": "No agent, council, or check may start without the owner's approval.",
+  "stories": "Rule 8, P1"
+ },
+ "T-01": {
+  "text": "The Subtasks card must list the task's subtasks, each with its name, the agent or council that works on it, its state, and its count of items that wait on the owner.",
+  "stories": "D44"
+ },
+ "T-02": {
+  "text": "Choosing the name of an agent or a council must open its screen.",
+  "stories": "D44"
+ },
+ "T-03": {
+  "text": "A subtask must open out in place to show what success means for it, its success checks, and its requirements, each ticked when it is met.",
+  "stories": "D45, C22"
+ },
+ "T-04": {
+  "text": "The task's progress must be its subtasks and their ticked requirements.",
+  "stories": "D17"
+ },
+ "T-05": {
+  "text": "Change, beside the name, must open a window that lists the agents and councils that can take the subtask and offers New agent and New council. Whoever takes it over must say the subtask back first.",
+  "stories": "D15"
+ },
+ "T-06": {
+  "text": "The plus button must add a subtask, and Paste must paste a copied one.",
+  "stories": "D28, D55"
+ },
+ "G-01": {
+  "text": "An agent must open on its full conversation, including what other agents sent it.",
+  "stories": "D19"
+ },
+ "G-02": {
+  "text": "The agent's ID card must sit beside the conversation: its name, role, background, model and effort, state, spend, and count of items that wait on the owner. An agent outside a council is marked as a task agent.",
+  "stories": "D19, D6"
+ },
+ "G-12": {
+  "text": "The owner must be able to pause, stop, resume, and delete one agent without stopping the others.",
+  "stories": "D21, D27"
+ },
+ "G-13": {
+  "text": "Setup must show the agent's prompt and let the owner edit it. A change is sent to the agent as a new message.",
+  "stories": "C5"
+ },
+ "G-15": {
+  "text": "Setup must list what the agent is given, and let the owner give it more.",
+  "stories": "C7"
+ },
+ "G-16": {
+  "text": "What it made must show the agent's outputs and the files it changed in one view, each with when, and each can be opened.",
+  "stories": "D41"
+ },
+ "N-08": {
+  "text": "An agent must not be able to steer another agent. Only the owner can write as a member.",
+  "stories": "Decided: rule; D20"
+ },
+ "N-24": {
+  "text": "Where a provider or a plan limits how many agents run at once, Agora must show the limit and queue the rest.",
+  "stories": "Proposed"
+ },
+ "F-12": {
+  "text": "A file's row menu must offer Source, Copy, and Delete. A council seat's menu must offer Pause, Stop, Copy, and Delete, and no Restore or Fork.",
+  "stories": "C4, D26"
+ },
+ "F-25": {
+  "text": "Files must list the level's files with who made or changed each and when, and offer Add files, New file, Download, and Open.",
+  "stories": "D8, D9"
+ },
+ "A-06": {
+  "text": "The top bar must offer New project and Import a project, and a three-dot button that leads to Deleted, with its count, and to Settings.",
+  "stories": "D2, D29, D32, U1"
+ },
+ "A-08": {
+  "text": "Import must ask whether the project comes from a repo or from a folder, and for its address. It must then open New project with that material attached.",
+  "stories": "D2"
+ },
+ "PR-08": {
+  "text": "Repo must list the project's files with who changed each and when, and offer Add files, New file, and Download in its toolbar.",
+  "stories": "D8, D9, D10"
+ },
+ "PR-09": {
+  "text": "One menu in the toolbar must hold the rest, grouped as Branch (switch, new), Repo (push, force push, fork the repo), and Roll back (soft reset, hard reset).",
+  "stories": "D10, D36, D38"
+ },
+ "PR-10": {
+  "text": "Force push and a hard reset must warn first and say what is lost. A soft reset keeps the changes.",
+  "stories": "D10, D38"
+ },
+ "PR-11": {
+  "text": "Repo must say which branch is open and how many changes are not pushed.",
+  "stories": "D10, D36"
+ },
+ "PR-13": {
+  "text": "Source, in a file's menu, must open the discussion the file came from.",
+  "stories": "D26"
+ },
+ "PR-14": {
+  "text": "Open must show the file to read and to edit. This view is not drawn yet.",
+  "stories": "D8, D9"
+ },
+ "N-04": {
+  "text": "Every decision and every file must lead back to the discussion it came from.",
+  "stories": "Rule 7, D26"
+ },
+ "N-17": {
+  "text": "A file must reach a member only when it is listed for that member.",
+  "stories": "C7"
+ },
+ "N-20": {
+  "text": "Force push, a hard reset, and remove for good must each need the owner to confirm in a small window.",
+  "stories": "D10, D30, D38"
+ },
+ "T-07": {
+  "text": "A finished subtask must show its evidence: what was checked against success, and what was run or looked at.",
+  "stories": "P2"
+ },
+ "T-08": {
+  "text": "When a finished subtask has not been checked by a second agent, Agora must offer a check. The owner accepts or declines.",
+  "stories": "P3"
+ },
+ "T-09": {
+  "text": "The owner must be able to accept a finished subtask, or reject it with a reason. A rejected subtask goes back to whoever works on it, with the reason.",
+  "stories": "P4, P5"
+ },
+ "T-10": {
+  "text": "When every subtask is accepted, Agora must ask the owner to confirm the task.",
+  "stories": "P4"
+ },
+ "T-11": {
+  "text": "Join the parts must show the ways of joining that the agents suggest, each with who suggested it. The owner agrees one, or changes it, before anything is joined.",
+  "stories": "P7"
+ },
+ "T-12": {
+  "text": "It must list the parts and show that each was accepted. Only accepted parts are joined.",
+  "stories": "P4"
+ },
+ "T-13": {
+  "text": "Check the whole must list each line of what success means for the step, with its result, Met or Not met, and what was run or looked at.",
+  "stories": "P6"
+ },
+ "T-14": {
+  "text": "It must show where the checking agent disagrees with the agent that did the work, in the words of each.",
+  "stories": "P3"
+ },
+ "T-15": {
+  "text": "The owner must be able to accept the whole or send it back with a reason.",
+  "stories": "P5, P6"
+ },
+ "CL-01": {
+  "text": "A council must open on three cards, Setup, Discussion, and Outcome, each leading to its own view.",
+  "stories": "C23"
+ },
+ "CL-02": {
+  "text": "Setup must show the members and the moderator, who hears whom, and the way of discussing. Discussion must show the round, the number of messages, and the count of items that wait on the owner. Outcome must say that it is not there yet until the discussion has ended.",
+  "stories": "C23, D23"
+ },
+ "CL-03": {
+  "text": "A council must be paused, stopped, and resumed on its own. Pausing its step or its task must pause it too.",
+  "stories": "D11"
+ },
+ "CL-04": {
+  "text": "Setup must be a canvas of seats, files, a shared prompt, and links. It must open on the setup Agora recommends.",
+  "stories": "C3, C23"
+ },
+ "CL-05": {
+  "text": "Each seat must be the member's ID card. It shows the member's name, role, background, and why it sits, its model and effort, its state, its spend, its count of items that wait on the owner, and whether it votes.",
+  "stories": "C3, C23"
+ },
+ "CL-06": {
+  "text": "A moderator, where the council has one, must be a seat that does not vote. Its card must say what it may do and lead to its prompt.",
+  "stories": "C8"
+ },
+ "CL-07": {
+  "text": "The owner must be able to add a seat, a moderator, a file, and a link, and to pause, stop, copy, and delete a seat, before the council runs and while it runs.",
+  "stories": "C4"
+ },
+ "CL-08": {
+  "text": "The canvas must show who hears whom and who receives the shared prompt and the files, as two kinds of line. Everyone hears everyone unless the owner changes it.",
+  "stories": "C7, C24"
+ },
+ "CL-09": {
+  "text": "The shared prompt must reach every member on top of its own prompt. With no moderator, it says how the turn passes.",
+  "stories": "C27"
+ },
+ "CL-10": {
+  "text": "Each member must be given only four things: its background, the rules and files that matter, who else is present, and what it can and cannot do. Nobody tells a member what to say.",
+  "stories": "C7, Rule 4"
+ },
+ "CL-11": {
+  "text": "Setup must show the way of discussing that Agora recommends, with its reason. The owner must be able to pick another, change it, or combine ways. Combining is not drawn yet.",
+  "stories": "C9"
+ },
+ "CL-12": {
+  "text": "Setup must warn when a seat hears no one or is heard by no one.",
+  "stories": "C25"
+ },
+ "CL-13": {
+  "text": "The owner must be able to save a setup and to use a saved one, from this project or another.",
+  "stories": "C26"
+ },
+ "CL-14": {
+  "text": "A change to the setup while the council runs must stop the current round and start it again.",
+  "stories": "C4, Rule"
+ },
+ "CL-15": {
+  "text": "Discussion must be laid out as a chat: a list of conversations, the chosen conversation, and its members.",
+  "stories": "C11"
+ },
+ "CL-16": {
+  "text": "The first entry of the list must be All messages: every message of every conversation in time order, each marked with its conversation.",
+  "stories": "C11"
+ },
+ "CL-17": {
+  "text": "Every member's words must be shown exactly as the model returned them. Nothing is summarized.",
+  "stories": "C11, Rule 4"
+ },
+ "CL-18": {
+  "text": "Rounds must be marked. First turns must be marked as written alone. A vote must show where it was cast, with its reason. The moderator's turns must show as short lines.",
+  "stories": "C10, C11, C19"
+ },
+ "CL-19": {
+  "text": "The owner must be able to write in any conversation, mention a member so that it answers next, and choose whom to write as.",
+  "stories": "C13, D20"
+ },
+ "CL-20": {
+  "text": "The owner must be able to start a conversation and to add and remove its members. A conversation's members and the links on the canvas must always be the same.",
+  "stories": "C13, C24"
+ },
+ "CL-21": {
+  "text": "A message in a conversation that no one else is in must carry a warning that no one received it.",
+  "stories": "C13"
+ },
+ "CL-23": {
+  "text": "A member's question to the owner must show options to pick from and room for the owner's own answer.",
+  "stories": "U12"
+ },
+ "CL-24": {
+  "text": "The owner must be able to ask for another round and to end the discussion.",
+  "stories": "C12"
+ },
+ "CL-26": {
+  "text": "The members of a council must not carry out the work it decided. New agents do.",
+  "stories": "Rule 9"
+ },
+ "S-05": {
+  "text": "The owner must be able to add one or more agents to Understanding.",
+  "stories": "U14"
+ },
+ "S-06": {
+  "text": "When more agents join, a council must be created in the task where they join. It must show that each agent said the idea back, and how many points they share and differ on.",
+  "stories": "U15, U16"
+ },
+ "S-11": {
+  "text": "The plus button on Councils must open Call a council, which asks for the question and the files that matter. Agora then suggests the seats and the way of discussing.",
+  "stories": "C1"
+ },
+ "G-07": {
+  "text": "A request to call a council must show the question and the reason, and wait for the owner to approve or decline it.",
+  "stories": "C2"
+ },
+ "CL-27": {
+  "text": "Outcome must list the points of the discussion. Each shows whether the members agree, differ, or left it as an open question, who raised it, and whether the owner has decided it.",
+  "stories": "C15"
+ },
+ "CL-28": {
+  "text": "A point must open out in place to show each vote with its reason, and lead to the members' own words.",
+  "stories": "C16, C19"
+ },
+ "CL-29": {
+  "text": "The owner must be able to accept a point, reject it, or edit it before deciding it.",
+  "stories": "C17, C18"
+ },
+ "CL-30": {
+  "text": "Call the council again must ask whether the members are the same or fresh, and whether they are given the earlier outcome.",
+  "stories": "C20"
+ },
+ "CL-31": {
+  "text": "An agent's request to call a council, or to call one again, must wait for the owner's approval.",
+  "stories": "C2"
+ },
+ "CL-35": {
+  "text": "Files must list each file with the members it is given to. A member sees only the files listed for it. The owner can add files.",
+  "stories": "C7, D12"
+ },
+ "F-13": {
+  "text": "A card that lists items must have a plus button that adds one and a Paste button that pastes a copied one.",
+  "stories": "C1, D28, D55"
+ },
+ "F-14": {
+  "text": "Copy must work on a project, step, task, council, agent, and file. Paste must accept the copy in the same project or in another.",
+  "stories": "D28"
+ },
+ "F-15": {
+  "text": "Delete must first warn that everything inside the item goes too, and that the item moves to Deleted.",
+  "stories": "D27"
+ },
+ "F-16": {
+  "text": "Restore on a row must ask which point to go back to: the item's start, or the end of a task in it. It must warn that later work moves to Deleted, and offer Fork in its place.",
+  "stories": "U18"
+ },
+ "F-17": {
+  "text": "Fork must ask for the name of the new path and leave the original path untouched.",
+  "stories": "D49"
+ },
+ "F-18": {
+  "text": "Paste must ask whether the item comes as it stood or as its setup only. A pasted item's agents must say their part back before the item runs.",
+  "stories": "D51"
+ },
+ "F-19": {
+  "text": "A small window must change nothing when it is cancelled.",
+  "stories": "D27"
+ },
+ "F-20": {
+  "text": "Past must open on two cards, History and Deleted, each with its count, and list the chosen one beside them.",
+  "stories": "D25"
+ },
+ "F-21": {
+  "text": "History must list the finished steps, tasks, and councils of that level with their kind and when they ended. Each must open in the same layout as a live one.",
+  "stories": "D25"
+ },
+ "F-22": {
+  "text": "Deleted must list each item with its kind, when it was deleted, where it was, and what restoring it also restores.",
+  "stories": "D29"
+ },
+ "F-23": {
+  "text": "Restoring a deleted item must put it back exactly where it was, together with what it depends on. It must ask whether to override what is there now or to fork a new path.",
+  "stories": "D29"
+ },
+ "F-24": {
+  "text": "Remove for good must warn that the item's conversations are removed too and that this cannot be undone.",
+  "stories": "D30"
+ },
+ "A-16": {
+  "text": "Deleted projects must list each deleted project with its owner and when it was deleted, and offer Restore and Remove for good.",
+  "stories": "D29, D30"
+ },
+ "A-17": {
+  "text": "Restoring a project must bring back everything inside it.",
+  "stories": "D29"
+ },
+ "PR-06": {
+  "text": "The Path menu must list the project's paths and switch between them. Paths are separate from the repo's branches.",
+  "stories": "D50"
+ },
+ "PR-07": {
+  "text": "Each step must have the row menu of F-11. Paste a step must add a copied step as the next step of this project.",
+  "stories": "D28, D49, D51, U18"
+ },
+ "CL-22": {
+  "text": "Every message must offer Edit, Restore, and Fork. Edit sends the changed message and the discussion continues from it. Restore goes back to just before the message and puts it in the send box as its sender. Fork starts a new path from there.",
+  "stories": "C14, D13"
+ },
+ "CL-25": {
+  "text": "A Path menu must switch between the forks of the discussion.",
+  "stories": "D36"
+ },
+ "G-09": {
+  "text": "Every message must offer Edit, Restore, and Fork, as in a council's discussion (CL-22).",
+  "stories": "D22, U8"
+ },
+ "G-10": {
+  "text": "Restoring an agent's conversation must change that agent only.",
+  "stories": "D22"
+ },
+ "G-11": {
+  "text": "A Path menu must switch between the forks of the conversation.",
+  "stories": "D36"
+ },
+ "N-02": {
+  "text": "An edit by the owner must be kept as a new version. The original stays in the record.",
+  "stories": "Proposed"
+ },
+ "N-15": {
+  "text": "A deleted item must stay restorable, with the place it was in, until the owner removes it for good.",
+  "stories": "D29, D30"
+ },
+ "F-26": {
+  "text": "Visuals must show the level's diagrams, Agora's suggestions for more, and a box to ask for one's own. A suggestion can be generated as it is or edited first.",
+  "stories": "D31, D52"
+ },
+ "PR-15": {
+  "text": "Visuals must show the diagrams made while the understanding was worked out, each marked with where it came from.",
+  "stories": "D46"
+ },
+ "PR-16": {
+  "text": "Agora must suggest further diagrams from the project and its context, each with a reason. The owner can generate one, edit the suggestion first, or ask for their own.",
+  "stories": "D52"
+ },
+ "T-16": {
+  "text": "The task's Visuals must show a map: the task before, this task, its subtasks with how many requirements are met, and who works on each. Choosing an agent or a council on the map must open it.",
+  "stories": "D57"
+ },
+ "CL-32": {
+  "text": "Visuals must show one horizontal timeline of events only: each round's start and end, each vote, and the conclusion. A fork shows as a second line, and steps discarded by a restart show in grey. Choosing a vote must open its reasons.",
+  "stories": "D42"
+ },
+ "CL-33": {
+  "text": "Visuals must show what each member has spent.",
+  "stories": "D43"
+ },
+ "CL-34": {
+  "text": "Visuals must show a picture of the setup, and let the owner ask for other diagrams.",
+  "stories": "D42, D52"
+ },
+ "G-17": {
+  "text": "The agent's Visuals must draw its conversation as a tree. Each point is a place to go back to, and a fork shows as a second line. Choosing a point must open the conversation there.",
+  "stories": "D40"
+ },
+ "N-18": {
+  "text": "Permissions must be enforced where the data is kept, not only hidden on the screen. A new device must type a code, shown on the owner's computer, once before it can open Agora (decided 2026-12-09).",
+  "stories": "D4, D37; Proposed"
+ },
+ "N-25": {
+  "text": "Agora must work in the current versions of Chrome, Safari, Firefox, and Edge on a computer, and stay readable on a phone.",
+  "stories": "Decided"
+ },
+ "A-18": {
+  "text": "Providers must list each model provider with whether it is connected. The owner must be able to connect one with its API key, change the key, and remove it.",
+  "stories": "D32"
+ },
+ "N-16": {
+  "text": "A provider key must be stored encrypted. It must never be shown again in full, written to a file, a log, or the repo, or sent to an agent.",
+  "stories": "Proposed"
+ },
+ "N-19": {
+  "text": "A project's content must be sent only to the providers the owner connected.",
+  "stories": "Proposed"
+ },
+ "N-29": {
+  "text": "Agora must run as a web app. Its first model comes through the owner's own Claude plan and needs no key (decided 2026-12-09). The owner's provider keys come after that. For now it runs on the owner's own computer, with one default user and no sign-in, and the owner's phone is a window onto it, on the home network in the first version (decided 2026-12-09). Reaching it from outside the home is wanted and comes after the first version. The page inside Claude waits, because a page cannot keep working once it is closed or the phone sleeps.",
+  "stories": "Decided 2026-12-06"
+ },
+ "N-30": {
+  "text": "Agora must work with Claude, OpenAI, and Gemini models. The first version has Claude only (decided 2026-12-09); OpenAI and Gemini follow, each with its own key. Adding a provider must not change any screen.",
+  "stories": "Decided; Proposed"
+ },
+ "N-21": {
+  "text": "A screen must open within 1 second for a project with up to 50 steps, 500 tasks, and 200 agents.",
+  "stories": "Proposed"
+ },
+ "PR-17": {
+  "text": "People must list the owner and every person the project is shared with, each as Editor or Viewer. The owner must be able to add a person, change a permission, and remove a person. Deferred with PR-18.",
+  "stories": "D3"
+ },
+ "PR-18": {
+  "text": "An editor must be able to edit files and talk to single agents, and must not be able to delete the project or start a council. A viewer must only be able to read. Their screens are not drawn yet. Deferred: for now there is one default user, so no project is shared.",
+  "stories": "D4, D37"
+ }
+}

@@ -1,4 +1,4 @@
-{% from "_run.html" import row_menu %}
+{% from "_ui.html" import item_menu, paste, files_card %}
 <section class="slab card steps">
   <h2><svg class="ic"><use href="#i-step"/></svg>Steps</h2>
   <ol class="track">
@@ -10,7 +10,7 @@
       <span class="head">
         <a href="/projects/{{ project.id }}/steps/{{ s.number }}"><small>Step {{ s.number }}, {{ label|lower }}</small>
           <b>{{ s.name }}</b></a>
-        {{ row_menu("step", s.id, s.run, request.url.path, "Step " ~ s.number) }}
+        {{ item_menu("step", s.id, "Step " ~ s.number, s.run if s.state != "Finished" else none, request.url.path) }}
       </span>
       <a class="pl" href="/projects/{{ project.id }}/steps/{{ s.number }}" aria-label="Open step {{ s.number }}">
         {% if current or s.waiting %}<span class="hud">
@@ -21,4 +21,12 @@
     </li>
     {% endfor %}
   </ol>
+  {{ paste(clip, "step", "project", project.id) }}
 </section>
+{% if project.state == "Completed" %}<p class="slab card ask"><b>This project is completed.</b> It stays in the list.</p>{% endif %}
+<div class="cards">
+  {{ files_card(files, project) }}
+  <section class="slab card"><h2>More</h2>
+    <p><a href="/visuals/project/{{ project.id }}">Visuals</a> · <a href="/projects/{{ project.id }}/repo">Repo</a> ·
+       <a href="/past/project/{{ project.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p></section>
+</div>

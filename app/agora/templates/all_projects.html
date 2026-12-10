@@ -2,8 +2,16 @@
 {% block bar %}
 <a class="word" href="/">Agora</a>
 <span class="grow"></span>
-<a class="btn" href="/settings"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+<a class="btn" href="/import"><svg class="ic"><use href="#i-in"/></svg>Import a project</a>
 <a class="btn pri" href="/projects/new"><svg class="ic"><use href="#i-plus"/></svg>New project</a>
+<details class="rm more">
+  <summary aria-label="More">•••</summary>
+  <div class="pop slab">
+    <a class="mi" href="/deleted">Deleted <span class="mut">{{ deleted_count }}</span></a>
+    <a class="mi" href="/settings"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+    {% from "_ui.html" import paste %}{% if clip and clip.kind == "project" %}<p class="grp">Copied</p>{{ paste(clip, "project", "all", 0) }}{% endif %}
+  </div>
+</details>
 {% endblock %}
 {% block main %}
 <h1>All projects</h1>

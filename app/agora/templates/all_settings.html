@@ -15,5 +15,31 @@
     {% if not prices_info %}hx-post="/settings/prices/refresh" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
     {% include "_prices.html" %}
   </section>
+
+  <section class="slab card" id="at-once"><h2>Agents at once</h2>
+    <p>At most <b>{{ at_once }}</b> agents work at the same time. The rest wait their turn, marked Queued.</p>
+    <form class="inline" method="post" action="/settings/at-once"><input type="number" name="count" min="1" max="50" value="{{ at_once }}" aria-label="Agents at once">
+      <button class="btn small">Save</button></form>
+    <p class="note">Your plan may allow fewer; if calls fail for that, lower this.</p></section>
+
+  <section class="slab card" id="providers"><h2>Providers</h2>
+    <ul class="rows">{% for pr in providers %}
+    <li class="row"><span class="name">{{ pr.name }}<small>{{ pr.how }}</small></span>
+      <span class="stamp {{ 'done' if pr.connected else 'off' }}">{{ "Connected" if pr.connected else "Not connected" }}</span>
+      {% if pr.id != "claude" %}
+      <details class="rm"><summary aria-label="More for {{ pr.name }}">•••</summary><div class="pop slab">
+        <form method="post" action="/settings/providers/{{ pr.id }}/save"><input type="password" name="key" autocomplete="off" required
+          placeholder="{{ 'A new key' if pr.connected else 'Its API key' }}" aria-label="{{ pr.name }} API key"><button class="mi">{{ "Change the key" if pr.connected else "Connect" }}</button></form>
+        {% if pr.connected %}<form method="post" action="/settings/providers/{{ pr.id }}/remove"><button class="mi">Remove</button></form>{% endif %}
+      </div></details>{% endif %}</li>
+    {% endfor %}</ul>
+    <p class="note">A key is kept encrypted and never shown again in full. Its models appear in the model lists after Refresh models.</p></section>
+
+  <section class="slab card" id="devices"><h2>Phone and other devices</h2>
+    {% if device_code %}<p>A new device types this code once: <b class="mono big">{{ device_code }}</b></p>
+    <form method="post" action="/devices/new-code"><button class="btn small">A new code</button></form>{% endif %}
+    <ul class="rows">{% for d in devices %}<li class="row"><span class="name">{{ d.name }}<small>Added {{ d.added_at }}</small></span>
+      <form method="post" action="/devices/forget"><input type="hidden" name="token" value="{{ d.token }}"><button class="btn small">Forget</button></form></li>
+    {% else %}<li class="note">No other device yet. Start Agora with --phone, then open it on your phone.</li>{% endfor %}</ul></section>
 </div>
 {% endblock %}

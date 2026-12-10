@@ -1,4 +1,5 @@
-{% set open = agent.step_state != "Confirmed" %}
+{% set open = talk_open %}
+{% set ticks = open and agent.mode == "understand" %}
 {% set last_say = namespace(id=none) %}
 {% for message in messages %}{% if message.sender == "agent" and read_say_back(message.text).is_say_back %}{% set last_say.id = message.id %}{% endif %}{% endfor %}
 
@@ -12,8 +13,23 @@
 {% endmacro %}
 
 {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
+{% if council_talk %}
+<details class="slab intalk"><summary>In {{ council.name }}: {{ council_talk|length }} messages from the council</summary>
+  {% for t in council_talk %}<p class="said"><b>{{ t.speaker or t.as_name or "You" }}</b> <small class="mut">{{ t.conv }}, round {{ t.round }}</small><br>{{ t.text }}</p>{% endfor %}
+</details>
+{% endif %}
+{% if paths|length > 1 %}
+<form class="pathmenu" method="post" action="/agents/{{ agent.id }}/path"><label>Path
+  <select name="path_id" onchange="this.form.submit()">{% for pth in paths %}<option value="{{ pth.id }}" {{ "selected" if pth.id == agent.path_id }}>{{ pth.name }}</option>{% endfor %}</select></label></form>
+{% endif %}
 {% for message in messages %}
-<div class="turn {{ 'me' if message.sender == 'owner' }}">
+<div class="turn {{ 'me' if message.sender == 'owner' }}" id="m{{ message.id }}">
+  <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">
+    <form method="post" action="/messages/{{ message.id }}/edit" hx-get="/messages/{{ message.id }}/box" hx-trigger="toggle from:closest details once" hx-target="find .slot" hx-swap="innerHTML">
+      <span class="slot"></span><button class="mi">Edit and send</button></form>
+    <form method="post" action="/messages/{{ message.id }}/restore"><button class="mi">Go back to before this</button></form>
+    <form method="post" action="/messages/{{ message.id }}/fork"><input name="name" placeholder="Name of the new path" aria-label="Name of the new path"><button class="mi">Fork from here</button></form>
+  </div></details>
   <span class="av" aria-hidden="true">{{ "Y" if message.sender == "owner" else agent.name[:1] }}</span>
   <div class="body">
   {% if message.sender == "owner" %}
@@ -29,14 +45,14 @@
   <p>{{ e.detail }}</p>
   {% endfor %}
   {% elif said.readable %}
-  <p class="who"><b>{{ agent.name }}</b> <span>said the idea back, {{ message.created_at }}</span></p>
-  {% if latest and open %}<form class="pickform" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live">{% endif %}
-  <div class="line {{ 'pickable' if latest and open }}">{% if latest and open %}{{ pickable(said.understood, n.i) }}{% endif %}<p class="t">{{ said.understood }}</p>{% if latest and open %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</div>
-  <ul class="marks {{ 'pickable' if latest and open }}">
-    {% for line in said.assumptions %}<li>{% if latest and open %}{{ pickable(line, n.i) }}{% endif %}<span class="mark assumed">Assumed</span><span class="t">{{ line }}</span>{% if latest and open %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
-    {% for line in said.flags %}<li>{% if latest and open %}{{ pickable(line, n.i) }}{% endif %}<span class="mark flag">Flag</span><span class="t">{{ line }}</span>{% if latest and open %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
+  <p class="who"><b>{{ agent.name }}</b> <span>said {{ "the idea" if agent.mode == "understand" else "its part" }} back, {{ message.created_at }}</span></p>
+  {% if latest and ticks %}<form class="pickform" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live">{% endif %}
+  <div class="line {{ 'pickable' if latest and ticks }}">{% if latest and ticks %}{{ pickable(said.understood, n.i) }}{% endif %}<p class="t">{{ said.understood }}</p>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</div>
+  <ul class="marks {{ 'pickable' if latest and ticks }}">
+    {% for line in said.assumptions %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark assumed">Assumed</span><span class="t">{{ line }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
+    {% for line in said.flags %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark flag">Flag</span><span class="t">{{ line }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
   </ul>
-  {% if latest and open %}
+  {% if latest and ticks %}
   <div class="pickbar">
     <span class="note">Tick lines to expand them, or to comment on each.</span>
     <button class="btn small" name="kind" value="expand">Expand ticked</button>
@@ -60,7 +76,17 @@
   {% endif %}
   {% endif %}
   {% set asked = requests.get(message.id) %}
-  {% if asked %}
+  {% if asked and asked.kind == "call council" %}
+  <div class="request slab">
+    <p class="who"><b>{{ agent.name }}</b> <span>asks to call a council</span></p>
+    <p><b>Question.</b> {{ asked.question or asked.job }} <b>Reason.</b> {{ asked.reason }}</p>
+    {% if asked.state == "Waiting" %}
+    <form method="post" action="/council-requests/{{ asked.id }}" class="acts">
+      <button class="btn pri" name="decision" value="approve">Approve</button><button class="btn" name="decision" value="decline">Decline</button></form>
+    {% elif asked.state == "Approved" %}<p class="note">Approved: <a href="/councils/{{ asked.council_id }}">the council</a>.</p>
+    {% else %}<p class="note">Declined.</p>{% endif %}
+  </div>
+  {% elif asked %}
   <div class="request slab">
     <p class="who"><b>{{ agent.name }}</b> <span>asks to add an agent</span></p>
     <p><b>Job.</b> {{ asked.job }} <b>Reason.</b> {{ asked.reason }}</p>
@@ -97,24 +123,52 @@
   </div>
   {% endif %}
   {% else %}
+  {% set got = parse(message.text) %}
   <p class="who"><b>{{ agent.name }}</b> <span>{{ message.created_at }}</span></p>
-  <p class="note">The agent did not answer in the agreed form. Its words, unchanged:</p>
-  <pre class="raw">{{ message.text }}</pre>
+  {% if got.plan %}
+  <p>Proposed {{ "a plan" }}: {{ got.plan.tasks|length }} task{{ "s" if got.plan.tasks|length != 1 }}, {{ got.plan.checks|length }} recommended check{{ "s" if got.plan.checks|length != 1 }}.
+    <a href="/projects/{{ project.id }}/steps/{{ agent.step_number }}/plan">Open the plan</a></p>
+  {% if got.question %}<p class="asks"><b>It asks:</b> {{ got.question.text }}</p>
+  {% if loop.last and agent.state == "Asks you" and open %}<div class="options">{% for option in got.question.options %}
+    <button class="btn small" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live" hx-vals='{{ {"text": option}|tojson }}'>{{ option }}</button>{% endfor %}</div>{% endif %}{% endif %}
+  {% elif got.report %}
+  <p><b>Reported.</b> {{ got.report.summary }}</p>
+  <ul class="ev">{% for x in got.report.checked or [] %}<li>Checked: {{ x }}</li>{% endfor %}{% for x in got.report.ran or [] %}<li>Ran or looked at: {{ x }}</li>{% endfor %}</ul>
+  {% elif got.verdict %}
+  <p><b>{{ "Met" if got.verdict.met else "Not met" }}.</b> {{ got.verdict.notes }}</p>
+  <ul class="ev">{% for x in got.verdict.disagree or [] %}<li>Disagrees: {{ x }}</li>{% endfor %}</ul>
+  {% elif got.lines %}
+  <ul class="ev">{% for l in got.lines %}<li><b>{{ l.result }}</b>: {{ l.line }}. {{ l.evidence }}</li>{% endfor %}</ul>
+  {% else %}
+  <p class="note">{% if agent.mode == "understand" %}The agent did not answer in the agreed form. {% endif %}Its words, unchanged:</p>
   {% endif %}
-  {% if message.looked_up %}
+  <details class="rawbox"><summary>Its words, unchanged</summary><pre class="raw">{{ message.text }}</pre></details>
+  {% endif %}
+  {% set looked = message.looked_up|rejectattr("kind", "in", ["wrote", "ran"])|list %}
+  {% set did = message.looked_up|selectattr("kind", "in", ["wrote", "ran"])|list %}
+  {% if looked %}
   <p class="looked"><span class="mut">Looked up:</span>
-    {% for item in message.looked_up %}
+    {% for item in looked %}
     <a href="{{ '/projects/' ~ project.id ~ '/files/' ~ item.target if item.kind == 'file' else item.target }}"
        {% if item.kind != 'file' %}target="_blank" rel="noopener"{% endif %}>{{ ("search: " if item.kind == "search") ~ item.label }}</a>{{ "," if not loop.last }}
     {% endfor %}
   </p>
+  {% endif %}
+  {% if did %}
+  <ul class="did">{% for item in did %}<li>{% if item.kind == "wrote" %}<span class="mut">Wrote</span> <a href="/projects/{{ project.id }}/open/{{ item.target }}">{{ item.label }}</a>{% else %}<span class="mut">Ran</span> <code>{{ item.label }}</code>{% endif %}</li>{% endfor %}</ul>
   {% endif %}
   {% endif %}
   </div>
 </div>
 {% endfor %}
 
-{% if agent.state == "Thinking" and agent.run == "Paused" %}
+{% if start_work %}
+<form class="slab ask" method="post" action="/subtasks/{{ start_work }}/start"><p><b>{{ agent.name }} said its part back.</b> If it is right, let it start. It may write files and run commands in the project folder, and you see each one here.</p>
+  <button class="btn pri">Start the work</button></form>
+{% endif %}
+{% if agent.state == "Queued" %}
+<p class="working"><span class="stamp off">Queued</span> At most {{ at_once }} agent{{ "s" if at_once != 1 }} may work at once. {{ agent.name }} starts when a place is free.</p>
+{% elif agent.state == "Thinking" and agent.run == "Paused" %}
 <p class="working"><span class="stamp pause">Pausing</span> {{ agent.name }} finishes the answer it is writing, then waits.</p>
 {% elif agent.state == "Thinking" %}
 <p class="working"><span class="stamp go">Running</span> {{ agent.name }} is reading and writing.</p>

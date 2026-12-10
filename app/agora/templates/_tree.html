@@ -16,10 +16,10 @@
   <svg class="ic"><use href="#i-step"/></svg><span>{{ s.number }} {{ s.name }}</span>{{ count(s.waiting, "step", s) }}</a>
 {% if s.id == open_step %}
 {% for t in s.tasks %}
-<a class="t2" {% if t.agents %}href="/agents/{{ t.agents[0].id }}"{% endif %}>
+<a class="t2 {{ 'on' if here == ('task', t.id) }}" href="/tasks/{{ t.id }}">
   <svg class="ic"><use href="#i-task"/></svg><span>{{ t.name }}</span>{{ count(t.waiting, "task", t) }}</a>
 {% for c in t.councils %}
-<a class="t3" href="/agents/{{ c.members[0].id }}"><svg class="ic"><use href="#i-council"/></svg><span>{{ c.name }}</span>{% if c.waiting %}<small class="n">{{ c.waiting }}</small>{% endif %}</a>
+<a class="t3 {{ 'on' if here == ('council', c.id) }}" href="/councils/{{ c.id }}"><svg class="ic"><use href="#i-council"/></svg><span>{{ c.name }}</span>{% if c.waiting %}<small class="n">{{ c.waiting }}</small>{% endif %}</a>
 {% for a in c.members %}
 <a href="/agents/{{ a.id }}" class="t4 {{ 'on' if here == ('agent', a.id) }}"
    {% if here == ('agent', a.id) %}aria-current="page"{% endif %}>

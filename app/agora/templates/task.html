@@ -1,0 +1,11 @@
+{% extends "framed.html" %}
+{% block title %}{{ task.name }} · {{ project.name }}{% endblock %}
+{% block main %}
+{% set label, look = shown("task", item) %}
+<p class="now"><u class="{{ look }}"></u>Task in step {{ step_row.number }}, {{ label|lower }}</p>
+<h1>{{ task.name }}</h1>
+{% if task.goal %}<p class="lead">Its end: {{ task.goal }}</p>{% endif %}
+<div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=live">
+  {% include "_task_live.html" %}
+</div>
+{% endblock %}

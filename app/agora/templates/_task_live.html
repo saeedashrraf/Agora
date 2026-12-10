@@ -1,0 +1,127 @@
+{% from "_ui.html" import paste, files_card, confirm, item_menu %}
+{% from "_run.html" import buttons %}
+{% set p = task.progress %}
+<p class="progress"><b>{{ p.accepted }} of {{ p.subtasks }}</b> subtasks accepted, <b>{{ p.met }} of {{ p.requirements }}</b> requirements met.</p>
+{% if ready %}
+<form class="slab card ask" method="post" action="/tasks/{{ task.id }}/confirm">
+  <p><b>Every subtask is accepted.</b> Confirm the task?</p><button class="btn pri">Confirm the task</button></form>
+{% endif %}
+
+{% if task.kind == "join" %}
+<section class="slab card">
+  <h2>Join the parts</h2>
+  <p class="grp">The parts</p>
+  <ul class="rows">{% for part in parts %}<li class="row"><span class="name">{{ part.name }}</span>
+    <span class="stamp {{ 'done' if part.state == 'Accepted' else 'off' }}">{{ "Accepted" if part.state == "Accepted" else "Not accepted: not joined" }}</span></li>{% endfor %}</ul>
+  {% if task.agreed %}<p><b>The agreed way:</b> {{ task.agreed }}</p>
+  {% elif task.ways %}
+  <p class="grp">Ways of joining the agents suggest</p>
+  {% for w in task.ways %}
+  <form class="option slab" method="post" action="/tasks/{{ task.id }}/way">
+    <p class="mut">Suggested by {{ w.by }}</p>
+    <textarea name="way" rows="2" aria-label="The way of joining, as you want it">{{ w.way }}</textarea>
+    <button class="btn pri small">Agree this way</button></form>
+  {% endfor %}
+  {% else %}<p class="note">{{ "The agents are suggesting ways of joining." if task.state == "Running" else "Starts when every other task is confirmed." }}</p>{% endif %}
+</section>
+{% endif %}
+
+{% if task.kind == "whole" %}
+<section class="slab card">
+  <h2>Check the whole</h2>
+  {% if whole %}
+  <ul class="rows">{% for l in whole.lines %}<li class="row"><span class="name">{{ l.line }}<small>{{ l.evidence }}</small></span>
+    <span class="stamp {{ 'done' if l.result == 'Met' else 'bad' }}">{{ l.result }}</span></li>{% endfor %}</ul>
+  {% if whole.disagree %}<p class="grp">Where the checking agent disagrees</p>
+  {% for d in whole.disagree %}<div class="pair2"><p><b>The checking agent:</b> {{ d.checker }}</p><p><b>The agent that did the work:</b> {{ d.worker }}</p></div>{% endfor %}{% endif %}
+  {% if task.subtasks and task.subtasks[0].state == "Finished" %}
+  <span class="acts">
+    <form method="post" action="/tasks/{{ task.id }}/whole/accept"><button class="btn pri">Accept the whole</button></form>
+    <form method="post" action="/tasks/{{ task.id }}/whole/back" class="inline"><input name="reason" required placeholder="Why it goes back" aria-label="Why it goes back"><button class="btn">Send it back</button></form>
+  </span>{% endif %}
+  {% else %}<p class="note">{{ "The checking agent is at work." if task.state == "Running" else "Starts when the parts are joined." }}</p>
+  <p class="grp">What success means for the step</p><ul>{% for s in success %}<li>{{ s }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endif %}
+
+<div class="cards">
+<section class="slab card">
+  <h2><svg class="ic"><use href="#i-task"/></svg>Subtasks <span class="mut n">{{ task.subtasks|length }}</span></h2>
+  <ul class="subtasks">
+  {% for s in task.subtasks %}
+  {% set label, look = shown("subtask", s) %}
+  {% set agent = item.agents|selectattr("id", "equalto", s.agent_id)|first %}
+  <li><details class="slab sub"><summary>
+    <span class="name">{{ s.name }}
+      <small>{% if agent %}<a href="/agents/{{ agent.id }}">{{ agent.name }}</a>{% elif s.council_id %}<a href="/councils/{{ s.council_id }}">a council</a>{% else %}No one yet{% endif %}
+      · {{ s.requirements|selectattr("met")|list|length }} of {{ s.requirements|length }} requirements met</small></span>
+    {% if agent and agent.state == "Asks you" %}<span class="count" title="1 waits on you">1</span>{% endif %}
+    <span class="stamp {{ look }}">{{ label }}</span>
+    <button type="button" class="btn small" data-open="ch-{{ s.id }}">Change</button>
+    <details class="rm" onclick="event.stopPropagation()"><summary aria-label="More for {{ s.name }}">•••</summary><div class="pop slab">
+      {% if agent %}<p class="grp">Run</p>{{ buttons("agent", agent.id, agent.run, request.url.path, cls="mi") }}
+      <form method="post" action="/copy/agent/{{ agent.id }}"><button class="mi">Copy</button></form>{% endif %}
+      {{ confirm("del-sub-" ~ s.id, "/delete/subtask/" ~ s.id, "Delete " ~ s.name ~ "?", ["Its agent and its conversation go too.", "It moves to Deleted, where you can restore it."], "Delete", true) }}
+    </div></details>
+  </summary>
+    <p><b>What success means:</b> {{ s.success or "Not said." }}</p>
+    {% if s.checks %}<p class="grp">Its success checks</p><ul>{% for c in s.checks %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+    <p class="grp">Requirements</p>
+    <ul class="reqs">{% for r in s.requirements %}<li class="{{ 'met' if r.met }}"><span aria-hidden="true">{{ "✓" if r.met else "○" }}</span> {{ r.text }}<span class="sr">{{ ", met" if r.met else ", not met" }}</span></li>{% else %}<li class="mut">None listed.</li>{% endfor %}</ul>
+    {% if s.report %}
+    <p class="grp">Evidence</p>
+    <p>{{ s.report.summary }}</p>
+    <ul class="ev">{% for x in s.report.checked or [] %}<li>Checked against success: {{ x }}</li>{% endfor %}
+      {% for x in s.report.ran or [] %}<li>Ran or looked at: {{ x }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if s.verdict %}<p class="grp">A second agent's check</p><p><b>{{ "Met" if s.verdict.met else "Not met" }}.</b> {{ s.verdict.notes }}</p>
+      <ul class="ev">{% for x in s.verdict.disagree or [] %}<li>Disagrees: {{ x }}</li>{% endfor %}</ul>{% endif %}
+    {% if s.reason %}<p class="note">Sent back: {{ s.reason }}</p>{% endif %}
+    <span class="acts">
+    {% if s.state == "Saying back" and agent and agent.state == "Asks you" %}
+      <form method="post" action="/subtasks/{{ s.id }}/start"><button class="btn pri small">Start the work</button></form>{% endif %}
+    {% if s.state == "Finished" %}
+      {% if not s.verdict and not s.checker_id %}<form method="post" action="/subtasks/{{ s.id }}/check"><button class="btn small" title="Not checked by a second agent yet">Have a second agent check it</button></form>{% endif %}
+      <form method="post" action="/subtasks/{{ s.id }}/accept"><button class="btn pri small">Accept</button></form>
+      <form method="post" action="/subtasks/{{ s.id }}/reject" class="inline"><input name="reason" required placeholder="Why it goes back" aria-label="Why it goes back"><button class="btn small">Reject</button></form>
+    {% endif %}
+    </span>
+  </details>
+  <dialog id="ch-{{ s.id }}" class="slab win"><form method="post" action="/subtasks/{{ s.id }}/change">
+    <h3>Who takes over {{ s.name }}?</h3>
+    <p class="note">Whoever takes it over says it back first.</p>
+    {% for a in takers.agents %}<label class="opt"><input type="radio" name="agent_id" value="{{ a.id }}"> {{ a.name }} <small class="mut">{{ a.role }}</small></label>{% endfor %}
+    {% for c in takers.councils %}<label class="opt"><input type="radio" name="council_id" value="{{ c.id }}"> {{ c.name }} <small class="mut">council</small></label>{% endfor %}
+    <label>New agent <input name="new_agent" placeholder="Its name"></label>
+    <p class="note">New council: <a href="#call">call one in this task</a>, then choose it here.</p>
+    <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Cancel</button><button class="btn pri">Change</button></p>
+  </form></dialog></li>
+  {% else %}<li class="note">No subtask yet.</li>{% endfor %}
+  </ul>
+  {% if task.kind == "work" and task.state != "Done" %}
+  <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Add a subtask</summary>
+    <form class="form flat" method="post" action="/tasks/{{ task.id }}/subtasks">
+      <label for="sn">Name</label><input id="sn" name="name" required>
+      <label for="ss">What success means for it</label><input id="ss" name="success">
+      <label for="sr">Requirements, one to a line</label><textarea id="sr" name="requirements" rows="2"></textarea>
+      <label for="sc">Its success checks, one to a line</label><textarea id="sc" name="checks" rows="2"></textarea>
+      <p class="go"><button class="btn pri small">Add the subtask</button></p></form></details>
+  {{ paste(clip, "agent", "task", task.id) }}
+  {% endif %}
+</section>
+<section class="slab card" id="call">
+  <h2><svg class="ic"><use href="#i-council"/></svg>Councils <span class="mut n">{{ task_councils|length }}</span></h2>
+  <ul class="rows">{% for c in task_councils %}{% set label, look = shown("council", c) %}
+    <li class="row"><a class="name" href="/councils/{{ c.id }}">{{ c.name }}</a><span class="stamp {{ look }}">{{ label }}</span>{{ item_menu("council", c.id, c.name, c.run if c.state != "Ended" else none, request.url.path) }}</li>
+  {% else %}<li class="note">No council in this task.</li>{% endfor %}</ul>
+  <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Call a council</summary>
+    <form class="form flat" method="post" action="/councils/call"><input type="hidden" name="task_id" value="{{ task.id }}">
+      <label for="tq">The question</label><textarea id="tq" name="question" rows="2" required></textarea>
+      <label for="tf">Files that matter, one to a line</label><textarea id="tf" name="files" rows="2"></textarea>
+      <p class="go"><button class="btn pri small">Call the council</button></p></form></details>
+  {{ paste(clip, "council", "task", task.id) }}
+</section>
+{{ files_card(files, project) }}
+<section class="slab card"><h2>More</h2>
+  <p><a href="/visuals/task/{{ task.id }}">Visuals: the task map</a> · <a href="/past/task/{{ task.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p></section>
+</div>

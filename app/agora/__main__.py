@@ -1,8 +1,8 @@
 """Start Agora:  python -m agora
 
 By default only this computer can open it. With --phone, other devices on
-the same network can open it too. The code that a new device must type is
-not built yet, so use --phone only on a network you trust.
+the same network can open it too, once they type the code shown in Settings
+for all projects on this computer.
 """
 
 import argparse
@@ -35,7 +35,9 @@ def main() -> None:
     print(f"On this computer, open  http://127.0.0.1:{args.port}")
     if args.phone:
         print(f"On your phone, open     http://{_address_on_the_network()}:{args.port}")
-        print("Any device on this network can open it. The device code is not built yet.")
+        from . import db, devices
+        db.setup()
+        print(f"A new device types this code once: {devices.code()}")
     uvicorn.run("agora.web:app", host=host, port=args.port, log_level="warning")
 
 

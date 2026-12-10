@@ -145,7 +145,7 @@ def test_a_failing_provider_stops_only_that_agent_and_says_why(agora, monkeypatc
         async def complete(self, system, messages, model, effort=None, **given):
             raise providers.ProviderError("Claude did not answer: not signed in")
 
-    monkeypatch.setattr(providers, "get", lambda: Broken())
+    monkeypatch.setattr(providers, "get", lambda *a: Broken())
     start(agora)
     assert store.get_agent(1)["state"] == "Failed"
     assert "not signed in" in agora.get("/agents/1").text
@@ -207,7 +207,7 @@ def test_the_project_keeps_the_exact_version_and_sends_the_effort(agora, monkeyp
             seen.update(model=model, effort=effort)
             return await super().complete(system, messages, model, effort, **given)
 
-    monkeypatch.setattr(providers, "get", lambda: Watch())
+    monkeypatch.setattr(providers, "get", lambda *a: Watch())
     start(agora, effort="xhigh")
     assert seen == {"model": "claude-opus-5-5", "effort": "xhigh"}
     assert store.get_project(1)["model"] == "claude-opus-5-5"

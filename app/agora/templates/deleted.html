@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_ui.html" import confirm %}
+{% block bar %}<a class="word" href="/">Agora</a><span class="grow"></span>{% endblock %}
+{% block main %}
+<h1>Deleted projects</h1>
+<ul class="rows slab card">
+{% for d in items %}
+<li class="row"><span class="name">{{ d.label }}<small>Owner {{ d.owner }}, deleted {{ d.deleted_at }}</small></span>
+  <form method="post" action="/trash/{{ d.id }}/restore"><button class="btn small">Restore</button></form>
+  {{ confirm("rmp-" ~ d.id, "/trash/" ~ d.id ~ "/remove", "Remove " ~ d.label ~ " for good?", ["Its conversations and its folder are removed too.", "This cannot be undone."], "Remove for good", true) }}</li>
+{% else %}<li class="note">No deleted project.</li>{% endfor %}
+</ul>
+{% endblock %}

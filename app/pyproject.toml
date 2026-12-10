@@ -1,7 +1,7 @@
 [project]
 name = "agora"
 version = "0.0.1"
-description = "One person directs several agents. The first slice."
+description = "One person directs several agents."
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -10,6 +10,7 @@ dependencies = [
     "jinja2>=3.1",
     "python-multipart>=0.0.9",
     "claude-agent-sdk>=0.2",
+    "cryptography>=42",
 ]
 
 [project.scripts]

@@ -245,7 +245,7 @@ def test_a_changed_model_is_used_from_the_next_answer(agora, monkeypatch):
             used.append((model, effort))
             return await super().complete(system, messages, model, effort, **given)
 
-    monkeypatch.setattr(providers, "get", lambda: Watch())
+    monkeypatch.setattr(providers, "get", lambda *a: Watch())
     agora.post("/agents/1/settings", data={"model": "claude-old-1", "effort": ""})
     agora.post("/agents/1/messages", data={"text": "Customers"})
     settle(agora)

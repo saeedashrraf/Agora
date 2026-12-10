@@ -1,0 +1,62 @@
+{# Small shared pieces: a confirm window, a Paste button, the Files card. #}
+{% macro confirm(id, action, title, lines, label, danger=false, fields="", icon="") %}
+<button type="button" class="mi {{ 'danger' if danger }}" data-open="{{ id }}" {% if icon %}aria-label="{{ title }}" title="{{ label }}"{% endif %}>{% if icon %}<svg class="ic"><use href="#i-{{ icon }}"/></svg>{% else %}{{ label }}{% endif %}</button>
+<dialog id="{{ id }}" class="slab win" aria-labelledby="{{ id }}-t">
+  <form method="post" action="{{ action }}">
+    <h3 id="{{ id }}-t">{{ title }}</h3>
+    {% for line in lines %}<p>{{ line }}</p>{% endfor %}
+    {{ fields|safe }}
+    <input type="hidden" name="confirm" value="yes">
+    <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Cancel</button>
+      <button class="btn pri {{ 'stop' if danger }}">{{ label }}</button></p>
+  </form>
+</dialog>
+{% endmacro %}
+
+{% macro paste(clip, kind, target_kind, target_id) %}
+{% if clip and clip.kind == kind %}
+<form class="inline" method="post" action="/paste/{{ target_kind }}/{{ target_id }}">
+  <select name="as" aria-label="Paste how"><option value="stood">As it stood</option><option value="setup">Its setup only</option></select>
+  <button class="btn small"><svg class="ic"><use href="#i-in"/></svg>Paste</button></form>
+{% else %}<button class="btn small" disabled title="Copy a {{ kind }} first">Paste</button>{% endif %}
+{% endmacro %}
+
+{% macro item_menu(kind, item_id, name, run=none, back="/", extra="") %}
+<details class="rm">
+  <summary aria-label="More for {{ name }}">•••</summary>
+  <div class="pop slab">
+    {% if run %}{% from "_run.html" import buttons %}<p class="grp">Run</p>{{ buttons(kind, item_id, run, back, cls="mi") }}{% endif %}
+    {% if kind in ("step", "task") %}<p class="grp">View</p>
+    <a class="mi" href="/settings/{{ kind }}/{{ item_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>{% endif %}
+    <p class="grp">Item</p>
+    <form method="post" action="/copy/{{ kind }}/{{ item_id }}"><button class="mi">Copy</button></form>
+    {% if kind in ("step", "task") %}<a class="mi" href="/restore/{{ kind }}/{{ item_id }}">Restore</a>{% endif %}
+    {% if kind == "project" %}<a class="mi" href="/projects/{{ item_id }}/fork">Fork</a>{% endif %}
+    {{ extra|safe }}
+    {{ confirm("del-" ~ kind ~ "-" ~ item_id, "/delete/" ~ kind ~ "/" ~ item_id, "Delete " ~ name ~ "?",
+               ["Everything inside it goes too.", "It moves to Deleted, where you can restore it."], "Delete", true) }}
+  </div>
+</details>
+{% endmacro %}
+
+{% macro files_card(files, project, title="Files") %}
+<section class="slab card">
+  <h2><svg class="ic"><use href="#i-source"/></svg>{{ title }} <span class="mut n">{{ files|length }}</span></h2>
+  <ul class="rows">
+  {% for f in files[:8] %}
+  <li class="row"><a class="name" href="/projects/{{ project.id }}/open/{{ f.path }}">{{ f.path }}<small>{{ f.who }}, {{ f.at }}</small></a>
+    {{ file_menu(project, f) }}</li>
+  {% else %}<li class="note">No file yet.</li>{% endfor %}
+  </ul>
+  <p class="note"><a href="/projects/{{ project.id }}/repo">All files and the repo</a></p>
+</section>
+{% endmacro %}
+
+{% macro file_menu(project, f) %}
+<details class="rm"><summary aria-label="More for {{ f.path }}">•••</summary><div class="pop slab">
+  {% if f.source %}<a class="mi" href="{{ f.source }}">Source</a>{% else %}<span class="mi mut">Source: made by you</span>{% endif %}
+  <form method="post" action="/copy/file/{{ project.id }}"><input type="hidden" name="path" value="{{ f.path }}"><button class="mi">Copy</button></form>
+  {{ confirm("del-f-" ~ (f.path|replace("/", "-")|replace(".", "-")), "/projects/" ~ project.id ~ "/delete-file", "Delete " ~ f.path ~ "?",
+             ["It moves to Deleted, where you can restore it."], "Delete", true, '<input type="hidden" name="path" value="' ~ f.path ~ '">') }}
+</div></details>
+{% endmacro %}

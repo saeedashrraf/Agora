@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote_plus
 
-from . import config, say_back
+from . import config, prompts, say_back
 
 
 @dataclass
@@ -46,6 +46,8 @@ class Reply:
 # pages, and cannot change anything.
 LOOK_TOOLS = ["Read", "Glob", "Grep", "WebSearch", "WebFetch"]
 NO_TOOLS = ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "Task", "TodoWrite"]
+# A working agent may also write files and run commands, inside the project folder only.
+WORK_TOOLS = LOOK_TOOLS + ["Write", "Edit", "MultiEdit", "Bash"]
 
 
 @dataclass
@@ -54,6 +56,7 @@ class Model:
     name: str                 # e.g. Opus 5.5
     about: str                # what the provider says of it, prices included
     efforts: list[str]        # the effort levels it offers; empty if none
+    provider: str = "claude"  # claude, openai or gemini
 
 
 class ProviderError(Exception):
@@ -189,6 +192,83 @@ def prices_in(about: str) -> tuple[float, float] | None:
     return (float(found.group(1)), float(found.group(2))) if found else None
 
 
+def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | None, work: bool) -> "Reply":
+    """Canned answers for the agents after Understanding. A working stand-in
+    really writes a file and says what it ran, so What it made can be tried."""
+    last = messages[-1]["text"] if messages else ""
+    first = messages[0]["text"] if messages else ""
+    done: list[dict] = []
+    if mode == "plan":
+        changed = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
+        answer = {"plan": {
+            "success": ["The first version works end to end."] + ([f"Changed as asked: {changed[-1]}"] if changed else []),
+            "tasks": [{"name": "Build the first version", "end": "It runs and its tests pass.", "agents": 2, "councils": 0,
+                       "subtasks": [{"name": "Write the page", "success": "The page shows the bookings.",
+                                     "checks": ["Open the page"], "requirements": ["Lists the bookings", "Works on a phone"]},
+                                    {"name": "Store the bookings", "success": "Bookings are kept.",
+                                     "checks": ["Restart and look"], "requirements": ["Kept after a restart"]}]},
+                      {"name": "Write the guide", "end": "A short guide exists.", "agents": 1, "councils": 0,
+                       "subtasks": [{"name": "Write the guide", "success": "A newcomer can follow it.",
+                                     "checks": [], "requirements": ["Covers the first run"]}]}],
+            "checks": [{"text": "Run the tests", "why": "They show it works."},
+                       {"text": "Open it on a phone", "why": "Most people book from a phone."}]},
+            "question": None}
+    elif mode == "options":
+        answer = {"options": [{"name": "Add payments", "reason": "People asked to pay when they book.", "end": "A booking can be paid."},
+                              {"name": "Send reminders", "reason": "Fewer people miss their time.", "end": "A reminder goes out a day before."}]}
+    elif mode in ("work", "join"):
+        if mode == "join" or last.startswith(prompts.START_WORK) or "Sent back" in last:
+            name = re.sub(r"[^a-z0-9]+", "-", first.splitlines()[0].lower()).strip("-")[:40] or "work"
+            target = f"work/{'joined' if mode == 'join' else name}.md"
+            if folder and work:
+                (Path(folder) / target).parent.mkdir(parents=True, exist_ok=True)
+                (Path(folder) / target).write_text(f"# {first.splitlines()[0]}\n\nDone by a stand-in.\n", encoding="utf-8")
+            done = [{"kind": "wrote", "label": target, "target": target}, {"kind": "ran", "label": "ls work", "target": ""}]
+            count = len(re.findall(r"^\d+\. ", first, re.M))
+            answer = {"report": {"summary": f"Wrote {target}.", "checked": ["The file is there."],
+                                 "ran": ["ls work"], "met": list(range(1, count + 1))}}
+        else:
+            answer = {"understood": "I will do this: " + first.splitlines()[0], "assumptions": ["Plain files are enough."],
+                      "flags": [], "question": None}
+    elif mode == "check":
+        answer = {"verdict": {"met": True, "notes": "It does what it says.", "checked": ["Read the file"],
+                              "ran": ["ls work"], "disagree": []}}
+    elif mode == "ways":
+        answer = {"way": "Put the parts in one folder and link them from the README."}
+    elif mode == "whole":
+        lines = re.findall(r"^- (.+)$", last.split("What success means:")[-1].split("\n\n")[0], re.M)
+        answer = {"lines": [{"line": l, "result": "Met", "evidence": "Looked at the files."} for l in lines],
+                  "disagree": [{"checker": "The guide is short.", "worker": "The guide covers the first run."}]}
+    elif mode == "member":
+        name = re.search(r"You are (\w+)", system)
+        who = name.group(1) if name else "A member"
+        point = re.search(r"Question: (.+)", system)
+        text = f"{who} here. I think we should start small."
+        text += f"\nVOTE: {point.group(1) if point else 'Start small'} | for | It is less risky."
+        return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
+    elif mode == "moderator":
+        names = re.findall(r"^- (\w+)", system, re.M)
+        text = f"Let us hear the next view.\nNEXT: {names[0] if names else 'Nobody'}"
+        return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
+    elif mode == "outcome":
+        answer = {"points": [{"text": "Start small", "state": "agree", "raised_by": "the members",
+                              "votes": [{"member": "all", "vote": "for", "reason": "Less risk."}]},
+                             {"text": "Which day to launch", "state": "open", "raised_by": "the members", "votes": []}]}
+    elif mode == "setup":
+        answer = {"seats": [{"name": "Builder", "role": "Builds things", "background": "Has built many small sites.",
+                             "why": "Knows what it takes to build.", "votes": True},
+                            {"name": "Customer", "role": "Speaks for the customer", "background": "Has run a shop.",
+                             "why": "Knows what customers want.", "votes": True}],
+                  "moderator": False, "way": "Round table", "why": "Each view is heard in turn."}
+    elif mode == "visuals":
+        answer = {"diagrams": [{"title": "How the parts fit", "reason": "Shows the parts at a glance.",
+                                "diagram": "flowchart TD\n  Idea --> Plan --> Work --> Check"}]}
+    else:
+        answer = {}
+    text = json.dumps(answer, indent=1)
+    return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4, looked_up=done)
+
+
 class StandIn:
     """Answers by itself. For trying Agora out and for the tests. It calls no
     model, so what it says is canned and not a real understanding."""
@@ -197,10 +277,13 @@ class StandIn:
 
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
-                       look: bool = False) -> Reply:
+                       look: bool = False, work: bool = False) -> Reply:
         # AGORA_STANDIN_DELAY holds each answer back, so Pause and Stop can be tried on a call in flight.
         await asyncio.sleep(float(os.environ.get("AGORA_STANDIN_DELAY", "0")))
         last = messages[-1]["text"] if messages else ""
+        mode = prompts.mode_of(system)
+        if mode:
+            return _stand_in_mode(mode, system, messages, folder, work)
         if system.startswith(say_back.COMPARE_MARK):
             answer = {"shared": ["It is a returns portal for customers."],
                       "differ": ["Whether a photo is needed for every return."]}
@@ -254,23 +337,26 @@ class ClaudePlan:
 
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
-                       look: bool = False) -> Reply:
+                       look: bool = False, work: bool = False) -> Reply:
         try:
-            from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions,
+            from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, HookMatcher,
                                           ResultMessage, TextBlock, ToolUseBlock, query)
         except ImportError as error:
             raise ProviderError(
                 "The Claude Agent SDK is not installed. Run: pip install claude-agent-sdk"
             ) from error
 
+        look = look or work
         options = ClaudeAgentOptions(
             system_prompt=system,
             model=model,
             effort=effort or None,
-            max_turns=12 if look else 1,
-            allowed_tools=LOOK_TOOLS if look else [],
-            disallowed_tools=NO_TOOLS,
+            max_turns=40 if work else 12 if look else 1,
+            allowed_tools=WORK_TOOLS if work else LOOK_TOOLS if look else [],
+            disallowed_tools=[t for t in NO_TOOLS if not (work and t in WORK_TOOLS)],
             cwd=folder if look and folder else None,
+            hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit|MultiEdit|NotebookEdit",
+                                              hooks=[_inside(folder)])]} if work and folder else None,
         )
         texts, looked_up, reply = [], [], Reply(text="")
         try:
@@ -301,8 +387,29 @@ class ClaudePlan:
         return reply
 
 
+def _inside(folder: str):
+    """A check before each write: a file outside the project folder is refused."""
+    async def check(given, tool_use_id, context):
+        path = (given.get("tool_input") or {}).get("file_path") or ""
+        target = Path(folder, path).resolve()
+        if Path(folder).resolve() in target.parents:
+            return {}
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                       "permissionDecisionReason": "Write only inside the project folder."}}
+    return check
+
+
 def _looked_up(tool: str, given: dict, folder: str | None) -> dict | None:
-    """What a tool call looked at, as a link to show under the say-back."""
+    """What a tool call looked at, wrote or ran, as a line to show under the answer."""
+    if tool in ("Write", "Edit", "MultiEdit", "NotebookEdit") and given.get("file_path"):
+        path = Path(given["file_path"])
+        try:
+            label = str(path.resolve().relative_to(Path(folder).resolve())) if folder else path.name
+        except ValueError:
+            return None
+        return {"kind": "wrote", "label": label, "target": label}
+    if tool == "Bash" and given.get("command"):
+        return {"kind": "ran", "label": given["command"][:300], "target": ""}
     if tool == "Read" and given.get("file_path"):
         path = Path(given["file_path"])
         try:
@@ -330,10 +437,95 @@ def _as_one_prompt(messages: list[dict]) -> str:
             "Answer as your instructions say, in JSON only.")
 
 
-def get():
+def get(model: str | None = None):
+    """The provider that answers for a model. Models of OpenAI and Gemini go to
+    those providers, and only once the owner connected them: a project's content
+    is sent to no other provider."""
     name = config.provider_name()
+    owner = (model or "").split("/", 1)[0] if "/" in (model or "") else "claude"
+    if owner in ("openai", "gemini") and name != "stand-in":
+        from . import keys
+        key = keys.get(owner)
+        if not key:
+            raise ProviderError(f"{keys.PROVIDERS[owner]} is not connected. Connect it in Settings for all projects.")
+        return KeyProvider(owner, key)
     if name == "stand-in":
         return StandIn()
     if name == "claude-plan":
         return ClaudePlan()
     raise ProviderError(f"Unknown provider: {name}")
+
+
+# ---------- OpenAI and Gemini, each with the owner's own key
+
+def _http(url: str, body: dict | None = None, headers: dict | None = None) -> dict:
+    import urllib.error
+    import urllib.request
+    request = urllib.request.Request(url, data=json.dumps(body).encode() if body is not None else None,
+                                     headers={"Content-Type": "application/json", **(headers or {})})
+    try:
+        with urllib.request.urlopen(request, timeout=300) as answer:
+            return json.loads(answer.read().decode())
+    except urllib.error.HTTPError as error:
+        raise ProviderError(f"The provider said {error.code}: {error.read()[:300].decode(errors='replace')}") from None
+    except OSError as error:
+        raise ProviderError(f"Could not reach the provider: {error}") from None
+
+
+async def other_models(provider: str, key: str) -> list[Model]:
+    """The provider's own list of models, asked each time; nothing fixed here."""
+    if provider == "openai":
+        found = await asyncio.to_thread(_http, "https://api.openai.com/v1/models", None,
+                                        {"Authorization": f"Bearer {key}"})
+        ids = sorted(m["id"] for m in found.get("data", []) if m["id"].startswith(("gpt", "o")))
+        return [Model(f"openai/{i}", i, "OpenAI", [], "openai") for i in ids]
+    found = await asyncio.to_thread(_http, "https://generativelanguage.googleapis.com/v1beta/models", None,
+                                    {"x-goog-api-key": key})
+    return [Model("gemini/" + m["name"].split("/")[-1], m.get("displayName") or m["name"], m.get("description", "")[:200],
+                  [], "gemini") for m in found.get("models", [])
+            if "generateContent" in m.get("supportedGenerationMethods", [])]
+
+
+async def list_all_models() -> list[Model]:
+    """Claude's models, and those of every provider the owner connected."""
+    from . import keys
+    found = await list_models()
+    for provider in keys.PROVIDERS:
+        key = keys.get(provider)
+        if key:
+            try:
+                found += await other_models(provider, key)
+            except ProviderError:
+                pass
+    return found
+
+
+class KeyProvider:
+    """OpenAI or Gemini through its API, with the owner's key. These agents talk;
+    they do not read or write files."""
+
+    def __init__(self, provider: str, key: str):
+        self.name, self._key = provider, key
+
+    async def complete(self, system: str, messages: list[dict], model: str, effort: str | None = None,
+                       folder: str | None = None, look: bool = False, work: bool = False) -> Reply:
+        model_id = model.split("/", 1)[1]
+        turns = [{"role": "assistant" if m["sender"] == "agent" else "user", "content": m["text"]} for m in messages]
+        if self.name == "openai":
+            body = {"model": model_id, "messages": [{"role": "system", "content": system}] + turns}
+            if effort:
+                body["reasoning_effort"] = effort
+            found = await asyncio.to_thread(_http, "https://api.openai.com/v1/chat/completions", body,
+                                            {"Authorization": f"Bearer {self._key}"})
+            usage = found.get("usage", {})
+            text = found["choices"][0]["message"]["content"] or ""
+            return Reply(text=text, tokens_in=usage.get("prompt_tokens", 0), tokens_out=usage.get("completion_tokens", 0))
+        body = {"system_instruction": {"parts": [{"text": system}]},
+                "contents": [{"role": "model" if t["role"] == "assistant" else "user", "parts": [{"text": t["content"]}]}
+                             for t in turns]}
+        found = await asyncio.to_thread(_http, f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent",
+                                        body, {"x-goog-api-key": self._key})
+        usage = found.get("usageMetadata", {})
+        parts = (found.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+        return Reply(text="".join(p.get("text", "") for p in parts), tokens_in=usage.get("promptTokenCount", 0),
+                     tokens_out=usage.get("candidatesTokenCount", 0))

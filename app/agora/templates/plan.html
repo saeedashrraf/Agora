@@ -1,0 +1,35 @@
+{% extends "framed.html" %}
+{% block title %}The plan · Step {{ step.number }} · {{ project.name }}{% endblock %}
+{% block main %}
+<h1>The plan for step {{ step.number }}</h1>
+{% set shown_plan = proposed or plan %}
+{% if not shown_plan %}
+<p class="slab card note">The Planner is proposing the plan. <a href="/agents/{{ step.tasks[0].agents[0].id if step.tasks and step.tasks[0].agents else '' }}">Talk to it</a>.</p>
+{% else %}
+{% if proposed and plan %}<p class="slab card ask"><b>A change to the plan waits for you.</b> Agree it, or tell the Planner what to change.</p>{% endif %}
+<form method="post" action="/steps/{{ step.id }}/plan/agree" class="slab card form">
+  <h2>What success means for this step</h2>
+  <p class="note">One line each. You can change them. {{ "Lines an agent wrote wait for you to agree them." if proposed }}</p>
+  <textarea name="success" rows="4" aria-label="What success means, one line each" {{ "readonly" if not proposed }}>{{ shown_plan.success|join("\n") }}</textarea>
+  <h2>Tasks</h2>
+  <ul class="rows">
+  {% for t in shown_plan.tasks %}
+  {% set live = step.tasks|selectattr("name", "equalto", t.name)|first %}
+  <li class="row"><span class="name">{{ t.name }}<small>Its end: {{ t.end }}</small></span>
+    {% if live %}<a href="/tasks/{{ live.id }}" class="count" title="Agents and councils on it">{{ live.agents|length }} agents, {{ live.councils|length }} councils</a>
+    {% else %}<span class="mut">{{ t.agents or 0 }} agents, {{ t.councils or 0 }} councils</span>{% endif %}</li>
+  <li class="subs"><ul>{% for s in t.subtasks %}<li>{{ s.name }} <small class="mut">{{ s.success }}</small></li>{% endfor %}</ul></li>
+  {% endfor %}
+  </ul>
+  <h2>Success checks Agora recommends</h2>
+  <p class="note">Tick the ones to run. Only the ticked ones run.</p>
+  <ul class="rows">
+  {% for c in shown_plan.checks %}
+  <li class="row"><label><input type="checkbox" name="check" value="{{ loop.index0 }}" {{ "checked" if c.chosen or proposed }} {{ "disabled" if not proposed }}> {{ c.text }}</label> <small class="mut">{{ c.why }}</small></li>
+  {% else %}<li class="note">None recommended.</li>{% endfor %}
+  </ul>
+  {% if shown_plan.tasks|length > 1 %}<p class="note">With more than one task, Join the parts and Check the whole are added to the plan.</p>{% endif %}
+  {% if proposed %}<p class="go"><button class="btn pri">Agree the plan</button></p>{% else %}<p class="note">Agreed. To change it, ask the Planner; its change waits here for you.</p>{% endif %}
+</form>
+{% endif %}
+{% endblock %}

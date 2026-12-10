@@ -195,10 +195,10 @@ def create_project(idea: str, model: str, limit_amount: float, limit_unit: str,
             "insert into steps (project_id, number, name) values (?, 1, 'Understanding')",
             (project_id,)).lastrowid
         con.execute(
-            "insert into tasks (step_id, position, name, state) values (?, 1, 'Read the material', 'Done')",
+            "insert into tasks (step_id, position, name, state, kind) values (?, 1, 'Read the material', 'Done', 'understand')",
             (step_id,))
         task_id = con.execute(
-            "insert into tasks (step_id, position, name, state) values (?, 2, 'Say the idea back', 'Running')",
+            "insert into tasks (step_id, position, name, state, kind) values (?, 2, 'Say the idea back', 'Running', 'understand')",
             (step_id,)).lastrowid
         agent_id = con.execute(
             "insert into agents (task_id, name, role, model, effort) values (?, 'Listener', ?, ?, ?)",
@@ -303,9 +303,11 @@ def get_agent(agent_id: int) -> dict | None:
 
 
 def messages(agent_id: int) -> list[dict]:
+    """The conversation on the agent's open path, without what went to Deleted."""
     with connect() as con:
         out = [dict(r) for r in con.execute(
-            "select * from messages where agent_id = ? order by id", (agent_id,))]
+            "select * from messages where agent_id = ? and hidden = 0 and path_id ="
+            " (select path_id from agents where id = ?) order by id", (agent_id, agent_id))]
     for message in out:
         message["looked_up"] = json.loads(message["looked_up"]) if message.get("looked_up") else []
     return out
@@ -315,10 +317,11 @@ def add_message(agent_id: int, sender: str, text: str, kind: str | None = None,
                 looked_up: list[dict] | None = None) -> int:
     with connect() as con:
         message_id = con.execute(
-            "insert into messages (agent_id, sender, text, kind, looked_up) values (?, ?, ?, ?, ?)",
-            (agent_id, sender, text, kind, json.dumps(looked_up) if looked_up else None)).lastrowid
+            "insert into messages (agent_id, sender, text, kind, looked_up, path_id)"
+            " values (?, ?, ?, ?, ?, (select path_id from agents where id = ?))",
+            (agent_id, sender, text, kind, json.dumps(looked_up) if looked_up else None, agent_id)).lastrowid
         con.execute(
-            "update projects set worked_at = datetime('now') where id ="
+            "update projects set worked_at = strftime('%Y-%m-%d %H:%M:%f', 'now') where id ="
             " (select s.project_id from agents a join tasks t on t.id = a.task_id"
             "  join steps s on s.id = t.step_id where a.id = ?)", (agent_id,))
     return message_id
@@ -349,9 +352,10 @@ def thinking_agents() -> list[int]:
     work that was cut off is taken up again. A paused or stopped agent is
     not taken up; its unanswered message waits for Resume."""
     with connect() as con:
+        con.execute("update agents set state = 'Thinking' where state = 'Queued'")
         con.execute("update agents set state = 'Idle' where state = 'Thinking' and run != 'Running'")
         return [r["id"] for r in con.execute(
-            "select id from agents where state = 'Thinking' and run = 'Running'")]
+            "select id from agents where state = 'Thinking' and run = 'Running' and mode not in ('member', 'moderator')")]
 
 
 def latest_say_back(agent_id: int) -> say_back.SayBack | None:
@@ -366,7 +370,7 @@ def latest_say_back(agent_id: int) -> say_back.SayBack | None:
 
 # ---------- the levels, for the tree, the top bar and the cards
 
-LEVELS = ("project", "step", "task", "agent")
+LEVELS = ("project", "step", "task", "council", "agent")
 
 
 def project_tree(project_id: int) -> dict | None:
@@ -394,7 +398,7 @@ def project_tree(project_id: int) -> dict | None:
                                                (task["id"],)):
                     council = dict(council_row)
                     council["members"] = [a for a in task["agents"] if a["council_id"] == council["id"]]
-                    council["waiting"] = sum(a["waiting"] for a in council["members"])
+                    _sum_up(council, council["members"])
                     task["councils"].append(council)
                 task["alone"] = [a for a in task["agents"] if not a["council_id"]]
                 _sum_up(task, task["agents"])
@@ -436,7 +440,21 @@ def agents_in(level: str, level_id: int) -> list[int]:
                    " join steps s on s.id = t.step_id where s.project_id = ?",
         "step": "select a.id from agents a join tasks t on t.id = a.task_id where t.step_id = ?",
         "task": "select id from agents where task_id = ?",
+        "council": "select id from agents where council_id = ?",
         "agent": "select id from agents where id = ?",
+    }[level]
+    with connect() as con:
+        return [r[0] for r in con.execute(query, (level_id,))]
+
+
+def councils_in(level: str, level_id: int) -> list[int]:
+    query = {
+        "project": "select c.id from councils c join tasks t on t.id = c.task_id join steps s on s.id = t.step_id"
+                   " where s.project_id = ?",
+        "step": "select c.id from councils c join tasks t on t.id = c.task_id where t.step_id = ?",
+        "task": "select id from councils where task_id = ?",
+        "council": "select id from councils where id = ?",
+        "agent": "select council_id from agents where id = ? and council_id is not null",
     }[level]
     with connect() as con:
         return [r[0] for r in con.execute(query, (level_id,))]
@@ -449,6 +467,8 @@ def project_of(level: str, level_id: int) -> int | None:
         "task": "select s.project_id from tasks t join steps s on s.id = t.step_id where t.id = ?",
         "agent": "select s.project_id from agents a join tasks t on t.id = a.task_id"
                  " join steps s on s.id = t.step_id where a.id = ?",
+        "council": "select s.project_id from councils c join tasks t on t.id = c.task_id"
+                   " join steps s on s.id = t.step_id where c.id = ?",
     }[level]
     with connect() as con:
         row = con.execute(query, (level_id,)).fetchone()
@@ -471,6 +491,8 @@ def set_run(level: str, level_id: int, run: str, reason: str | None = None) -> l
             con.execute("update tasks set run = ?, paused_reason = null where step_id = ?", (run, level_id))
         elif level == "task":
             con.execute("update tasks set run = ?, paused_reason = ? where id = ?", (run, reason, level_id))
+        for council_id in councils_in(level, level_id):
+            con.execute("update councils set run = ? where id = ?", (run, council_id))
     agents = agents_in(level, level_id)
     with connect() as con:
         con.executemany("update agents set run = ?, paused_reason = ? where id = ?",
@@ -529,7 +551,7 @@ def clear_draft(agent_id: int) -> None:
 # ---------- spend limits: a level with no limit counts toward the one above
 
 def _level_row(level: str, level_id: int) -> dict | None:
-    table = {"project": "projects", "step": "steps", "task": "tasks", "agent": "agents"}[level]
+    table = {"project": "projects", "step": "steps", "task": "tasks", "agent": "agents", "council": "councils"}[level]
     with connect() as con:
         row = con.execute(f"select * from {table} where id = ?", (level_id,)).fetchone()
     return dict(row) if row else None
@@ -540,7 +562,7 @@ def spent(level: str, level_id: int) -> tuple[float, int]:
     if level == "project":
         row = _level_row("project", level_id)
         return row["spent_money"], row["spent_tokens"]
-    where = {"step": "t.step_id = ?", "task": "a.task_id = ?", "agent": "a.id = ?"}[level]
+    where = {"step": "t.step_id = ?", "task": "a.task_id = ?", "agent": "a.id = ?", "council": "a.council_id = ?"}[level]
     with connect() as con:
         row = con.execute("select coalesce(sum(a.spent_money), 0), coalesce(sum(a.spent_tokens), 0)"
                           f" from agents a join tasks t on t.id = a.task_id where {where}",
@@ -551,7 +573,8 @@ def spent(level: str, level_id: int) -> tuple[float, int]:
 def chain(agent_id: int) -> list[tuple[str, int]]:
     """The agent and every level above it, nearest first."""
     agent = get_agent(agent_id)
-    return [("agent", agent_id), ("task", agent["task_id"]), ("step", agent["step_id"]),
+    council = [("council", agent["council_id"])] if agent.get("council_id") else []
+    return [("agent", agent_id), *council, ("task", agent["task_id"]), ("step", agent["step_id"]),
             ("project", agent["project_id"])]
 
 
@@ -574,7 +597,7 @@ def save_settings(level: str, level_id: int, limit_amount: float | None, limit_u
                   model: str | None, effort: str | None, name: str | None = None) -> None:
     """A level's own spend limit and the model and effort its new agents start
     with. None means: as the level above. A project must keep a limit and a model."""
-    table = {"project": "projects", "step": "steps", "task": "tasks", "agent": "agents"}[level]
+    table = {"project": "projects", "step": "steps", "task": "tasks", "agent": "agents", "council": "councils"}[level]
     with connect() as con:
         con.execute(f"update {table} set limit_amount = ?, limit_unit = ?, model = ?, effort = ? where id = ?",
                     (limit_amount, limit_unit if limit_amount else None, model, effort, level_id))
@@ -605,15 +628,20 @@ def level_name(level: str, level_id: int) -> str:
     return f"{level} {row['name']}"
 
 
+def level_kind_of(agent: dict) -> str:
+    return "council member" if agent.get("council_id") else "task agent"
+
+
 # ---------- an agent asking to add another agent, and the council of the two
 
-def create_request(agent_id: int, message_id: int, asked: "say_back.Request") -> int:
+def create_request(agent_id: int, message_id: int, asked: "say_back.Request", kind: str = "add agent") -> int:
+    """An agent asks to add an agent or to call a council; it waits for the owner."""
     with connect() as con:
         return con.execute(
-            "insert into requests (agent_id, message_id, job, reason, name, role, background, model, effort)"
-            " values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "insert into requests (agent_id, message_id, job, reason, name, role, background, model, effort, kind, question)"
+            " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (agent_id, message_id, asked.job, asked.reason, asked.name, asked.role,
-             asked.background, asked.model, asked.effort)).lastrowid
+             asked.background, asked.model, asked.effort, kind, asked.job if kind == "call council" else None)).lastrowid
 
 
 def requests_for(agent_id: int) -> dict[int, dict]:
@@ -660,6 +688,28 @@ def approve_request(request_id: int, name: str, role: str, background: str,
     return new_id
 
 
+def add_understanding_agent(project_id: int, name: str, role: str, background: str,
+                            model: str, effort: str | None) -> int:
+    """The owner adds an agent to Understanding. It joins the Listener in a
+    council in Say the idea back, and says the idea back first. Returns its id."""
+    step = get_step(project_id, 1)
+    task = next(t for t in step["tasks"] if t["name"] == "Say the idea back")
+    listener = task["agents"][0]
+    first = messages(listener["id"])[0]["text"]
+    with connect() as con:
+        council_id = listener["council_id"]
+        if not council_id:
+            council_id = con.execute("insert into councils (task_id, name) values (?, ?)",
+                                     (task["id"], f"{listener['name']} and {name}")).lastrowid
+            con.execute("update agents set council_id = ? where id = ?", (council_id, listener["id"]))
+        new_id = con.execute(
+            "insert into agents (task_id, name, role, background, model, effort, council_id) values (?, ?, ?, ?, ?, ?, ?)",
+            (task["id"], name, role, background, model, effort, council_id)).lastrowid
+        con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
+                    (new_id, say_back.joining_message(first, role)))
+    return new_id
+
+
 def council(council_id: int) -> dict | None:
     with connect() as con:
         row = con.execute("select * from councils where id = ?", (council_id,)).fetchone()
@@ -690,6 +740,8 @@ def confirm_understanding(project_id: int) -> list[str]:
     latest = latest_say_back(first["id"])
     if latest is None:
         raise ValueError("The agent has not said the idea back yet.")
+    if step["state"] != "Running":
+        raise ValueError("The understanding is confirmed already.")
 
     docs = Path(project["folder"]) / "docs"
     docs.mkdir(parents=True, exist_ok=True)
@@ -722,6 +774,53 @@ def confirm_understanding(project_id: int) -> list[str]:
         con.execute("update agents set state = 'Done' where task_id in"
                     " (select id from tasks where step_id = ?)", (step["id"],))
     return ["docs/understanding.md", "docs/understanding-discussion.md"]
+
+
+# ---------- settings for all projects, and spend outside a conversation
+
+def setting(key: str, default):
+    with connect() as con:
+        row = con.execute("select value from saved where key = ?", (f"setting-{key}",)).fetchone()
+    return json.loads(row[0]) if row else default
+
+
+def set_setting(key: str, value) -> None:
+    with connect() as con:
+        con.execute("insert into saved (key, value) values (?, ?) on conflict(key) do update set value = excluded.value,"
+                    " saved_at = datetime('now')", (f"setting-{key}", json.dumps(value)))
+
+
+def add_project_spend(project_id: int, reply: "providers.Reply", model: str) -> None:
+    found = prices_for(model) or {}
+    money = reply.money(found.get("input_per_m", 0.0), found.get("output_per_m", 0.0),
+                        found.get("cache_write_per_m"), found.get("cache_read_per_m"))
+    with connect() as con:
+        con.execute("update projects set spent_tokens = spent_tokens + ?, spent_money = spent_money + ? where id = ?",
+                    (reply.tokens, money, project_id))
+
+
+def planner_of(step_id: int) -> int | None:
+    with connect() as con:
+        row = con.execute("select a.id from agents a join tasks t on t.id = a.task_id where t.step_id = ?"
+                          " and a.mode in ('plan', 'understand') order by a.id limit 1", (step_id,)).fetchone()
+    return row[0] if row else None
+
+
+def note_problem(project_id: int, text: str) -> None:
+    set_setting(f"problem-{project_id}", text)
+
+
+def inside(project_id: int, path: str) -> Path | None:
+    """Where a path inside the project's folder is, whether or not it exists yet;
+    None for anything outside it or inside .git."""
+    project = get_project(project_id)
+    if not project or not path.strip():
+        return None
+    folder = Path(project["folder"]).resolve()
+    target = (folder / path.strip().lstrip("/")).resolve()
+    if folder not in target.parents or ".git" in target.relative_to(folder).parts:
+        return None
+    return target
 
 
 # ---------- small helpers

@@ -1,0 +1,11 @@
+{% extends "framed.html" %}
+{% block title %}Fork · {{ project.name }}{% endblock %}
+{% block main %}
+<h1>Fork {{ project.name }}</h1>
+<form class="slab card form" method="post" action="/projects/{{ project.id }}/fork">
+  <p class="note">A new path starts from where the project stands now. The original path is left untouched.</p>
+  <label for="fn">Name of the new path</label><input id="fn" name="name" required>
+  <p class="go"><button class="btn pri">Fork</button></p>
+</form>
+{% if paths|length > 1 %}<section class="slab card"><h2>Its paths</h2><ul>{% for p in paths %}<li><a href="/projects/{{ p.id }}">{{ p.path_name or "The original path" }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% endblock %}

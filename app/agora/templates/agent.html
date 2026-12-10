@@ -10,10 +10,10 @@
     <div id="live" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=live">
       {% include "_agent_live.html" %}
     </div>
-    {% if agent.step_state != "Confirmed" %}
+    {% if talk_open %}
     {% with draft = agent.draft, suggested = false %}{% include "_compose_box.html" %}{% endwith %}
     {% else %}
-    <p class="note">The understanding is confirmed. This conversation is closed.</p>
+    <p class="note">{{ "The understanding is confirmed." if agent.step_state == "Confirmed" else "The step is finished." }} This conversation is closed.</p>
     {% endif %}
   </section>
 
@@ -42,6 +42,27 @@
       <p class="note">A new model is used from its next answer. With no limit of its own, its spend counts toward the task's.</p>
       <p class="go"><button class="btn pri small">Save</button></p>
     </form>
+  </details>
+  <details class="slab card idset">
+    <summary><svg class="ic"><use href="#i-pen"/></svg>Setup</summary>
+    <form class="form flat" method="post" action="/agents/{{ agent.id }}/prompt">
+      <label for="ag-prompt">Its instructions</label>
+      <textarea id="ag-prompt" name="prompt" rows="10">{{ prompt }}</textarea>
+      <p class="note">A change is sent to {{ agent.name }} as a new message.</p>
+      <p class="go"><button class="btn small">Save and send</button></p>
+    </form>
+    <p class="grp">What it is given</p>
+    <ul class="given">{% for g in given %}<li><a href="{{ '/projects/' ~ project.id ~ '/open/' ~ g.target if g.kind == 'file' else g.target }}">{{ g.name }}</a></li>
+      {% else %}<li class="mut">The idea and the conversation only.</li>{% endfor %}</ul>
+    <p class="note">To give it more, attach material to a message below.</p>
+  </details>
+  <details class="slab card idset" {{ "open" if made or changed }}>
+    <summary><svg class="ic"><use href="#i-source"/></svg>What it made <span class="mut n">{{ made|length + changed|length }}</span></summary>
+    <ul class="made">
+      {% for m in made %}<li><a href="#m{{ m.id }}">{{ (parse(m.text).report or {}).summary or "An answer" }}</a> <small class="mut">{{ m.created_at }}</small></li>{% endfor %}
+      {% for f in changed %}<li><a href="/projects/{{ project.id }}/open/{{ f.path }}">{{ f.path }}</a> <small class="mut">{{ f.at }}</small></li>{% endfor %}
+      {% if not made and not changed %}<li class="mut">Nothing yet.</li>{% endif %}
+    </ul>
   </details>
   {% if council %}
   <section class="slab card council" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=council">

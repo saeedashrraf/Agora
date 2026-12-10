@@ -1,8 +1,11 @@
 # Agora
 
-One thin path through the whole program: start a project from a rough idea,
-an agent says the idea back, you reply, you confirm, and the understanding is
-saved as files in the project's own git folder.
+Start a project from a rough idea. An agent says the idea back until you
+confirm it. Each later step starts with a plan you agree; agents then work on
+its subtasks, a second agent can check their work, you accept or reject it,
+the parts are joined and the whole is checked. Councils of agents discuss a
+question and leave an outcome you decide point by point. Anything can be
+copied, deleted and restored, and any conversation forked.
 
 ## Start it
 
@@ -47,10 +50,17 @@ the Agent SDK, so a newer model may need a newer SDK: `uv sync --upgrade`.
 
 ### What the agents may do
 
-An agent in Understanding reads the material you attach (saved in the
-project folder's `material/`) and may search and open web pages. It cannot
-change anything: Agora gives it only tools that read. What it looked up is
-linked under its say-back.
+An agent in Understanding, a Planner and a checking agent read the material
+(in the project folder's `material/`) and may search and open web pages; they
+change nothing. An agent working on a subtask says it back first; once you
+press Start the work, it may also write files and run commands, inside the
+project folder only. Every file it writes and every command it runs is shown
+under its message and in What it made, and each change is committed under its
+name, so Source on a file leads back to that message. Council members only
+talk; they never carry out the work.
+
+At most four agents work at once unless you change it in Settings for all
+projects; the rest wait, marked Queued.
 
 ### Spend, limits and your plan
 
@@ -68,16 +78,29 @@ Claude Code marks experimental; it may change shape in a later Claude Code.
 uv run agora --phone
 ```
 
-It prints an address to open on a phone that is on the same network. The code
-that a new device must type is not built yet, so any device on that network
-can open Agora while it runs this way.
+It prints an address to open on a phone that is on the same network. A new
+device must type the code shown in Settings for all projects on this computer,
+once. The check runs on every request.
+
+### Other providers
+
+Connect OpenAI or Gemini with your own key in Settings for all projects. The
+key is kept encrypted (the encryption key is `~/.agora/secret.key`) and never
+shown again in full. Their models then appear in every model list. These
+agents talk; only Claude agents read and write files. Their prices are not
+published in a form Agora can read, so set them yourself on the prices card.
+
+Diagrams on Visuals are drawn with Mermaid, loaded from the web; without the
+web they show as text.
 
 ## Where things are kept
 
 Everything is under `~/.agora` (change it with `AGORA_HOME`):
 
-- `agora.sqlite`: projects, steps, tasks, agents, messages.
+- `agora.sqlite`: projects, steps, tasks, agents, messages, councils, deleted items.
 - `projects/<number>-<name>/`: one git folder per project.
+- `trash/`: the files of deleted items, until removed for good.
+- `imports/`: a repo or folder being imported, until New project takes it.
 
 ## Run the tests
 
@@ -86,6 +109,10 @@ uv run pytest
 ```
 
 The tests use the stand-in. The call on a Claude plan is not tested by them.
+`tests/test_1_all_projects.py` to `tests/test_9_across.py` hold one test for
+each requirement, from the outer page in; each test's description is the
+requirement's words and its stories (`tests/requirements.json`). The last test
+fails if a requirement has no test.
 
 ## What each file does
 
@@ -97,6 +124,15 @@ The tests use the stand-in. The call on a Claude plan is not tested by them.
 | `agora/runner.py` | Runs agents' turns in the background and tells open pages |
 | `agora/providers.py` | Asks a model and brings back its answer; swappable |
 | `agora/say_back.py` | What the first agent is told, and how its answer is read |
+| `agora/prompts.py` | What every other kind of agent is told, and how its answer is read |
+| `agora/steps.py` | A step's plan, finishing a step, and the next step's options |
+| `agora/work.py` | Subtasks, workers, checks, joining the parts, checking the whole |
+| `agora/councils.py` | A council's setup, discussion and outcome |
+| `agora/repo.py` | Files and git: who changed what, branches, push, reset, import |
+| `agora/past.py` | Delete and restore, copy and paste, going back, forks and paths |
+| `agora/visuals.py` | The diagrams for each level |
+| `agora/devices.py`, `agora/keys.py` | The code for a new device; provider keys, encrypted |
+| `agora/web_*.py` | The screens for each part above |
 | `agora/store.py` | Reads and writes what Agora remembers; writes the project folder |
 | `agora/db.py` | The SQLite file and its tables |
 | `agora/config.py` | Where data is kept, which provider is used, the starting effort |

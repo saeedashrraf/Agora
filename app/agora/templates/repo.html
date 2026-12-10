@@ -1,0 +1,35 @@
+{% extends "framed.html" %}
+{% from "_ui.html" import confirm, file_menu %}
+{% block title %}Repo · {{ project.name }}{% endblock %}
+{% block main %}
+<h1>Repo</h1>
+<p class="lead">On branch <b>{{ git.branch }}</b>. {{ git.unpushed }} change{{ "s" if git.unpushed != 1 }} not pushed{% if not git.remote %}; no remote set yet{% endif %}.</p>
+{% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
+<div class="toolbar slab">
+  <details class="addbox"><summary>Add files</summary><form method="post" action="/projects/{{ project.id }}/upload" enctype="multipart/form-data">
+    <input type="file" name="files" multiple aria-label="Files to add"><input name="folder" placeholder="Into the folder (optional)" aria-label="Into the folder"><button class="btn small">Add</button></form></details>
+  <details class="addbox"><summary>New file</summary><form method="post" action="/projects/{{ project.id }}/new-file">
+    <input name="path" required placeholder="notes/plan.md" aria-label="Path of the new file"><button class="btn small">Make it</button></form></details>
+  <a class="btn small" href="/projects/{{ project.id }}/download.zip">Download</a>
+  <details class="rm"><summary aria-label="More repo actions">•••</summary><div class="pop slab">
+    <p class="grp">Branch</p>
+    <form method="post" action="/projects/{{ project.id }}/repo/switch"><select name="branch" aria-label="Branch">{% for b in git.branches %}<option {{ "selected" if b == git.branch }}>{{ b }}</option>{% endfor %}</select><button class="mi">Switch</button></form>
+    <form method="post" action="/projects/{{ project.id }}/repo/new-branch"><input name="branch" required placeholder="New branch" aria-label="New branch"><button class="mi">New branch</button></form>
+    <p class="grp">Repo</p>
+    <form method="post" action="/projects/{{ project.id }}/repo/remote"><input name="address" placeholder="Remote address" value="{{ git.remote }}" aria-label="Remote address"><button class="mi">Set the remote</button></form>
+    <form method="post" action="/projects/{{ project.id }}/repo/push"><button class="mi">Push</button></form>
+    {{ confirm("fpush", "/projects/" ~ project.id ~ "/repo/force-push", "Force push?", ["What the remote holds is replaced. Lost:"] + lost_push, "Force push", true) }}
+    <form method="post" action="/projects/{{ project.id }}/repo/fork"><button class="mi">Fork the repo</button></form>
+    <p class="grp">Roll back</p>
+    <form method="post" action="/projects/{{ project.id }}/repo/soft-reset"><button class="mi" title="Keeps the changes">Soft reset: undo the last commit, keep its changes</button></form>
+    {{ confirm("hreset", "/projects/" ~ project.id ~ "/repo/hard-reset", "Hard reset?", ["The last commit and every change not committed are lost:"] + lost_hard, "Hard reset", true) }}
+  </div></details>
+</div>
+<section class="slab card">
+  <h2>Files <span class="mut n">{{ files|length }}</span></h2>
+  <ul class="rows">{% for f in files %}
+  <li class="row"><a class="name" href="/projects/{{ project.id }}/open/{{ f.path }}">{{ f.path }}<small>{{ f.who }}, {{ f.at }}</small></a>
+    <a class="btn small" href="/projects/{{ project.id }}/download/{{ f.path }}">Download</a>{{ file_menu(project, f) }}</li>
+  {% else %}<li class="note">No file.</li>{% endfor %}</ul>
+</section>
+{% endblock %}

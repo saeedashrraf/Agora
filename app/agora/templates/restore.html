@@ -1,0 +1,18 @@
+{% extends "framed.html" %}
+{% from "_ui.html" import confirm %}
+{% block title %}Restore · {{ project.name }}{% endblock %}
+{% block main %}
+<h1>Restore {{ item_name or "this step" }}</h1>
+<section class="slab card">
+  <h2>Which point do you go back to?</h2>
+  <p class="note">Going back moves the work done after that point to Deleted, where you can restore it. To keep both, fork a new path instead.</p>
+  <ul class="rows">
+  {% for p in points %}
+  <li class="row"><span class="name">{{ p.label }}<small>{{ p.at }}</small></span>
+    {{ confirm("back-" ~ p.id, "/snapshots/" ~ p.id ~ "/go-back", "Go back to: " ~ p.label ~ "?",
+       ["The work done after this point moves to Deleted.", "You can restore it from there, or fork a new path instead."], "Go back", true) }}</li>
+  {% else %}<li class="note">No point to go back to yet.</li>{% endfor %}
+  </ul>
+  <p><a class="btn" href="/projects/{{ project.id }}/fork">Fork a new path instead</a></p>
+</section>
+{% endblock %}

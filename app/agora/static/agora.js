@@ -52,14 +52,15 @@ var bar = document.querySelector("header.bar");
 function copyRunButtons() {
   var runs = bar && bar.querySelector(".runs");
   if (!floatrun || !runs) return;
-  floatrun.innerHTML = runs.innerHTML;
+  floatrun.innerHTML = Array.prototype.map.call(runs.querySelectorAll("form"), function (f) { return f.outerHTML; }).join("");
   // Icons only: the words move into the button's name and its tooltip.
   floatrun.querySelectorAll("button").forEach(function (b) {
     var words = b.textContent.trim();
     b.setAttribute("aria-label", words);
     b.title = words;
     b.className = "fb" + (b.classList.contains("stop") ? " stop" : "");
-    b.innerHTML = b.querySelector("svg").outerHTML;
+    var icon = b.querySelector("svg");
+    if (icon) b.innerHTML = icon.outerHTML;
   });
 }
 if (floatrun && bar && "IntersectionObserver" in window) {
@@ -101,3 +102,11 @@ document.addEventListener("input", function (e) { if (e.target.closest("form")) 
 document.addEventListener("change", function (e) { if (e.target.closest("form")) otherUnit(); });
 document.body.addEventListener("htmx:afterSwap", otherUnit);
 otherUnit();
+
+// Small windows: a button with data-open shows its dialog. Cancel closes it and changes nothing.
+document.addEventListener("click", (e) => {
+  const opener = e.target.closest("[data-open]");
+  if (!opener) return;
+  const win = document.getElementById(opener.dataset.open);
+  if (win && win.showModal) { e.preventDefault(); document.body.appendChild(win); win.showModal(); }
+});

@@ -1,0 +1,83 @@
+{% extends "framed.html" %}
+{% block title %}Visuals · {{ project.name }}{% endblock %}
+{% block main %}
+<h1>Visuals</h1>
+{% if request.query_params.get("problem") %}<p class="fail">{{ request.query_params.get("problem") }}</p>{% endif %}
+
+{% if task_map %}
+<section class="slab card"><h2>The task map</h2>
+  <svg viewBox="0 0 {{ 260 + 180 * [task_map.subtasks|length, 1]|max }} 230" role="img" aria-label="The task before, this task, its subtasks and who works on each">
+    {% if task_map.before %}<a href="/tasks/{{ task_map.before.id }}"><rect x="10" y="20" width="160" height="40" rx="6" class="node"/><text x="90" y="45" text-anchor="middle">{{ task_map.before.name[:22] }}</text></a>
+    <line x1="170" y1="40" x2="200" y2="40" class="hears"/>{% endif %}
+    <rect x="200" y="20" width="180" height="40" rx="6" class="node here"/><text x="290" y="45" text-anchor="middle">{{ task_map.task.name[:24] }}</text>
+    {% for s in task_map.subtasks %}{% set x = 30 + loop.index0 * 180 %}
+      <line x1="290" y1="60" x2="{{ x + 80 }}" y2="110" class="hears"/>
+      <rect x="{{ x }}" y="110" width="160" height="44" rx="6" class="node"/><text x="{{ x + 80 }}" y="128" text-anchor="middle">{{ s.name[:22] }}</text>
+      <text x="{{ x + 80 }}" y="146" text-anchor="middle" class="small">{{ s.met }} of {{ s.of }} met</text>
+      {% if s.url %}<a href="{{ s.url }}"><text x="{{ x + 80 }}" y="185" text-anchor="middle" class="link">{{ s.who }}</text></a>{% else %}<text x="{{ x + 80 }}" y="185" text-anchor="middle">{{ s.who }}</text>{% endif %}
+    {% endfor %}
+  </svg></section>
+{% endif %}
+
+{% if timeline %}
+<section class="slab card"><h2>The timeline</h2>
+  <div class="scrollx"><svg viewBox="0 0 {{ timeline.width }} {{ 60 + 70 * timeline.paths|length }}" role="img" aria-label="Rounds, votes and the conclusion, in order">
+    {% for path in timeline.paths %}{% set y = 50 + 70 * loop.index0 %}
+      <line x1="10" y1="{{ y }}" x2="{{ timeline.width - 10 }}" y2="{{ y }}" class="hears"/>
+      {% for e in timeline.events if e.path == path %}
+        <g class="{{ 'grey' if e.grey }}">{% if e.kind == "vote" %}<a href="#v{{ loop.index }}"><circle cx="{{ e.x }}" cy="{{ y }}" r="8" class="node vote"><title>{{ e.label }}: {{ e.reason }}</title></circle></a>
+        {% else %}<rect x="{{ e.x - 6 }}" y="{{ y - 10 }}" width="12" height="20" class="node {{ e.kind }}"/>{% endif %}
+        <text x="{{ e.x }}" y="{{ y - 16 }}" text-anchor="middle" class="small">{{ e.label[:16] }}</text></g>
+      {% endfor %}
+    {% endfor %}
+  </svg></div>
+  <ul class="votes">{% for e in timeline.events if e.kind == "vote" %}<li id="v{{ loop.index }}"><b>{{ e.label }}</b>: {{ e.reason }}</li>{% endfor %}</ul>
+  <p class="note">A fork shows as a second line. Rounds thrown away by a restart are grey.</p>
+</section>
+<section class="slab card"><h2>What each member spent</h2>
+  {% set top = [council.seats|map(attribute="spent_tokens")|max or 1, 1]|max %}
+  <ul class="bars">{% for s in council.seats %}<li><span>{{ s.name }}</span><i style="width:{{ 100 * s.spent_tokens / top }}%"></i><b>{{ spend(s, project) }}</b></li>{% endfor %}</ul></section>
+<section class="slab card"><h2>The setup</h2>
+  <svg viewBox="0 0 600 380" role="img" aria-label="The council's setup">
+    {% for a_id, heard in council.hears.items() %}{% for b_id in heard %}{% if a_id < b_id and a_id in layout and b_id in layout %}
+      <line x1="{{ layout[a_id][0] }}" y1="{{ layout[a_id][1] }}" x2="{{ layout[b_id][0] }}" y2="{{ layout[b_id][1] }}" class="hears"/>{% endif %}{% endfor %}{% endfor %}
+    {% for s in council.seats %}{% set a = layout[s.id] %}<circle cx="{{ a[0] }}" cy="{{ a[1] }}" r="24" class="node"/><text x="{{ a[0] }}" y="{{ a[1] + 40 }}" text-anchor="middle">{{ s.name }}</text>{% endfor %}
+  </svg></section>
+{% endif %}
+
+{% if convo %}
+<section class="slab card"><h2>The conversation as a tree</h2>
+  <div class="scrollx"><svg viewBox="0 0 {{ convo.width }} {{ 40 + 60 * convo.lines|length }}" role="img" aria-label="Each message is a point to go back to; a fork is a second line">
+    {% for line in convo.lines %}{% set y = 30 + 60 * loop.index0 %}
+      <text x="4" y="{{ y - 10 }}" class="small">{{ line.name }}</text>
+      <line x1="20" y1="{{ y }}" x2="{{ 20 + 50 * line.points|length }}" y2="{{ y }}" class="hears"/>
+      {% for m in line.points %}<a href="/agents/{{ kind_id }}#m{{ m.id }}"><circle cx="{{ 30 + 50 * loop.index0 }}" cy="{{ y }}" r="9" class="node {{ 'me' if m.sender == 'owner' }}"><title>{{ "You" if m.sender == "owner" else "The agent" }}, {{ m.created_at }}</title></circle></a>{% endfor %}
+    {% endfor %}
+  </svg></div></section>
+{% endif %}
+
+{% if understanding %}
+<section class="slab card"><h2>Made while the understanding was worked out</h2>
+  {% for d in understanding %}<figure><figcaption>{{ d.title }} <small class="mut">{{ d.source }}</small></figcaption><pre class="mermaid">{{ d.diagram }}</pre></figure>{% endfor %}</section>
+{% endif %}
+
+<section class="slab card"><h2>Diagrams <span class="mut n">{{ made|length }}</span></h2>
+  {% for d in made %}<figure><figcaption>{{ d.title }} <small class="mut">{{ d.source }}{{ ": " ~ d.reason if d.reason }}</small></figcaption><pre class="mermaid">{{ d.diagram }}</pre></figure>
+  {% else %}<p class="note">None yet.</p>{% endfor %}</section>
+
+<section class="slab card"><h2>Agora suggests</h2>
+  {% for d in suggested %}
+  <form class="option slab" method="post" action="/visuals/{{ kind }}/{{ kind_id }}/make">
+    <p><b>{{ d.title }}</b> <span class="mut">{{ d.reason }}</span></p>
+    <input type="hidden" name="title" value="{{ d.title }}"><input type="hidden" name="reason" value="{{ d.reason }}">
+    <details><summary>Edit it first</summary><textarea name="diagram" rows="5" class="mono" aria-label="The diagram">{{ d.diagram }}</textarea></details>
+    <button class="btn small pri">Make it</button></form>
+  {% else %}<p class="note">No suggestion yet.</p>{% endfor %}
+  <form method="post" action="/visuals/{{ kind }}/{{ kind_id }}/suggest"><button class="btn small">Suggest diagrams</button></form>
+</section>
+<section class="slab card"><h2>Ask for your own</h2>
+  <form class="compose" method="post" action="/visuals/{{ kind }}/{{ kind_id }}/ask"><textarea name="text" rows="2" required placeholder="What should the diagram show?" aria-label="What should the diagram show?"></textarea><button class="btn pri">Draw it</button></form></section>
+<script type="module">
+  try { const m = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default; m.initialize({startOnLoad: false}); await m.run({querySelector: ".mermaid"}); } catch (e) { /* offline: the diagram's text stays readable */ }
+</script>
+{% endblock %}

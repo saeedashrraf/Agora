@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Type the code · Agora{% endblock %}
+{% block bar %}<span class="word">Agora</span>{% endblock %}
+{% block main %}
+<h1>Type the code</h1>
+<form class="slab card form" method="post" action="/device">
+  <p>This device has not opened Agora before. On the computer where Agora runs, open Settings for all projects and type the code shown there.</p>
+  <label for="dc">The code</label><input id="dc" name="code" inputmode="numeric" autocomplete="one-time-code" required>
+  <label for="dn">A name for this device</label><input id="dn" name="name" value="My phone">
+  {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
+  <p class="go"><button class="btn pri">Open Agora</button></p>
+</form>
+{% endblock %}

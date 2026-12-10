@@ -33,7 +33,7 @@ def go(client, level, level_id, action, back="/"):
 def in_flight(client, monkeypatch, seconds):
     """Start a project whose first call is still running."""
     from agora import providers, runner
-    monkeypatch.setattr(providers, "get", lambda: Slow(seconds))
+    monkeypatch.setattr(providers, "get", lambda *a: Slow(seconds))
     client.post("/models/refresh")
     client.post("/projects", data={"idea": "A booking page", "model": "claude-opus-5-5",
                                    "effort": "medium", "limit_amount": "20", "limit_unit": "money"})
@@ -96,7 +96,7 @@ def test_a_failed_agent_shows_a_red_mark_in_the_tree(agora, monkeypatch):
         async def complete(self, system, messages, model, effort=None, **given):
             raise providers.ProviderError("not signed in")
 
-    monkeypatch.setattr(providers, "get", lambda: Broken())
+    monkeypatch.setattr(providers, "get", lambda *a: Broken())
     start(agora)
     assert 'class="fail"' in agora.get("/projects/1/steps/1", params={"part": "tree"}).text
 
@@ -133,7 +133,7 @@ def test_a_reply_to_a_stopped_agent_resumes_it_and_the_levels_above(agora, monke
     go(agora, "project", 1, "stop")
     agora.quiet()
     assert store.get_project(1)["state"] == "Stopped"
-    monkeypatch.setattr(providers, "get", lambda: providers.StandIn())
+    monkeypatch.setattr(providers, "get", lambda *a: providers.StandIn())
     agora.post("/agents/1/messages", data={"text": "A booking page for my barber shop"})
     agora.quiet()
     agent = store.get_agent(1)

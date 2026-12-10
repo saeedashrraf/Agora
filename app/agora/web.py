@@ -10,12 +10,14 @@ from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Stre
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from . import config, db, providers, runner, say_back, store
+from . import config, councils, db, past, prompts, providers, repo, runner, say_back, steps, store, work
 
 HERE = Path(__file__).parent
 templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["read_say_back"] = say_back.read
 templates.env.globals["model_name"] = store.model_name
+templates.env.globals["parse"] = prompts.parse
+templates.env.globals["paths_of"] = lambda project_id: past.project_paths(project_id)
 
 GREEK = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
 
@@ -29,6 +31,17 @@ def shown(kind: str, item: dict) -> tuple[str, str]:
         return item["state"], {"Running": "go", "Paused": "pause", "Stopped": "stop"}.get(item["state"], "done")
     if kind == "task" and item["state"] == "Done":
         return "Done", "done"                       # a finished task stays finished
+    if kind == "council":
+        if item.get("run") == "Stopped":
+            return "Stopped", "stop"
+        if item.get("run") == "Paused":
+            return "Paused", "pause"
+        return {"Setup": ("Setup", "off"), "Ended": ("Ended", "done")}.get(item["state"], ("Running", "go"))
+    if kind == "subtask":
+        return item["state"], {"Accepted": "done", "Finished": "you", "Saying back": "you",
+                               "Working": "go", "Rejected": "stop"}.get(item["state"], "off")
+    if kind == "step" and item["state"] == "Finished":
+        return "Finished", "done"
     if run == "Stopped":
         return "Stopped", "stop"
     if kind == "agent":
@@ -36,7 +49,7 @@ def shown(kind: str, item: dict) -> tuple[str, str]:
             if item.get("held") or item.get("paused_reason") == "limit reached":
                 return "Limit reached", "pause"
             return ("Pausing" if item["state"] == "Thinking" else "Paused"), "pause"
-        return {"Thinking": ("Running", "go"), "Asks you": ("Asks you", "you"),
+        return {"Thinking": ("Running", "go"), "Asks you": ("Asks you", "you"), "Queued": ("Queued", "off"),
                 "Failed": ("Failed", "bad"), "Done": ("Done", "done"),
                 "Idle": ("Not started", "off")}.get(item["state"], (item["state"], "off"))
     if run == "Paused":
@@ -78,6 +91,20 @@ app = FastAPI(title="Agora", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
 
+@app.middleware("http")
+async def device_check(request: Request, call_next):
+    """Another device opens Agora only after typing the code once. Checked on
+    every request, so no data reaches a device that has not."""
+    from . import devices
+    path = request.url.path
+    if path.startswith("/static/") or path == "/device" or \
+            devices.allowed(request.client.host if request.client else None, request.cookies.get(devices.COOKIE)):
+        return await call_next(request)
+    if request.method == "GET" and not path.endswith("/events"):
+        return RedirectResponse("/device", status_code=303)
+    return HTMLResponse("Type the device code first.", status_code=403)
+
+
 def page(request: Request, name: str, **context) -> HTMLResponse:
     context["provider"] = config.provider_name()
     return templates.TemplateResponse(request, name, context)
@@ -89,12 +116,12 @@ def page(request: Request, name: str, **context) -> HTMLResponse:
 def all_projects(request: Request, part: str = ""):
     projects = [store.project_tree(p["id"]) for p in store.list_projects()]
     return page(request, "_projects_list.html" if part == "list" else "all_projects.html",
-                projects=projects)
+                projects=projects, deleted_count=len(past.deleted(kind="project")), clip=past.clipboard())
 
 
 @app.get("/projects/new", response_class=HTMLResponse)
-def new_project(request: Request):
-    return page(request, "new_project.html", **_model_fields())
+def new_project(request: Request, imported: str = "", address: str = ""):
+    return page(request, "new_project.html", imported=imported, address=address, **_model_fields())
 
 
 # ---------- the model list: fetched from the provider, never fixed in code
@@ -120,7 +147,7 @@ async def refresh_models(request: Request, model: str = Form(""), effort: str = 
     """Ask the provider for its models now, and keep the list."""
     problem = ""
     try:
-        store.save_models(await providers.list_models())
+        store.save_models(await providers.list_all_models())
     except providers.ProviderError as error:
         problem = str(error)
     if not problem and (store.models_without_price() or not store.prices_checked()[0]):
@@ -143,8 +170,8 @@ async def _files(uploads: list[UploadFile]) -> list[tuple[str, bytes]]:
 @app.post("/projects")
 async def create_project(idea: str = Form(...), model: str = Form(""), effort: str = Form(""),
                          limit_amount: float = Form(...), limit_unit: str = Form("money"),
-                         name: str = Form(""), links: str = Form(""),
-                         files: list[UploadFile] = File(default=[])):
+                         name: str = Form(""), links: str = Form(""), imported: str = Form(""),
+                         address: str = Form(""), files: list[UploadFile] = File(default=[])):
     if not idea.strip():
         raise HTTPException(400, "Type an idea first. It can be rough.")
     chosen = next((m for m in store.saved_models()[0] if m.id == model), None)
@@ -156,6 +183,11 @@ async def create_project(idea: str = Form(...), model: str = Form(""), effort: s
         raise HTTPException(400, "Give a spend limit above zero, in money or tokens.")
     made = store.create_project(idea, model, limit_amount, limit_unit, name, effort or None,
                                 files=await _files(files), links=_links(links))
+    if imported:
+        try:
+            repo.bring_in(made["project_id"], imported, address)
+        except ValueError as error:
+            raise HTTPException(400, str(error))
     runner.start_turn(made["agent_id"])
     return RedirectResponse(f"/projects/{made['project_id']}/steps/1", status_code=303)
 
@@ -175,18 +207,29 @@ def _frame(project_id: int, level: str, level_id: int, open_step: int | None) ->
         item = steps[level_id]
         up = f"/projects/{project_id}"
         path += [(tree["name"], up), (f"Step {item['number']}", None)]
-    elif level == "task":
+    elif level in ("task", "council"):
         step = steps[open_step]
-        item = next(t for t in step["tasks"] if t["id"] == level_id)
         up = f"/projects/{project_id}/steps/{step['number']}"
-        path += [(tree["name"], f"/projects/{project_id}"), (f"Step {step['number']}", up), (item["name"], None)]
+        path += [(tree["name"], f"/projects/{project_id}"), (f"Step {step['number']}", up)]
+        if level == "task":
+            item = next(t for t in step["tasks"] if t["id"] == level_id)
+            path.append((item["name"], None))
+        else:
+            task = next(t for t in step["tasks"] for c in t["councils"] if c["id"] == level_id)
+            item = next(c for c in task["councils"] if c["id"] == level_id)
+            path += [(task["name"], f"/tasks/{task['id']}"), (item["name"], None)]
+            up = f"/tasks/{task['id']}"
     else:
         step = steps[open_step]
         task = next(t for t in step["tasks"] for a in t["agents"] if a["id"] == level_id)
         item = next(a for a in task["agents"] if a["id"] == level_id)
-        up = f"/projects/{project_id}/steps/{step['number']}"
-        path += [(tree["name"], f"/projects/{project_id}"), (f"Step {step['number']}", up),
-                 (task["name"], None), (item["name"], None)]
+        up = f"/tasks/{task['id']}"
+        path += [(tree["name"], f"/projects/{project_id}"), (f"Step {step['number']}", f"/projects/{project_id}/steps/{step['number']}"),
+                 (task["name"], up)]
+        if item.get("council_id"):
+            council = next(c for c in task["councils"] if c["id"] == item["council_id"])
+            path.append((council["name"], f"/councils/{council['id']}"))
+        path.append((item["name"], None))
     return {"tree": tree, "project": tree, "level": level, "level_id": level_id,
             "here": (level, level_id), "open_step": open_step, "item": item,
             "path": path, "up": up}
@@ -214,6 +257,7 @@ async def run(level: str, level_id: int, action: str, back: str = Form("/")):
 @app.get("/projects/{project_id}", response_class=HTMLResponse)
 def project(request: Request, project_id: int, part: str = ""):
     context = _frame(project_id, "project", project_id, None)
+    context.update(files=repo.files_of(project_id), counts=_past_counts(project_id), clip=past.clipboard())
     return _framed(request, "project.html", "_project_live.html", part, context)
 
 
@@ -224,11 +268,22 @@ def _step_context(project_id: int, number: int) -> dict:
     if not step:
         raise HTTPException(404, "There is no such step.")
     context = _frame(project_id, "step", step["id"], step["id"])
-    agent = context["item"]["tasks"][1]["agents"][0]
-    context.update(step=context["item"], agent=agent,
-                   councils=[store.council(c["id"]) for c in context["item"]["councils"]],
-                   has_say_back=store.latest_say_back(agent["id"]) is not None)
+    item = context["item"]
+    agent = next((a for t in item["tasks"] if t.get("kind") == "understand" for a in t["agents"]
+                  if a["mode"] == "understand"), None)
+    context.update(step=item, agent=agent, row=step,
+                   councils=[councils.get(c["id"]) for c in item["councils"]],
+                   tasks={t["id"]: work.task(t["id"]) for t in item["tasks"]},
+                   has_say_back=bool(agent) and store.latest_say_back(agent["id"]) is not None,
+                   plan=steps.plan_of(step), proposed=steps.proposed_of(step),
+                   ready=steps.ready_to_finish(step), options=steps.options_of(step),
+                   clip=past.clipboard(), files=repo.files_of(project_id, "step", step["id"]),
+                   counts=_past_counts(project_id), problem=store.setting(f"problem-{project_id}", ""))
     return context
+
+
+def _past_counts(project_id: int) -> dict:
+    return {"history": len(past.history(project_id)), "deleted": len(past.deleted(project_id))}
 
 
 @app.get("/projects/{project_id}/steps/{number}", response_class=HTMLResponse)
@@ -250,6 +305,12 @@ def confirm(project_id: int):
 
 # ---------- an agent
 
+def talk_open(agent: dict) -> bool:
+    """Whether the owner can still write to the agent: not once Understanding
+    is confirmed (for its agents) or the step is finished."""
+    return agent["step_state"] != "Finished" and not (agent["mode"] == "understand" and agent["step_state"] == "Confirmed")
+
+
 def _agent_context(agent_id: int) -> dict:
     found = store.get_agent(agent_id)
     if not found:
@@ -257,11 +318,21 @@ def _agent_context(agent_id: int) -> dict:
     context = _frame(found["project_id"], "agent", agent_id, found["step_id"])
     held = next(((lvl, lid) for lvl, lid in store.chain(agent_id)
                  if (store._level_row(lvl, lid) or {}).get("paused_reason") == "limit reached"), None)
-    context.update(agent=found, messages=store.messages(agent_id),
+    council = councils.get(found["council_id"]) if found["council_id"] else None
+    sub = work.subtask(found["subtask_id"]) if found["subtask_id"] and found["mode"] == "work" else None
+    mine = {c["id"] for c in council["conversations"] if agent_id in c["members"]} if council else set()
+    context.update(agent=found, messages=store.messages(agent_id), talk_open=talk_open(found),
                    held=(held, store.level_name(*held)) if held else None,
                    requests=store.requests_for(agent_id), models=store.saved_models()[0],
-                   council=store.council(found["council_id"]) if found["council_id"] else None,
-                   prices=dict((p["model_id"], p) for p in store.prices()))
+                   council=council, prices=dict((p["model_id"], p) for p in store.prices()),
+                   council_talk=[t for t in councils.talk(council["id"]) if t["conversation_id"] in mine] if council else [],
+                   start_work=sub["id"] if sub and sub["state"] == "Saying back" and found["state"] == "Asks you" else None,
+                   paths=past.conversation_paths(agent_id), at_once=runner.at_once(),
+                   prompt=found["prompt"] or runner.default_prompt(found),
+                   given=store.material(found["project_id"]),
+                   made=[m for m in store.messages(agent_id) if m["sender"] == "agent" and
+                         ("report" in prompts.parse(m["text"]) or any(i["kind"] == "wrote" for i in m["looked_up"]))],
+                   changed=repo.files_of(found["project_id"], "agent", agent_id))
     return context
 
 
@@ -274,14 +345,14 @@ def _open_agent(agent_id: int) -> dict:
     agent = store.get_agent(agent_id)
     if not agent:
         raise HTTPException(404, "There is no such agent.")
-    if agent["step_state"] == "Confirmed":
-        raise HTTPException(409, "The understanding is confirmed. This conversation is closed.")
+    if not talk_open(agent):
+        raise HTTPException(409, "This conversation is closed: the understanding is confirmed or the step finished.")
     return agent
 
 
 @app.post("/agents/{agent_id}/messages", response_class=HTMLResponse)
 async def reply(request: Request, agent_id: int, text: str = Form(""), kind: str = Form("reply"),
-                links: str = Form(""), files: list[UploadFile] = File(default=[])):
+                links: str = Form(""), as_member: str = Form(""), files: list[UploadFile] = File(default=[])):
     """A message to the agent: a reply, comments on ticked lines of its
     say-back (one comment each), or a request to expand ticked lines.
     Material can come with a reply."""
@@ -309,6 +380,11 @@ async def reply(request: Request, agent_id: int, text: str = Form(""), kind: str
         text = (text or "I attached more material.") + note
     if not text:
         raise HTTPException(400, "Type a reply first.")
+    if as_member:
+        member = store.get_agent(int(as_member))
+        if not member or not agent["council_id"] or member["council_id"] != agent["council_id"]:
+            raise HTTPException(400, "Write as yourself or as a member of the same council.")
+        text = f"(Written by the person, as {member['name']})\n{text}"
     store.add_message(agent_id, "owner", text, kind=kind)
     store.clear_draft(agent_id)
     if agent["run"] != "Running":
@@ -376,11 +452,13 @@ def _settings_context(level: str, level_id: int) -> dict:
         open_step = level_id
     elif level == "task":
         open_step = store._level_row("task", level_id)["step_id"]
+    elif level == "council":
+        open_step = store._level_row("task", store._level_row("council", level_id)["task_id"])["step_id"]
     context = _frame(project_id, level, level_id, open_step)
     above = None
     if level == "step":
         above = ("the project", context["project"])
-    elif level == "task":
+    elif level in ("task", "council"):
         step = next(s for s in context["tree"]["steps"] if s["id"] == open_step)
         above = (f"step {step['number']}", step if step.get("model") else context["project"])
     context.update(models=store.saved_models()[0], above=above, settings_of=level,
@@ -394,7 +472,7 @@ async def refresh_prices(request: Request, model: str = Form("")):
     problem = ""
     if not store.saved_models()[0]:
         try:
-            store.save_models(await providers.list_models())
+            store.save_models(await providers.list_all_models())
         except providers.ProviderError as error:
             problem = str(error)
     if not problem:
@@ -477,8 +555,12 @@ def _prices_context(problem: str = "", model: str = "") -> dict:
 
 @app.get("/settings", response_class=HTMLResponse)
 def all_settings(request: Request, part: str = "", model: str = ""):
+    from . import devices, keys
     usage, checked_at = store.saved_usage()
-    context = dict(usage=usage, checked_at=checked_at, **_prices_context(model=model))
+    local = (request.client.host if request.client else "") in devices.LOCAL
+    context = dict(usage=usage, checked_at=checked_at, at_once=runner.at_once(), providers=keys.status(),
+                   device_code=devices.code() if local else None, devices=devices.listed(),
+                   **_prices_context(model=model))
     template = {"usage": "_usage.html", "prices": "_prices.html"}.get(part, "all_settings.html")
     return page(request, template, **context)
 
@@ -553,3 +635,9 @@ async def events(request: Request, project_id: int):
 
     return StreamingResponse(stream(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache"})
+
+
+from . import web_councils, web_more, web_past, web_repo, web_work  # noqa: E402  the other screens
+
+for _screens in (web_work, web_councils, web_past, web_repo, web_more):
+    app.include_router(_screens.router)

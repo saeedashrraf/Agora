@@ -1,11 +1,12 @@
 {% from "_run.html" import row_menu %}
+{% from "_ui.html" import paste, item_menu, files_card %}
+{% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
 {% if step.state == "Confirmed" %}
 <div class="slab card ask">
   <p><b>The understanding is confirmed.</b> It is saved with its discussion in the project's folder:
      <code>docs/understanding.md</code> and <code>docs/understanding-discussion.md</code>.</p>
-  <p class="note">The folder is {{ project.folder }}</p>
 </div>
-{% elif has_say_back and agent.state == "Asks you" %}
+{% elif agent and has_say_back and agent.state == "Asks you" and step.state == "Running" %}
 <form class="slab card ask" method="post" action="/projects/{{ project.id }}/steps/1/confirm">
   <p><b>The agent said the idea back.</b> Read it, reply if it is not right, and confirm when it is.</p>
   <span class="acts">
@@ -14,30 +15,115 @@
   </span>
 </form>
 {% endif %}
+{% if proposed %}
+<div class="slab card ask"><p><b>{{ "A change to the plan waits for you." if plan else "The plan waits for you." }}</b>
+  Nothing starts until you agree it.</p>
+  <span class="acts"><a class="btn pri" href="/projects/{{ project.id }}/steps/{{ step.number }}/plan">Open the plan</a></span></div>
+{% endif %}
+{% if ready %}
+<div class="slab card ask"><p><b>Every task in this step is done.</b> Mark the step finished? Its result and its discussion are then saved as two files.</p>
+  <span class="acts">
+    <form method="post" action="/steps/{{ step.id }}/finish"><button class="btn pri">Mark finished</button></form>
+    <form method="post" action="/steps/{{ step.id }}/not-yet"><button class="btn">Not yet</button></form>
+  </span></div>
+{% endif %}
+{% if step.state == "Finished" %}
+<div class="slab card ask next">
+  <p><b>Step {{ step.number }} is finished.</b> Its result: <a href="/projects/{{ project.id }}/open/docs/step-{{ step.number }}-result.md">docs/step-{{ step.number }}-result.md</a>,
+    and its discussion: <a href="/projects/{{ project.id }}/open/docs/step-{{ step.number }}-discussion.md">docs/step-{{ step.number }}-discussion.md</a>.</p>
+  {% if project.state != "Completed" and step is sameas project.current %}
+  <h3>What next?</h3>
+  {% for o in options %}
+  <form class="option slab" method="post" action="/steps/{{ step.id }}/next">
+    <p><b>{{ o.name }}</b> <span class="mut">{{ o.reason }}</span><br><small>Done when: {{ o.end }}</small></p>
+    <details><summary>Change it first</summary>
+      <label>Name <input name="name" value="{{ o.name }}" required></label>
+      <label>Its known end <input name="end" value="{{ o.end }}"></label></details>
+    <button class="btn pri small">Start this step</button>
+  </form>
+  {% else %}<p class="note">Agora is listing the options…</p>{% endfor %}
+  <span class="acts">
+    {% if options %}<form method="post" action="/steps/{{ step.id }}/options/council"><button class="btn">Send the options to a council</button></form>{% endif %}
+    <form method="post" action="/projects/{{ project.id }}/complete"><button class="btn">Finish the project</button></form>
+  </span>
+  {% endif %}
+</div>
+{% endif %}
 
 <div class="cards">
+  <section class="slab card">
+    <h2><svg class="ic"><use href="#i-step"/></svg>Plan</h2>
+    {% if step.number == 1 and not plan %}<p>Understanding has no plan to agree: its two tasks are fixed, Read the material and Say the idea back.</p>
+    {% else %}
+    <p>{% if plan %}{{ plan.tasks|length }} task{{ "s" if plan.tasks|length != 1 }}, agreed.{% elif proposed %}{{ proposed.tasks|length }} tasks proposed.{% else %}The Planner is proposing it.{% endif %}</p>
+    <p><a class="btn small" href="/projects/{{ project.id }}/steps/{{ step.number }}/plan">Open the plan</a></p>
+    {% endif %}
+  </section>
   <section class="slab card">
     <h2><svg class="ic"><use href="#i-task"/></svg>Tasks <span class="mut n">{{ step.tasks|length }}</span></h2>
     <ul class="rows">
     {% for task in step.tasks %}
-    {% set a = task.agents[0] if task.agents else none %}
-    {% set label, look = shown("agent", a) if a and task.state != "Done" else shown("task", task) %}
+    {% set label, look = shown("task", task) %}
+    {% set t = tasks[task.id] %}
     <li class="row">
-      <a class="name" {% if a %}href="/agents/{{ a.id }}"{% endif %}>{{ task.name }}
-        {% if a %}<small>{{ task.agents|map(attribute="name")|join(", ") }}{% if task.councils %}, in a council{% endif %}</small>{% endif %}</a>
+      <a class="name" href="/tasks/{{ task.id }}">{{ task.name }}
+        <small>{{ task.agents|map(attribute="name")|join(", ") }}{% if task.councils %}{{ ", " if task.agents }}{{ task.councils|length }} council{{ "s" if task.councils|length != 1 }}{% endif -%}
+        {% if t.progress.subtasks %}. {{ t.progress.accepted }} of {{ t.progress.subtasks }} subtasks accepted{% endif %}
+        {%- if task.added_by != "Agora" %}. Added by {{ "you" if task.added_by == "You" else task.added_by }}{% endif %}</small></a>
       {% if task.waiting %}<span class="count" title="{{ task.waiting }} wait on you">{{ task.waiting }}</span>{% endif %}
       <span class="stamp {{ look }}">{{ label }}</span>
-      {% if task.state != "Done" %}{{ row_menu("task", task.id, task.run, request.url.path, task.name) }}{% else %}<span class="rm-gap"></span>{% endif %}
+      {{ item_menu("task", task.id, task.name, task.run if task.state != "Done" else none, request.url.path) }}
     </li>
     {% endfor %}
     </ul>
+    {% if step.state != "Finished" %}
+    <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Add a task</summary>
+      <form class="form flat" method="post" action="/steps/{{ step.id }}/tasks">
+        <label for="nt-{{ step.id }}">Name</label><input id="nt-{{ step.id }}" name="name" required>
+        <label for="ng-{{ step.id }}">Its measurable end</label><input id="ng-{{ step.id }}" name="goal">
+        <p class="go"><button class="btn pri small">Add the task</button></p></form></details>
+    {{ paste(clip, "task", "step", step.id) }}
+    {% endif %}
   </section>
   <section class="slab card">
     <h2><svg class="ic"><use href="#i-council"/></svg>Councils <span class="mut n">{{ councils|length }}</span></h2>
-    {% for council in councils %}
-    <div class="council-in">{% include "_council_card.html" %}</div>
+    <ul class="rows">
+    {% for c in councils %}
+    {% set label, look = shown("council", c) %}
+    <li class="row"><a class="name" href="/councils/{{ c.id }}">{{ c.name }}<small>{{ c.members|length }} members, {{ c.task_name }}</small></a>
+      {% if c.waiting %}<span class="count" title="{{ c.waiting }} wait on you">{{ c.waiting }}</span>{% endif %}
+      <span class="stamp {{ look }}">{{ label }}</span>{{ item_menu("council", c.id, c.name, c.run if c.state != "Ended" else none, request.url.path) }}</li>
+    {% if c.comparison or step.number == 1 %}<li class="council-in">{% with council = c %}{% include "_council_card.html" %}{% endwith %}</li>{% endif %}
     {% else %}
-    <p class="note">No council yet. When an agent asks to add another agent and you approve, the two form a council in their task.</p>
+    <li class="note">No council yet. When an agent asks to add another agent and you approve, the two form a council in their task.</li>
     {% endfor %}
+    </ul>
+    {% if step.number == 1 and step.state == "Running" %}
+    <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Add agents to Understanding</summary>
+      <form class="form flat" method="post" action="/projects/{{ project.id }}/understanding/agents">
+        <p class="note">Each joins the Listener in a council and says the idea back first. Fill one row per agent.</p>
+        {% for n in range(3) %}<fieldset class="slab"><legend>Agent {{ n + 1 }}</legend>
+          <input name="name-{{ n }}" placeholder="Name" aria-label="Agent {{ n + 1 }} name">
+          <input name="role-{{ n }}" placeholder="Role" aria-label="Agent {{ n + 1 }} role">
+          <textarea name="background-{{ n }}" rows="2" placeholder="Background: experience, what it knows well, how it looks at problems" aria-label="Agent {{ n + 1 }} background"></textarea></fieldset>{% endfor %}
+        <p class="go"><button class="btn pri small">Add them</button></p></form></details>
+    {% endif %}
+    {% if step.state != "Finished" and step.tasks %}
+    <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Call a council</summary>
+      <form class="form flat" method="post" action="/councils/call">
+        <label for="cq-{{ step.id }}">The question</label><textarea id="cq-{{ step.id }}" name="question" rows="2" required></textarea>
+        <label for="cf-{{ step.id }}">Files that matter, one to a line</label><textarea id="cf-{{ step.id }}" name="files" rows="2" placeholder="docs/understanding.md"></textarea>
+        <label for="ct-{{ step.id }}">In the task</label><select id="ct-{{ step.id }}" name="task_id">{% for t in step.tasks %}<option value="{{ t.id }}" {{ "selected" if loop.last }}>{{ t.name }}</option>{% endfor %}</select>
+        <p class="note">Agora then suggests the seats and the way of discussing. Nothing starts until you start it.</p>
+        <p class="go"><button class="btn pri small">Call the council</button></p></form></details>
+    {% if clip and clip.kind == "council" %}<form class="inline" method="post" action="/paste/task/{{ step.tasks[-1].id }}">
+      <select name="as" aria-label="Paste how"><option value="stood">As it stood</option><option value="setup">Its setup only</option></select>
+      <button class="btn small">Paste the council into {{ step.tasks[-1].name }}</button></form>{% endif %}
+    {% endif %}
+  </section>
+  {{ files_card(files, project) }}
+  <section class="slab card">
+    <h2><svg class="ic"><use href="#i-source"/></svg>More</h2>
+    <p><a href="/visuals/step/{{ step.id }}">Visuals</a> · <a href="/past/step/{{ step.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p>
   </section>
 </div>
