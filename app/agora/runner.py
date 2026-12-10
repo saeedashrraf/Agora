@@ -97,10 +97,14 @@ async def _turn(agent_id: int) -> None:
 
 
 def _tools(agent: dict) -> dict:
+    """In any step, an agent may edit files and run commands in the project
+    folder. A worker waits until the owner says Start the work; a checking
+    agent only looks; council members only talk."""
     mode = agent["mode"]
-    if mode == "join" or (mode == "work" and (work.subtask(agent["subtask_id"]) or {}).get("state") == "Working"):
+    if mode in ("understand", "plan", "join") or \
+            (mode == "work" and (work.subtask(agent["subtask_id"]) or {}).get("state") == "Working"):
         return {"work": True}
-    return {"look": mode in ("understand", "plan", "work", "check", "whole")}
+    return {"look": mode in ("work", "check", "whole")}
 
 
 async def _work(agent_id: int) -> None:

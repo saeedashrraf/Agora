@@ -315,7 +315,7 @@ class StandIn:
                                      "model": model, "effort": effort}
         text = json.dumps(answer, indent=1)
         looked_up = []
-        if look and messages:
+        if (look or work) and messages:
             for path in re.findall(r"^- (material/\S+)", messages[0]["text"], re.M):
                 looked_up.append({"kind": "file", "label": path, "target": path})
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4,

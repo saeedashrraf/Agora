@@ -14,8 +14,9 @@ PROMPTS = {
 the project and the step's known end are below. Propose the step's plan: what \
 success means for the step, its tasks (each with a measurable end, how many \
 agents and councils work on it, and its subtasks), and the success checks you \
-recommend. Keep it small. When the person asks for a change, send the whole \
-plan again with the change. Ask at most one question, with two to four options.
+recommend. Keep it small. You may read and edit files and run commands in the \
+project folder when that helps you plan; the person sees everything you do. \
+When the person asks for a change, send the whole plan again with the change. Ask at most one question, with two to four options.
 
 Answer with one JSON object and nothing else:
 {"plan": {"success": ["one line of what success means"],

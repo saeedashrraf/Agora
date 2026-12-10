@@ -50,11 +50,10 @@ the Agent SDK, so a newer model may need a newer SDK: `uv sync --upgrade`.
 
 ### What the agents may do
 
-An agent in Understanding, a Planner and a checking agent read the material
-(in the project folder's `material/`) and may search and open web pages; they
-change nothing. An agent working on a subtask says it back first; once you
-press Start the work, it may also write files and run commands, inside the
-project folder only. Every file it writes and every command it runs is shown
+In any step, agents may read the material (in the project folder's
+`material/`), search and open web pages, edit files and run commands, inside
+the project folder only. An agent working on a subtask says it back first and
+starts when you press Start the work. A checking agent only looks. Every file it writes and every command it runs is shown
 under its message and in What it made, and each change is committed under its
 name, so Source on a file leads back to that message. Council members only
 talk; they never carry out the work.

@@ -170,6 +170,32 @@ def test_N28_open_source_and_not_only_for_coding(agora):
         pytest.xfail("No licence file in the repo yet: the owner picks the open-source licence.")
 
 
+def test_agents_in_any_step_may_edit_files_and_run_commands_and_it_is_shown(monkeypatch):
+    """Decided 2026-12-10: in any step the agents can run commands and edit files.
+    A worker starts when the owner says so; a checking agent only looks; council members only talk."""
+    from agora import providers, runner
+    for mode in ("understand", "plan", "join"):
+        assert runner._tools({"mode": mode, "subtask_id": None}) == {"work": True}
+    assert runner._tools({"mode": "check", "subtask_id": None}) == {"look": True}
+    assert runner._tools({"mode": "member", "subtask_id": None}) == {"look": False}
+    seen = {}
+
+    async def fake_query(prompt, options):
+        seen["options"] = options
+        from claude_agent_sdk import AssistantMessage, ResultMessage, ToolUseBlock
+        yield AssistantMessage(content=[ToolUseBlock(id="1", name="Write", input={"file_path": "/p/notes.md"}),
+                                        ToolUseBlock(id="2", name="Bash", input={"command": "ls"})], model="m")
+        yield ResultMessage(subtype="success", duration_ms=1, duration_api_ms=1, is_error=False, num_turns=2,
+                            session_id="s", usage={"input_tokens": 1, "output_tokens": 1}, result="{}")
+
+    import claude_agent_sdk
+    monkeypatch.setattr(claude_agent_sdk, "query", fake_query)
+    reply = asyncio.run(providers.ClaudePlan().complete("sys", [{"sender": "owner", "text": "hi"}], "m",
+                                                        folder="/p", work=True))
+    assert {"Write", "Edit", "Bash"} <= set(seen["options"].allowed_tools) and seen["options"].hooks
+    assert [(i["kind"], i["label"]) for i in reply.looked_up] == [("wrote", "notes.md"), ("ran", "ls")]
+
+
 def test_every_requirement_has_a_test():
     for module in ("test_1_all_projects", "test_2_frame", "test_3_project", "test_4_step", "test_5_task",
                    "test_6_council", "test_7_agent", "test_8_past", "test_9_across"):
