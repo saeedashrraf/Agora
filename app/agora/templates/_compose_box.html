@@ -1,0 +1,16 @@
+{# The send box: a message, and material to add. draft fills it (after Stop, or a suggested answer). #}
+<form id="compose" class="compose-box" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
+      hx-encoding="multipart/form-data"
+      hx-on::after-request="if (event.detail.successful) { this.elements.text.value = ''; this.elements.files.value = ''; this.elements.links.value = ''; this.querySelector('details').open = false; }">
+  {% if draft and suggested %}<p class="note">A suggested answer. Check it and change it before sending.</p>{% endif %}
+  <div class="compose">
+    <textarea name="text" rows="{{ 4 if draft else 2 }}" placeholder="Message {{ agent.name }}"
+              aria-label="Message {{ agent.name }}" {% if draft %}autofocus{% endif %}>{{ draft or '' }}</textarea>
+    <button class="btn pri">Send</button>
+  </div>
+  <details class="attach">
+    <summary><svg class="ic"><use href="#i-in"/></svg>Attach material</summary>
+    <input name="files" type="file" multiple aria-label="Files to attach">
+    <textarea name="links" rows="2" class="short" placeholder="Links, one to a line" aria-label="Links, one to a line"></textarea>
+  </details>
+</form>

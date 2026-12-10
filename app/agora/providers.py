@@ -10,16 +10,38 @@ touching the rest.
 import asyncio
 import json
 import os
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import quote_plus
 
-from . import config
+from . import config, say_back
 
 
 @dataclass
 class Reply:
     text: str                 # exactly what the model returned
-    tokens: int = 0
-    money: float = 0.0
+    tokens_in: int = 0        # tokens read, new ones only
+    tokens_out: int = 0       # tokens written
+    cache_write: int = 0      # tokens put in the prompt cache
+    cache_read: int = 0       # tokens read back from the prompt cache
+    looked_up: list[dict] = field(default_factory=list)  # {kind, label, target}
+
+    @property
+    def tokens(self) -> int:
+        return self.tokens_in + self.tokens_out + self.cache_write + self.cache_read
+
+    def money(self, input_per_m: float, output_per_m: float) -> float:
+        """What the call costs at these prices. The cache is priced as Anthropic
+        prices it: writing at 1.25 times the input price, reading at 0.1 times."""
+        return (self.tokens_in + self.cache_write * 1.25 + self.cache_read * 0.1) * input_per_m / 1e6 \
+            + self.tokens_out * output_per_m / 1e6
+
+
+# The tools an agent may use to look things up. It can read, search and open
+# pages, and cannot change anything.
+LOOK_TOOLS = ["Read", "Glob", "Grep", "WebSearch", "WebFetch"]
+NO_TOOLS = ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "Task", "TodoWrite"]
 
 
 @dataclass
@@ -73,6 +95,52 @@ async def list_models() -> list[Model]:
     return models
 
 
+async def plan_usage() -> dict:
+    """How much of the person's Claude plan is used, as Claude Code reports it:
+    rows such as the 5-hour window, the weekly windows, and a model's own
+    weekly window. Claude Code marks this request experimental."""
+    try:
+        from claude_agent_sdk import ClaudeAgentOptions, ClaudeSDKClient
+        options = ClaudeAgentOptions(max_turns=1, allowed_tools=[])
+        async with ClaudeSDKClient(options=options) as client:
+            answer = await client._query._send_control_request(
+                {"subtype": "get_usage", "skip_behaviors": True}, timeout=30)
+    except Exception as error:
+        raise ProviderError(f"Claude Code did not give the plan usage: {error}") from error
+    return read_plan_usage(answer or {})
+
+
+def read_plan_usage(answer: dict) -> dict:
+    """Turn Claude Code's answer into rows to show: label, percent, resets."""
+    limits = answer.get("rate_limits")
+    rows = []
+    if isinstance(limits, dict) and isinstance(limits.get("limits"), list):
+        for row in limits["limits"]:   # the server's own rows, shown as sent
+            scope = row.get("scope") or {}
+            scoped = (scope.get("model") or scope.get("surface") or {}).get("display_name")
+            label = {"session": "5-hour window", "weekly_all": "Weekly, all models"}.get(row.get("kind"))
+            if not label:
+                label = f"Weekly, {scoped}" if scoped else str(row.get("kind") or "Limit").replace("_", " ")
+            rows.append({"label": label, "percent": row.get("percent"), "resets_at": row.get("resets_at"),
+                         "severity": row.get("severity") or "normal"})
+    elif isinstance(limits, dict):     # the older shape: one entry per window
+        names = {"five_hour": "5-hour window", "seven_day": "Weekly, all models",
+                 "seven_day_opus": "Weekly, Opus", "seven_day_sonnet": "Weekly, Sonnet"}
+        for key, value in limits.items():
+            if isinstance(value, dict) and value.get("utilization") is not None:
+                label = names.get(key) or "Weekly, " + key.removeprefix("seven_day_").replace("_", " ").title()
+                rows.append({"label": label, "percent": value.get("utilization"),
+                             "resets_at": value.get("resets_at"), "severity": "normal"})
+    return {"available": bool(answer.get("rate_limits_available")) and bool(rows),
+            "plan": answer.get("subscription_type"), "rows": rows}
+
+
+def prices_in(about: str) -> tuple[float, float] | None:
+    """Read '$4/$20 per Mtok' from what Claude Code says of a model."""
+    found = re.search(r"\$([\d.]+)\s*/\s*\$([\d.]+)\s*per\s*Mtok", about)
+    return (float(found.group(1)), float(found.group(2))) if found else None
+
+
 class StandIn:
     """Answers by itself. For trying Agora out and for the tests. It calls no
     model, so what it says is canned and not a real understanding."""
@@ -80,42 +148,65 @@ class StandIn:
     name = "stand-in"
 
     async def complete(self, system: str, messages: list[dict], model: str,
-                       effort: str | None = None) -> Reply:
+                       effort: str | None = None, folder: str | None = None,
+                       look: bool = False) -> Reply:
         # AGORA_STANDIN_DELAY holds each answer back, so Pause and Stop can be tried on a call in flight.
         await asyncio.sleep(float(os.environ.get("AGORA_STANDIN_DELAY", "0")))
-        idea = messages[0]["text"].split("\n\n", 1)[-1].strip()
-        replies = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
-        if not replies:
-            answer = {
-                "understood": f"You want this: {idea}",
-                "assumptions": ["It is for people who are not technical.",
-                                "A first version is wanted soon."],
-                "flags": ["This is a stand-in agent. No model was asked."],
-                "question": {"text": "Who is it for first?",
-                             "options": ["Customers", "My own team", "Only me"]},
-            }
+        last = messages[-1]["text"] if messages else ""
+        if system.startswith(say_back.COMPARE_MARK):
+            answer = {"shared": ["It is a returns portal for customers."],
+                      "differ": ["Whether a photo is needed for every return."]}
+        elif system.startswith(say_back.SUGGEST_MARK):
+            text = "Customers first, then my own team."
+            return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
+        elif last.startswith(say_back.EXPAND):
+            line = last[len(say_back.EXPAND):].strip().strip("“”\"")
+            answer = {"expanded": line, "detail": f"More on this: {line} This is a stand-in, so the detail is canned."}
         else:
+            idea = messages[0]["text"].split("\n\n", 1)[-1].split("\n\nMaterial:")[0].strip()
+            replies = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
             answer = {
-                "understood": f"You want this: {idea} You added: {replies[-1]}",
-                "assumptions": ["A first version is wanted soon."],
+                "understood": f"You want this: {idea}" + (f" You added: {replies[-1]}" if replies else ""),
+                "assumptions": ["It is for people who are not technical.", "A first version is wanted soon."][len(replies) > 0:],
                 "flags": ["This is a stand-in agent. No model was asked."],
-                "question": None,
+                "question": None if replies else {"text": "Who is it for first?",
+                                                  "options": ["Customers", "My own team", "Only me"]},
+                "request": None,
             }
-        return Reply(text=json.dumps(answer, indent=1))
+            if "[ask for an agent]" in idea and not replies and "You join to help" not in messages[0]["text"]:
+                answer["request"] = {"job": "Check what other shops do for returns",
+                                     "reason": "I cannot tell how strict the rules should be.",
+                                     "name": "Scout", "role": "Looks at how others handle returns",
+                                     "background": "Has run support for an online shop.",
+                                     "model": model, "effort": effort}
+        text = json.dumps(answer, indent=1)
+        looked_up = []
+        if look and messages:
+            for path in re.findall(r"^- (material/\S+)", messages[0]["text"], re.M):
+                looked_up.append({"kind": "file", "label": path, "target": path})
+        return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4,
+                     looked_up=looked_up)
+
+
+def _count(system: str, messages: list[dict]) -> int:
+    """The stand-in's rough token count: four letters a token."""
+    return (len(system) + sum(len(m["text"]) for m in messages)) // 4
 
 
 class ClaudePlan:
     """Uses the person's Claude plan through the Claude Agent SDK. It needs
-    Claude Code installed and signed in on this computer. No tools are given
-    to the model here: it only reads and answers."""
+    Claude Code installed and signed in on this computer. With look=True the
+    model may read files in the project folder and search and open web pages;
+    it can never change anything."""
 
     name = "claude-plan"
 
     async def complete(self, system: str, messages: list[dict], model: str,
-                       effort: str | None = None) -> Reply:
+                       effort: str | None = None, folder: str | None = None,
+                       look: bool = False) -> Reply:
         try:
             from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions,
-                                          ResultMessage, TextBlock, query)
+                                          ResultMessage, TextBlock, ToolUseBlock, query)
         except ImportError as error:
             raise ProviderError(
                 "The Claude Agent SDK is not installed. Run: pip install claude-agent-sdk"
@@ -125,23 +216,55 @@ class ClaudePlan:
             system_prompt=system,
             model=model,
             effort=effort or None,
-            max_turns=1,
-            allowed_tools=[],
+            max_turns=12 if look else 1,
+            allowed_tools=LOOK_TOOLS if look else [],
+            disallowed_tools=NO_TOOLS,
+            cwd=folder if look and folder else None,
         )
-        text, tokens, money = [], 0, 0.0
+        texts, looked_up, reply = [], [], Reply(text="")
         try:
             async for message in query(prompt=_as_one_prompt(messages), options=options):
                 if isinstance(message, AssistantMessage):
-                    text += [b.text for b in message.content if isinstance(b, TextBlock)]
+                    said = [b.text for b in message.content if isinstance(b, TextBlock)]
+                    if said:
+                        texts.append("".join(said))
+                    for block in message.content:
+                        if isinstance(block, ToolUseBlock):
+                            item = _looked_up(block.name, block.input or {}, folder)
+                            if item and item not in looked_up:
+                                looked_up.append(item)
                 elif isinstance(message, ResultMessage):
                     usage = message.usage or {}
-                    tokens = int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0))
-                    money = float(message.total_cost_usd or 0.0)
+                    reply.tokens_in = int(usage.get("input_tokens", 0))
+                    reply.tokens_out = int(usage.get("output_tokens", 0))
+                    reply.cache_write = int(usage.get("cache_creation_input_tokens", 0))
+                    reply.cache_read = int(usage.get("cache_read_input_tokens", 0))
+                    if getattr(message, "result", None):
+                        texts.append(message.result)
         except Exception as error:  # the SDK raises several kinds; all mean "no answer"
             raise ProviderError(f"Claude did not answer: {error}") from error
-        if not text:
+        if not texts:
             raise ProviderError("Claude returned no text.")
-        return Reply(text="".join(text), tokens=tokens, money=money)
+        reply.text = texts[-1]          # its last words; earlier ones were said while looking
+        reply.looked_up = looked_up
+        return reply
+
+
+def _looked_up(tool: str, given: dict, folder: str | None) -> dict | None:
+    """What a tool call looked at, as a link to show under the say-back."""
+    if tool == "Read" and given.get("file_path"):
+        path = Path(given["file_path"])
+        try:
+            label = str(path.resolve().relative_to(Path(folder).resolve())) if folder else path.name
+        except ValueError:
+            return None             # outside the project folder: not shown
+        return {"kind": "file", "label": label, "target": label}
+    if tool == "WebFetch" and given.get("url"):
+        return {"kind": "page", "label": given["url"], "target": given["url"]}
+    if tool == "WebSearch" and given.get("query"):
+        return {"kind": "search", "label": given["query"],
+                "target": "https://duckduckgo.com/?q=" + quote_plus(given["query"])}
+    return None
 
 
 def _as_one_prompt(messages: list[dict]) -> str:
@@ -153,7 +276,7 @@ def _as_one_prompt(messages: list[dict]) -> str:
     earlier = "\n\n".join(f"{who[m['sender']]} said:\n{m['text']}" for m in messages[:-1])
     return (f"The conversation so far:\n\n{earlier}\n\n"
             f"The person now says:\n{messages[-1]['text']}\n\n"
-            "Say the idea back again, in the same JSON form.")
+            "Answer as your instructions say, in JSON only.")
 
 
 def get():

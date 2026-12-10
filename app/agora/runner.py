@@ -19,32 +19,91 @@ EVERYTHING = 0  # listeners on All projects hear every project
 
 
 def start_turn(agent_id: int) -> None:
-    """Give the agent its turn, unless it is taking one or is not running."""
+    """Give the agent its turn, unless it is taking one, is not running, or a
+    spend limit above it is reached. Then the level whose limit is reached is
+    paused, marked 'limit reached', and waits for the owner."""
     running = _turns.get(agent_id)
     if running and not running.done():
         return
     agent = store.get_agent(agent_id)
     if not agent or agent["run"] != "Running":
         return
+    if _hold_at_limit(agent_id):
+        return
     store.set_agent(agent_id, "Thinking")
     _turns[agent_id] = asyncio.create_task(_turn(agent_id))
+
+
+def _hold_at_limit(agent_id: int) -> bool:
+    reached = store.limit_reached(agent_id)
+    if not reached:
+        return False
+    store.set_run(*reached, "Paused", reason="limit reached")
+    tell(store.project_of(*reached))
+    return True
+
+
+def _instructions(agent: dict) -> str:
+    models = [(m.id, m.efforts) for m in store.saved_models()[0]]
+    return say_back.system_prompt(models, agent.get("role") if agent.get("council_id") else None,
+                                  agent.get("background"))
 
 
 async def _turn(agent_id: int) -> None:
     agent = store.get_agent(agent_id)
     try:
         reply = await providers.get().complete(
-            say_back.SYSTEM_PROMPT, store.messages(agent_id), agent["model"], agent["effort"])
+            _instructions(agent), store.messages(agent_id), agent["model"], agent["effort"],
+            folder=agent["project_folder"], look=True)
     except asyncio.CancelledError:
         raise  # Stop: nothing is kept; stop() puts the message back in the send box
     except providers.ProviderError as error:
         # Only this agent stops; the rest of the work carries on.
         store.set_agent(agent_id, "Failed", str(error))
     else:
-        store.add_message(agent_id, "agent", reply.text)   # stored unchanged
-        store.add_spend(agent_id, reply.tokens, reply.money)
+        said = say_back.read(reply.text)
+        message_id = store.add_message(agent_id, "agent", reply.text,   # stored unchanged
+                                       kind="expand" if said.expanded is not None else "say",
+                                       looked_up=reply.looked_up)
+        store.add_spend(agent_id, reply)
+        if said.request:
+            store.create_request(agent_id, message_id, said.request)
         store.set_agent(agent_id, "Asks you")
+        if agent["council_id"] and said.is_say_back:
+            await _compare(agent["council_id"], agent_id)
+        _hold_at_limit(agent_id)   # the limit is checked again, so the next call cannot start
     tell(agent["project_id"])
+
+
+async def _compare(council_id: int, by_agent: int) -> None:
+    """Once every member of a council has said the idea back, a model call
+    lists what they share and where they differ. It runs on the agent that
+    just answered, and counts toward its spend."""
+    found = store.council(council_id)
+    said = {a["name"]: store.latest_say_back(a["id"]) for a in found["members"]}
+    if len(said) < 2 or any(s is None for s in said.values()):
+        return
+    text = "\n\n".join(f"{name} said the idea back:\n{s.understood}\nAssumed: {'; '.join(s.assumptions)}"
+                        for name, s in said.items())
+    agent = store.get_agent(by_agent)
+    try:
+        reply = await providers.get().complete(
+            say_back.COMPARE_PROMPT, [{"sender": "owner", "text": text}], agent["model"], agent["effort"])
+    except providers.ProviderError:
+        return
+    store.add_spend(by_agent, reply)
+    store.save_comparison(council_id, reply.text)
+
+
+async def suggest_answer(agent_id: int) -> str:
+    """Draft an answer to the agent's question, for the owner to check. Not
+    put in the conversation; its spend counts toward the agent."""
+    agent = store.get_agent(agent_id)
+    reply = await providers.get().complete(say_back.SUGGEST_PROMPT, store.messages(agent_id),
+                                           agent["model"], agent["effort"])
+    store.add_spend(agent_id, reply)
+    tell(agent["project_id"])
+    return reply.text.strip()
 
 
 # ---------- pause, stop, resume

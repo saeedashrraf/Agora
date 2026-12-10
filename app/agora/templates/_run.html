@@ -20,6 +20,10 @@
   <div class="pop slab">
     <p class="grp">Run</p>
     {{ buttons(level, level_id, run, back, cls="mi") }}
+    {% if level in ("step", "task") %}
+    <p class="grp">View</p>
+    <a class="mi" href="/settings/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+    {% endif %}
   </div>
 </details>
 {% endmacro %}

@@ -17,10 +17,10 @@ class Slow:
     def __init__(self, seconds):
         self.seconds = seconds
 
-    async def complete(self, system, messages, model, effort=None):
+    async def complete(self, system, messages, model, effort=None, **given):
         from agora import providers
         await asyncio.sleep(self.seconds)
-        return await providers.StandIn().complete(system, messages, model, effort)
+        return await providers.StandIn().complete(system, messages, model, effort, **given)
 
 
 def go(client, level, level_id, action, back="/"):
@@ -46,8 +46,8 @@ def test_project_screen_shows_the_steps_card(agora):
     start(agora)
     page = agora.get("/projects/1").text
     assert "Steps" in page and "Understanding" in page and "Step 1, running" in page
-    assert "1 agent" in page and "1 wait on you" in page          # current step: agents, waiting
-    assert "1 waits on you" in page                                 # whole project's count
+    assert "1 agent" in page and page.count("1 waits on you") == 1  # the step's own count, written once
+    assert 'class="pill"' not in page                              # no total on the card
 
 
 def test_tree_is_on_project_screens_and_not_on_all_projects(agora):
@@ -93,7 +93,7 @@ def test_a_failed_agent_shows_a_red_mark_in_the_tree(agora, monkeypatch):
     from agora import providers
 
     class Broken:
-        async def complete(self, system, messages, model, effort=None):
+        async def complete(self, system, messages, model, effort=None, **given):
             raise providers.ProviderError("not signed in")
 
     monkeypatch.setattr(providers, "get", lambda: Broken())

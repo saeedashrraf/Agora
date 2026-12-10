@@ -45,6 +45,23 @@ and each model's effort levels, by itself the first time and again when you
 press Refresh models. The list comes from the Claude Code that ships inside
 the Agent SDK, so a newer model may need a newer SDK: `uv sync --upgrade`.
 
+### What the agents may do
+
+An agent in Understanding reads the material you attach (saved in the
+project folder's `material/`) and may search and open web pages. It cannot
+change anything: Agora gives it only tools that read. What it looked up is
+linked under its say-back.
+
+### Spend, limits and your plan
+
+Each call's tokens are counted at the prices in Settings for all projects
+(filled in from Claude Code; you can change them). On your Claude plan no
+money is charged; the money shown is what the same use would cost at those
+prices. A level that reaches its spend limit pauses, marked "limit reached".
+
+Settings for all projects also shows your plan's usage, through a request
+Claude Code marks experimental; it may change shape in a later Claude Code.
+
 ### Open it on your phone
 
 ```

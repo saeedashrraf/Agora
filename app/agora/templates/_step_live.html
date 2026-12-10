@@ -24,7 +24,7 @@
     {% set label, look = shown("agent", a) if a and task.state != "Done" else shown("task", task) %}
     <li class="row">
       <a class="name" {% if a %}href="/agents/{{ a.id }}"{% endif %}>{{ task.name }}
-        {% if a %}<small>{{ a.name }}</small>{% endif %}</a>
+        {% if a %}<small>{{ task.agents|map(attribute="name")|join(", ") }}{% if task.councils %}, in a council{% endif %}</small>{% endif %}</a>
       {% if task.waiting %}<span class="count" title="{{ task.waiting }} wait on you">{{ task.waiting }}</span>{% endif %}
       <span class="stamp {{ look }}">{{ label }}</span>
       {% if task.state != "Done" %}{{ row_menu("task", task.id, task.run, request.url.path, task.name) }}{% else %}<span class="rm-gap"></span>{% endif %}
@@ -33,7 +33,11 @@
     </ul>
   </section>
   <section class="slab card">
-    <h2><svg class="ic"><use href="#i-council"/></svg>Councils <span class="mut n">0</span></h2>
-    <p class="note">No council yet. Councils come in slice 8.</p>
+    <h2><svg class="ic"><use href="#i-council"/></svg>Councils <span class="mut n">{{ councils|length }}</span></h2>
+    {% for council in councils %}
+    <div class="council-in">{% include "_council_card.html" %}</div>
+    {% else %}
+    <p class="note">No council yet. When an agent asks to add another agent and you approve, the two form a council in their task.</p>
+    {% endfor %}
   </section>
 </div>

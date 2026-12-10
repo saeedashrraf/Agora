@@ -25,7 +25,7 @@
     </select>
   </div>
 </div>
-{% if model %}<p class="note">{{ model.about }}</p>{% endif %}
+{% if model %}<p class="note" id="model-price" data-in="{{ price[0] }}" data-out="{{ price[1] }}" data-name="{{ model.name }}">{{ model.about }}</p>{% endif %}
 {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
 <p class="note">
   <button type="button" class="btn small" hx-post="/models/refresh" hx-target="#model-fields"

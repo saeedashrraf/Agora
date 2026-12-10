@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Settings for all projects · Agora{% endblock %}
+{% block bar %}
+<a class="word" href="/">Agora</a>
+<nav class="path" aria-label="Where you are"><a href="/">All projects</a><span aria-hidden="true"> / </span><b>Settings</b></nav>
+{% endblock %}
+{% block main %}
+<h1>Settings for all projects</h1>
+<div class="cards">
+  <section class="slab card" id="usage" hx-post="/settings/usage" hx-trigger="load" hx-swap="innerHTML">
+    {% include "_usage.html" %}
+  </section>
+
+  <form class="slab card prices" method="post" action="/settings/prices">
+    <h2><svg class="ic"><use href="#i-coin"/></svg>Prices</h2>
+    <p class="note">Dollars per million tokens. Agora counts each call's tokens at these prices to show spend in money.
+      They are filled in from what Claude Code reports; a price you change stays as you set it.</p>
+    {% if prices %}
+    <table>
+      <thead><tr><th scope="col">Model</th><th scope="col">In</th><th scope="col">Out</th></tr></thead>
+      <tbody>
+      {% for p in prices %}
+      <tr>
+        <th scope="row">{{ p.name }}{% if p.edited %} <small class="mut">set by you</small>{% endif %}</th>
+        <td><input type="number" step="any" min="0" name="in-{{ p.model_id }}" value="{{ '%g'|format(p.input_per_m) }}" aria-label="{{ p.name }}, price in"></td>
+        <td><input type="number" step="any" min="0" name="out-{{ p.model_id }}" value="{{ '%g'|format(p.output_per_m) }}" aria-label="{{ p.name }}, price out"></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="go"><button class="btn pri">Save prices</button></p>
+    {% else %}
+    <p>No prices yet. Open <a href="/projects/new">New project</a> once to fetch the models and their prices.</p>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

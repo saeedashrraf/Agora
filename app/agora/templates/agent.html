@@ -11,19 +11,43 @@
       {% include "_agent_live.html" %}
     </div>
     {% if agent.step_state != "Confirmed" %}
-    <form class="compose" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
-          hx-on::after-request="if (event.detail.successful) this.elements.text.value = ''">
-      <textarea name="text" rows="{{ 4 if agent.draft else 2 }}" placeholder="Message {{ agent.name }}" required
-                aria-label="Message {{ agent.name }}" {% if agent.draft %}autofocus{% endif %}>{{ agent.draft or '' }}</textarea>
-      <button class="btn pri">Send</button>
-    </form>
+    {% with draft = agent.draft, suggested = false %}{% include "_compose_box.html" %}{% endwith %}
     {% else %}
     <p class="note">The understanding is confirmed. This conversation is closed.</p>
     {% endif %}
   </section>
 
+  <div class="side">
   <aside class="slab card idc" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=card">
     {% include "_agent_card.html" %}
   </aside>
+  <details class="slab card idset">
+    <summary><svg class="ic"><use href="#i-settings"/></svg>Model, effort and limit</summary>
+    {% set own = (agent.limit_amount, agent.limit_unit or "money") if agent.limit_amount else none %}
+    <form class="form flat" method="post" action="/agents/{{ agent.id }}/settings">
+      <label for="ag-model">Model</label>
+      <select id="ag-model" name="model" hx-get="/settings/fields" hx-target="#ag-effort" hx-trigger="change" hx-include="this">
+        {% for m in models %}<option value="{{ m.id }}" {% if m.id == agent.model %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+      </select>
+      <div id="ag-effort">{% with chosen = models|selectattr("id", "equalto", agent.model)|first, effort = agent.effort, inherit = "" %}{% include "_effort_box.html" %}{% endwith %}</div>
+      <label for="ag-limit">Its own spend limit</label>
+      <div class="pair">
+        <input id="ag-limit" name="limit_amount" type="number" min="0.01" step="any" placeholder="None of its own"
+               value="{{ '%g'|format(own[0]) if own else '' }}">
+        <select name="limit_unit" aria-label="Unit of the spend limit">
+          <option value="money" {% if own and own[1] == "money" %}selected{% endif %}>dollars</option>
+          <option value="tokens" {% if own and own[1] == "tokens" %}selected{% endif %}>tokens</option>
+        </select>
+      </div>
+      <p class="note">A new model is used from its next answer. With no limit of its own, its spend counts toward the task's.</p>
+      <p class="go"><button class="btn pri small">Save</button></p>
+    </form>
+  </details>
+  {% if council %}
+  <section class="slab card council" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=council">
+    {% include "_council_card.html" %}
+  </section>
+  {% endif %}
+  </div>
 </div>
 {% endblock %}

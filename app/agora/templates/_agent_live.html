@@ -1,34 +1,109 @@
+{% set open = agent.step_state != "Confirmed" %}
+{% set last_say = namespace(id=none) %}
+{% for message in messages %}{% if message.sender == "agent" and read_say_back(message.text).is_say_back %}{% set last_say.id = message.id %}{% endif %}{% endfor %}
+
+{% macro line_tools(text) %}
+{% if open %}
+<span class="lt">
+  <details class="cmt">
+    <summary>Comment</summary>
+    <form hx-post="/agents/{{ agent.id }}/messages" hx-target="#live">
+      <input type="hidden" name="kind" value="comment"><input type="hidden" name="line" value="{{ text }}">
+      <input type="text" name="text" required placeholder="Your comment on this line" aria-label="Your comment on: {{ text }}">
+      <button class="btn small">Send</button>
+    </form>
+  </details>
+  <button class="link" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
+          hx-vals='{{ {"kind": "expand", "line": text}|tojson }}'>Expand</button>
+</span>
+{% endif %}
+{% endmacro %}
+
 {% for message in messages %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}">
   <span class="av" aria-hidden="true">{{ "Y" if message.sender == "owner" else agent.name[:1] }}</span>
   <div class="body">
   {% if message.sender == "owner" %}
-  <p class="who"><b>You</b> <span>{{ message.created_at }}</span></p>
-  <p>{{ message.text }}</p>
+  <p class="who"><b>You</b> <span>{{ {"comment": "commented on one line", "expand": "asked for more on one line"}.get(message.kind, "") }}{{ ", " if message.kind in ("comment", "expand") }}{{ message.created_at }}</span></p>
+  <p class="said">{{ message.text }}</p>
   {% else %}
   {% set said = read_say_back(message.text) %}
+  {% set latest = message.id == last_say.id %}
+  {% if said.expanded is not none %}
+  <p class="who"><b>{{ agent.name }}</b> <span>explains one line, {{ message.created_at }}</span></p>
+  <p class="quote">{{ said.expanded }}</p>
+  <p>{{ said.detail }}</p>
+  {% elif said.readable %}
   <p class="who"><b>{{ agent.name }}</b> <span>said the idea back, {{ message.created_at }}</span></p>
-  {% if said.readable %}
-  <p>{{ said.understood }}</p>
+  <div class="line"><p>{{ said.understood }}</p>{% if latest %}{{ line_tools(said.understood) }}{% endif %}</div>
   <ul class="marks">
-    {% for line in said.assumptions %}<li><span class="mark assumed">Assumed</span>{{ line }}</li>{% endfor %}
-    {% for line in said.flags %}<li><span class="mark flag">Flag</span>{{ line }}</li>{% endfor %}
+    {% for line in said.assumptions %}<li><span class="mark assumed">Assumed</span><span class="t">{{ line }}</span>{% if latest %}{{ line_tools(line) }}{% endif %}</li>{% endfor %}
+    {% for line in said.flags %}<li><span class="mark flag">Flag</span><span class="t">{{ line }}</span>{% if latest %}{{ line_tools(line) }}{% endif %}</li>{% endfor %}
   </ul>
   {% if said.question %}
   <p class="asks"><b>It asks:</b> {{ said.question }}</p>
-  {% if loop.last and agent.state == "Asks you" and agent.step_state != "Confirmed" %}
+  {% if loop.last and agent.state == "Asks you" and open %}
   <div class="options">
     {% for option in said.options %}
     <button class="btn small" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
             hx-vals='{{ {"text": option}|tojson }}'>{{ option }}</button>
     {% endfor %}
+    <button class="btn small ghost" hx-post="/agents/{{ agent.id }}/suggest" hx-target="#compose" hx-swap="outerHTML"
+            hx-indicator="#suggesting"><svg class="ic"><use href="#i-pen"/></svg>Suggest an answer</button>
+    <span id="suggesting" class="htmx-indicator note">Drafting…</span>
   </div>
   <p class="note">Or type your own answer below.</p>
   {% endif %}
   {% endif %}
+  {% set asked = requests.get(message.id) %}
+  {% if asked %}
+  <div class="request slab">
+    <p class="who"><b>{{ agent.name }}</b> <span>asks to add an agent</span></p>
+    <p><b>Job.</b> {{ asked.job }} <b>Reason.</b> {{ asked.reason }}</p>
+    {% if asked.state == "Waiting" and open %}
+    <form method="post" action="/requests/{{ asked.id }}/approve" class="setup">
+      <p class="note">How {{ agent.name }} would set it up. Change anything, then approve.</p>
+      <div class="pair">
+        <div class="grow-field"><label for="rq-name-{{ asked.id }}">Name</label>
+          <input id="rq-name-{{ asked.id }}" type="text" name="name" value="{{ asked.name }}" required></div>
+        <div class="grow-field"><label for="rq-model-{{ asked.id }}">Model</label>
+          <select id="rq-model-{{ asked.id }}" name="model" hx-get="/settings/fields" hx-target="#rq-effort-{{ asked.id }}"
+                  hx-trigger="change" hx-include="this">
+            {% for m in models %}<option value="{{ m.id }}" {% if m.id == asked.model %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
+          </select></div>
+        <div id="rq-effort-{{ asked.id }}">
+          {% with chosen = models|selectattr("id", "equalto", asked.model)|first, effort = asked.effort, inherit = "" %}{% include "_effort_box.html" %}{% endwith %}
+        </div>
+      </div>
+      <label for="rq-role-{{ asked.id }}">Role</label>
+      <input id="rq-role-{{ asked.id }}" type="text" name="role" value="{{ asked.role }}" required>
+      <label for="rq-bg-{{ asked.id }}">Background</label>
+      <input id="rq-bg-{{ asked.id }}" type="text" name="background" value="{{ asked.background }}">
+      <p class="note">Provider: Claude. On approval, a council of {{ agent.name }} and the new agent is created in this task, and the new agent says the idea back first.</p>
+      <span class="acts">
+        <button class="btn pri">Approve</button>
+        <button class="btn" formaction="/requests/{{ asked.id }}/decline" formnovalidate>Decline</button>
+      </span>
+    </form>
+    {% elif asked.state == "Approved" %}
+    <p class="note"><svg class="ic"><use href="#i-check"/></svg>Approved: {{ asked.name }} joined, in a council of the two.</p>
+    {% elif asked.state == "Declined" %}
+    <p class="note">Declined: {{ agent.name }} goes on alone.</p>
+    {% endif %}
+  </div>
+  {% endif %}
   {% else %}
+  <p class="who"><b>{{ agent.name }}</b> <span>{{ message.created_at }}</span></p>
   <p class="note">The agent did not answer in the agreed form. Its words, unchanged:</p>
   <pre class="raw">{{ message.text }}</pre>
+  {% endif %}
+  {% if message.looked_up %}
+  <p class="looked"><span class="mut">Looked up:</span>
+    {% for item in message.looked_up %}
+    <a href="{{ '/projects/' ~ project.id ~ '/files/' ~ item.target if item.kind == 'file' else item.target }}"
+       {% if item.kind != 'file' %}target="_blank" rel="noopener"{% endif %}>{{ ("search: " if item.kind == "search") ~ item.label }}</a>{{ "," if not loop.last }}
+    {% endfor %}
+  </p>
   {% endif %}
   {% endif %}
   </div>
@@ -41,9 +116,12 @@
 <p class="working"><span class="stamp go">Running</span> {{ agent.name }} is reading and writing.</p>
 {% elif agent.state == "Failed" %}
 <p class="working fail">{{ agent.name }} could not answer. {{ agent.failure }}</p>
+{% elif agent.run == "Paused" and held %}
+<p class="working"><span class="stamp pause">Limit reached</span> The spend limit of the {{ held[1] }} is reached. No new call starts
+  until you raise it in <a href="{{ '/agents/' ~ agent.id if held[0][0] == 'agent' else '/settings/' ~ held[0][0] ~ '/' ~ held[0][1] }}">its settings</a> and resume.</p>
 {% elif agent.run == "Stopped" and agent.draft %}
 <p class="working"><span class="stamp stop">Stopped</span> The answer it was writing is thrown away. Your message is back in the box below.</p>
 {% endif %}
-{% if agent.run != "Running" and agent.step_state != "Confirmed" %}
+{% if agent.run != "Running" and open %}
 <p class="note">Sending a message or picking an answer resumes {{ agent.name }}.</p>
 {% endif %}

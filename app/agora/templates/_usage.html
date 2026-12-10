@@ -1,0 +1,24 @@
+{# The Claude plan's usage, as Claude Code reports it: each window's share used and when it resets. #}
+<h2><svg class="ic"><use href="#i-chip"/></svg>Your Claude plan</h2>
+{% if usage and usage.available %}
+{% if usage.plan %}<p class="note">Plan: {{ usage.plan|capitalize }}</p>{% endif %}
+<ul class="usage">
+  {% for row in usage.rows %}
+  <li class="{{ row.severity }}">
+    <span class="lbl">{{ row.label }}</span>
+    <i class="meter" aria-hidden="true"><b style="width:{{ [row.percent or 0, 100]|min }}%"></b></i>
+    <b>{{ "%d"|format(row.percent or 0) }}%</b>
+    <small class="mut">{% if row.resets_at %}resets {{ row.resets_at|replace("T", " ")|truncate(16, True, "") }}{% endif %}</small>
+  </li>
+  {% endfor %}
+</ul>
+{% elif usage %}
+<p>Claude Code gave no plan usage. This shows when Claude Code is signed in with a Claude plan.</p>
+{% else %}
+<p class="note">Asking Claude Code…</p>
+{% endif %}
+{% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
+<p class="note">
+  <button type="button" class="btn small" hx-post="/settings/usage" hx-target="#usage" hx-swap="innerHTML">Refresh</button>
+  {% if checked_at %}Checked {{ checked_at }} UTC.{% endif %} Claude Code marks this experimental, so it may change.
+</p>

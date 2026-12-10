@@ -109,7 +109,7 @@ def test_confirm_saves_two_files_and_commits_them(agora):
     understanding = (folder / "docs/understanding.md").read_text()
     discussion = (folder / "docs/understanding-discussion.md").read_text()
     assert "You added: Customers" in understanding and "Assumed by the agent" in understanding
-    assert discussion.count("## ") == 4                       # every message is there
+    assert discussion.count("### ") == 4 and "## The conversation with Listener" in discussion  # every message
     log = subprocess.run(["git", "log", "--oneline"], cwd=folder,
                          capture_output=True, text=True).stdout
     assert "Confirm the understanding" in log and "Start the project" in log
@@ -137,7 +137,7 @@ def test_a_failing_provider_stops_only_that_agent_and_says_why(agora, monkeypatc
     from agora import providers, store
 
     class Broken:
-        async def complete(self, system, messages, model, effort=None):
+        async def complete(self, system, messages, model, effort=None, **given):
             raise providers.ProviderError("Claude did not answer: not signed in")
 
     monkeypatch.setattr(providers, "get", lambda: Broken())
@@ -198,9 +198,9 @@ def test_the_project_keeps_the_exact_version_and_sends_the_effort(agora, monkeyp
     seen = {}
 
     class Watch(providers.StandIn):
-        async def complete(self, system, messages, model, effort=None):
+        async def complete(self, system, messages, model, effort=None, **given):
             seen.update(model=model, effort=effort)
-            return await super().complete(system, messages, model, effort)
+            return await super().complete(system, messages, model, effort, **given)
 
     monkeypatch.setattr(providers, "get", lambda: Watch())
     start(agora, effort="xhigh")

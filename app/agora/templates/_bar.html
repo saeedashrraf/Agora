@@ -7,12 +7,21 @@
   {% else %}{% if loop.last %}<b>{{ label }}</b>{% else %}<span>{{ label }}</span><span aria-hidden="true"> / </span>{% endif %}{% endif %}
   {% endfor %}
 </nav>
+{% set own = (project.limit_amount, project.limit_unit) if level == "project" else limit_of(item) %}
 <span class="spent">
-  <svg class="ic"><use href="#i-coin"/></svg><b>{{ spend(item, project) }}</b>
-  {% if level == "project" %}
-  {% set used = (item.spent_money if project.limit_unit == "money" else item.spent_tokens) / project.limit_amount %}
+  <svg class="ic"><use href="#i-coin"/></svg><b>{{ spend(item, project, own[1] if own else None) }}</b>
+  {% if own %}
+  {% set used = (item.spent_money if own[1] == "money" else item.spent_tokens) / own[0] %}
   <i class="meter" aria-hidden="true"><b style="width:{{ [used * 100, 100]|min }}%"></b></i>
-  <span class="mut">of {% if project.limit_unit == "money" %}${{ "%g"|format(project.limit_amount) }}{% else %}{{ "{:,}".format(project.limit_amount|int) }} tokens{% endif %}</span>
-  {% else %}<span class="mut">spent</span>{% endif %}
+  <span class="mut">of {{ amount(own[0], own[1]) }}</span>
+  {% else %}<span class="mut" title="{{ 'Counts toward the limit above' if level != 'project' }}">spent</span>{% endif %}
 </span>
 <span class="runs">{{ buttons(level, level_id, run, request.url.path, label=" " ~ level, cls="btn") }}</span>
+{% if level in ("project", "step", "task") %}
+<details class="rm more">
+  <summary aria-label="More views of this {{ level }}">•••</summary>
+  <div class="pop slab">
+    <a class="mi" href="/settings/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>
+  </div>
+</details>
+{% endif %}

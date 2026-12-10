@@ -8,9 +8,14 @@
 {% endblock %}
 {% block main %}
 <h1>New project</h1>
-<form class="slab card form" method="post" action="/projects">
+<form class="slab card form" method="post" action="/projects" enctype="multipart/form-data">
   <label for="idea">Your idea, as rough as you like</label>
   <textarea id="idea" name="idea" required autofocus></textarea>
+
+  <label for="files">Material <span class="mut">(optional)</span></label>
+  <input id="files" name="files" type="file" multiple>
+  <textarea id="links" name="links" rows="2" class="short" placeholder="Links, one to a line" aria-label="Links, one to a line"></textarea>
+  <p class="note">The agent reads what you attach, and may search and open web pages. It cannot change anything.</p>
 
   <div id="model-fields">{% include "_model_fields.html" %}</div>
 
@@ -22,7 +27,8 @@
       <option value="tokens">tokens</option>
     </select>
   </div>
-  <p class="note">The limit is shown beside what was spent. It does not stop work yet.</p>
+  <p class="note" id="other-unit" aria-live="polite"></p>
+  <p class="note">When the limit is reached, no new call starts; the project waits for you.</p>
 
   <label for="name">Name</label>
   <input id="name" name="name" type="text" placeholder="Agora names it from the idea">

@@ -1,0 +1,21 @@
+{# A council of agents in Understanding: who sits in it, whether each said the idea back,
+   and the points they share and differ on. Their discussion together comes in slice 8. #}
+<h2><svg class="ic"><use href="#i-council"/></svg>{{ council.name }}</h2>
+<ul class="members">
+  {% for m in council.members %}
+  {% set label, look = shown("agent", m) %}
+  <li><a href="/agents/{{ m.id }}">{{ m.name }}</a> <small class="mut">{{ m.role }}</small>
+    <span class="stamp {{ look }} sm">{{ label }}</span></li>
+  {% endfor %}
+</ul>
+{% if council.comparison %}
+<details class="cmp" open>
+  <summary><b>{{ council.comparison.shared|length }}</b> shared, <b>{{ council.comparison.differ|length }}</b> differ</summary>
+  <p class="grp">Shared</p>
+  <ul>{% for x in council.comparison.shared %}<li>{{ x }}</li>{% else %}<li class="mut">None</li>{% endfor %}</ul>
+  <p class="grp">Differ</p>
+  <ul>{% for x in council.comparison.differ %}<li>{{ x }}</li>{% else %}<li class="mut">None</li>{% endfor %}</ul>
+</details>
+{% else %}
+<p class="note">Once each member has said the idea back, Agora lists what they share and where they differ.</p>
+{% endif %}

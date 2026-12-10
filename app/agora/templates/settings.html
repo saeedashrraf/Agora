@@ -1,0 +1,52 @@
+{% extends "framed.html" %}
+{% block title %}Settings · {{ project.name }}{% endblock %}
+{% block main %}
+{% set what = {"project": "Project", "step": "Step " ~ item.number, "task": "Task"}[settings_of] %}
+<p class="now"><u></u>{{ what }}, settings</p>
+<h1>Settings</h1>
+{% set own = (item.limit_amount, item.limit_unit or "money") if item.limit_amount else none %}
+<form class="slab card form" method="post" action="/settings/{{ settings_of }}/{{ item.id }}">
+  {% if settings_of == "project" %}
+  <label for="name">Name</label>
+  <input id="name" name="name" type="text" value="{{ item.name }}" required>
+  {% endif %}
+
+  <label for="limit_amount">Spend limit</label>
+  <div class="pair">
+    <input id="limit_amount" name="limit_amount" type="number" min="0.01" step="any"
+           value="{{ '%g'|format(own[0]) if own else '' }}" {% if settings_of == "project" %}required{% endif %}
+           placeholder="None of its own">
+    <select name="limit_unit" aria-label="Unit of the spend limit">
+      <option value="money" {% if own and own[1] == "money" %}selected{% endif %}>dollars</option>
+      <option value="tokens" {% if own and own[1] == "tokens" %}selected{% endif %}>tokens</option>
+    </select>
+  </div>
+  <p class="note">
+    Spent here: {{ spend(item, project, "money") }} and {{ spend(item, project, "tokens") }}.
+    {% if settings_of != "project" %}Leave it empty and this {{ settings_of }}'s spend counts toward the limit above it.{% endif %}
+    When a limit is reached, no new call starts here; it shows Limit reached and waits for you.
+  </p>
+
+  {% set inherit = ("As " ~ above[0] ~ ": " ~ model_name(above[1].model)) if above else "" %}
+  <div class="pair">
+    <div class="grow-field">
+      <label for="model">Model its new agents start with</label>
+      <select id="model" name="model" hx-get="/settings/fields" hx-target="#effort-box" hx-trigger="change"
+              hx-include="#model" hx-vals='{{ {"inherit": ("As " ~ above[0]) if above else ""}|tojson }}'>
+        {% if above %}<option value="">{{ inherit }}</option>{% endif %}
+        {% for m in models %}
+        <option value="{{ m.id }}" {% if m.id == item.model %}selected{% endif %}>{{ m.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div id="effort-box">
+      {% set chosen = models|selectattr("id", "equalto", item.model)|first if item.model else none %}
+      {% with inherit = ("As " ~ above[0]) if above and not chosen else "" %}{% include "_effort_box.html" %}{% endwith %}
+    </div>
+  </div>
+  {% if not models %}<p class="note">No models yet. Open <a href="/projects/new">New project</a> once to fetch them from Claude Code.</p>{% endif %}
+  <p class="note">Agents already working keep their own model; change one on its ID card.
+    Prices are set once for all projects, in <a href="/settings">Settings for all projects</a>.</p>
+  <p class="go"><button class="btn pri">Save settings</button></p>
+</form>
+{% endblock %}

@@ -18,7 +18,15 @@
 {% for t in s.tasks %}
 <a class="t2" {% if t.agents %}href="/agents/{{ t.agents[0].id }}"{% endif %}>
   <svg class="ic"><use href="#i-task"/></svg><span>{{ t.name }}</span>{{ count(t.waiting, "task", t) }}</a>
-{% for a in t.agents %}
+{% for c in t.councils %}
+<a class="t3" href="/agents/{{ c.members[0].id }}"><svg class="ic"><use href="#i-council"/></svg><span>{{ c.name }}</span>{% if c.waiting %}<small class="n">{{ c.waiting }}</small>{% endif %}</a>
+{% for a in c.members %}
+<a href="/agents/{{ a.id }}" class="t4 {{ 'on' if here == ('agent', a.id) }}"
+   {% if here == ('agent', a.id) %}aria-current="page"{% endif %}>
+  <svg class="ic"><use href="#i-agent"/></svg><span>{{ a.name }}</span>{{ count(a.waiting, "agent", a) }}</a>
+{% endfor %}
+{% endfor %}
+{% for a in t.alone %}
 <a href="/agents/{{ a.id }}" class="t3 {{ 'on' if here == ('agent', a.id) }}"
    {% if here == ('agent', a.id) %}aria-current="page"{% endif %}>
   <svg class="ic"><use href="#i-agent"/></svg><span>{{ a.name }}</span>{{ count(a.waiting, "agent", a) }}</a>

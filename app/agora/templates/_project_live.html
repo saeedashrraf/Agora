@@ -1,7 +1,6 @@
 {% from "_run.html" import row_menu %}
 <section class="slab card steps">
-  <h2><svg class="ic"><use href="#i-step"/></svg>Steps
-    {% if project.waiting %}<span class="pill">{{ project.waiting }} wait{{ "s" if project.waiting == 1 }} on you</span>{% endif %}</h2>
+  <h2><svg class="ic"><use href="#i-step"/></svg>Steps</h2>
   <ol class="track">
     {% for s in project.steps %}
     {% set label, look = shown("step", s) %}
@@ -14,10 +13,11 @@
         {{ row_menu("step", s.id, s.run, request.url.path, "Step " ~ s.number) }}
       </span>
       <a class="pl" href="/projects/{{ project.id }}/steps/{{ s.number }}" aria-label="Open step {{ s.number }}">
-        {% if current %}<span class="hud"><span><u></u>{{ s.agents|length }} agent{{ "s" if s.agents|length != 1 }}{% if s.working %}, {{ s.working }} working{% endif %}</span>
-          <span>{{ s.waiting }} wait{{ "s" if s.waiting == 1 }} on you</span></span>{% endif %}
+        {% if current or s.waiting %}<span class="hud">
+          {% if current %}<span><u></u>{{ s.agents|length }} agent{{ "s" if s.agents|length != 1 }}{% if s.working %}, {{ s.working }} working{% endif %}</span>{% else %}<span></span>{% endif %}
+          {% if s.waiting %}<span>{{ s.waiting }} wait{{ "s" if s.waiting == 1 }} on you</span>{% endif %}
+        </span>{% endif %}
       </a>
-      {% if s.waiting %}<span class="count onpl">{{ s.waiting }}</span>{% endif %}
     </li>
     {% endfor %}
   </ol>

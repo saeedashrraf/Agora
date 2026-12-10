@@ -79,3 +79,25 @@ try {
   var y = sessionStorage.getItem("agora-scroll");
   if (y !== null) { sessionStorage.removeItem("agora-scroll"); window.scrollTo(0, Number(y)); }
 } catch (err) {}
+
+// New project: what the spend limit comes to in the other unit, at the chosen model's prices.
+function otherUnit() {
+  var note = document.getElementById("other-unit"), price = document.getElementById("model-price");
+  var amount = document.getElementById("limit_amount"), unit = document.querySelector("select[name=limit_unit]");
+  if (!note || !amount || !unit) return;
+  if (!price || !Number(price.dataset.in)) { note.textContent = ""; return; }
+  var n = Number(amount.value), pin = Number(price.dataset.in), pout = Number(price.dataset.out);
+  if (!n) { note.textContent = ""; return; }
+  var name = price.dataset.name;
+  if (unit.value === "money") {
+    note.textContent = "At " + name + "'s prices, $" + n + " is about " + millions(n / pin) + " tokens in, or " + millions(n / pout) + " tokens out.";
+  } else {
+    note.textContent = "At " + name + "'s prices, " + n.toLocaleString() + " tokens cost between $" +
+      (n * pin / 1e6).toFixed(2) + " (all in) and $" + (n * pout / 1e6).toFixed(2) + " (all out).";
+  }
+}
+function millions(m) { return m >= 1 ? m.toFixed(1) + " million" : Math.round(m * 1000).toLocaleString() + " thousand"; }
+document.addEventListener("input", function (e) { if (e.target.closest("form")) otherUnit(); });
+document.addEventListener("change", function (e) { if (e.target.closest("form")) otherUnit(); });
+document.body.addEventListener("htmx:afterSwap", otherUnit);
+otherUnit();

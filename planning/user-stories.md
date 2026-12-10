@@ -49,10 +49,10 @@ flowchart LR
 | U10 | 1.4 | Ask it to expand one part, so I get detail only where I want it. |
 | U11 | 1.4 | Ask for a diagram, picking a suggested kind or naming my own, so I see the idea my way. |
 | U12 | 1.5, 2.5, 3.7 | Answer an agent's question where it waits, by an option or my own words, so gaps are filled by me, not guessed. |
-| U13 | 1.6, 3.5, 3.7 | Approve or decline a request to add an agent, seeing its job and reason, so agents join only when needed. |
+| U13 | 1.6, 3.5, 3.7 | Approve or decline a request to add an agent, seeing its job, its reason, and how the agent asking would set it up (name, role, provider, model, and effort), which I can edit before approving. On approval a council of the two is created in the current task; on decline the agent goes on alone. So agents join only when needed. |
 | U14 | 1.6 | Add one or more agents myself, so I bring in a view I know is missing. |
 | U15 | 1.6 | Read each joining agent's say-back before it takes part, so I know it understood the same thing. |
-| U16 | 1.6 | When more agents join Understanding, see a council added beside the first agent's task, showing where their understandings differ and what they share, so I settle differences before confirming. |
+| U16 | 1.6 | When more agents join Understanding, see a council created in the task where they join, showing where their understandings differ and what they share, so I settle differences before confirming. |
 | U17 | 1.7, 3.3 | Confirm the understanding with a button on the Understanding step's screen, or say it is not right and guide the agent to think again, and find it saved with its discussion log, so work starts from what I confirmed. |
 | U18 | 1.8, 3.2 | Reopen any step, Understanding included, from a point I choose, after a warning that what came after it moves to Deleted, so I can change course. |
 | U19 | 1.1, 3.2 | See Understanding begin with two fixed tasks, Read the material and Say the idea back, with further tasks added only when needed, so every project starts the same way. |
@@ -174,6 +174,7 @@ flowchart TD
 | D54 | 3.2 | Set a step's spend limit and the models its agents use, so one stage stays within what I allow. |
 | D55 | 3.2, 3.5 | Add a task to a step myself; the step can be marked finished only when all its tasks are done, so work I think of later still belongs to the step. |
 | D57 | 3.10 | In a task's visuals, see a map of the task: its subtasks, linked to the agents or councils that work on them, to each other, and to the task before it, with progress shown, so I see where the task stands at a glance. |
+| D58 | 3.11 | See, in Settings for all projects, how much of my Claude plan is used: the 5-hour window, the weekly windows, and each model's own window such as Fable's, each as a percentage with when it resets, so I know how much room is left before agents stop. |
 
 ## 4. Proof
 
@@ -423,6 +424,10 @@ Each was merged into a screen that already exists; no screen was added.
 | For now there is no sign-in. Agora has one default user, who owns every project. Sharing a project, and what an editor and a viewer see, wait until there is more than one user. | D3, D4, D37 |
 | No model is fixed in Agora. The models and each model's effort levels are fetched from the provider: the first time by itself, then when Refresh models is pressed. A project keeps the exact version it started with. Effort starts on Medium where the model has it. | U1, D34 |
 | Pause lets a call in flight finish and keeps its answer. Stop throws the call in flight away, leaves no trace of it, and puts the message it was answering back in the send box. A reply to a paused or stopped agent resumes it, and the levels above it. | D7, D18, D21, D47 |
+| A level that reaches its spend limit is paused, marked 'limit reached'; no new call starts there until the owner raises the limit and resumes. A level with no limit of its own counts toward the one above. Money spent is each call's tokens at the price table's prices; the prices come from Claude Code and the owner can edit them. | D6, D16, D33, D34, D54 |
+| Agents in Understanding may read the attached material and search and open web pages, and cannot change anything. What they looked up is linked under their say-back. | U2, U4 |
+| An agent's request to add an agent comes with how it would set the new agent up; the owner edits it and approves, and a council of the two is created in the current task, or declines, and the agent goes on alone. | U13, U16 |
+| Settings for all projects shows the Claude plan's usage, read through a request Claude Code marks experimental. | D58 |
 
 ## Settled by the agent from the features' own words
 

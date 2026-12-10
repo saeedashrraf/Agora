@@ -1,0 +1,9 @@
+{# The effort box for the chosen model: only that model's levels (F-28). #}
+<label for="effort">Effort</label>
+<select id="effort" name="effort" {% if not chosen or not chosen.efforts %}disabled{% endif %}>
+  {% if inherit %}<option value="">{{ inherit }}</option>{% endif %}
+  {% if chosen %}{% for e in chosen.efforts %}
+  <option value="{{ e }}" {% if e == effort %}selected{% endif %}>{{ e }}</option>
+  {% endfor %}{% endif %}
+  {% if chosen and not chosen.efforts %}<option value="">not offered</option>{% endif %}
+</select>
