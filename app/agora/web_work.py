@@ -254,6 +254,10 @@ async def change_prompt(agent_id: int, prompt: str = Form(...)):
     from .db import connect
     with connect() as con:
         con.execute("update agents set prompt = ? where id = ?", (prompt.strip(), agent_id))
+    if agent["mode"] in ("member", "moderator"):      # it reads its instructions afresh on its next turn
+        from . import councils
+        councils.changed(agent["council_id"])
+        return _back(f"/agents/{agent_id}", agent["project_id"])
     store.add_message(agent_id, "owner", "I changed your instructions. From now on:\n\n" + prompt.strip(), kind="reply")
     store.resume_agent(agent_id)
     runner.start_turn(agent_id)

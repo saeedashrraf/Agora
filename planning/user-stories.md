@@ -432,6 +432,7 @@ Each was merged into a screen that already exists; no screen was added.
 | A new agent's suggested background is three to five sentences: experience, what it knows well, and how it looks at problems. | U13 |
 | Forking a project makes a linked copy of it, a new path, which the Path menu switches to; forking a conversation or a discussion makes a path of it. A path is never a git branch. | C14, D13, D22, D36 |
 | In a council, two members hear each other only when they share a conversation, so the canvas and the conversations always agree. A new seat joins the first conversation, so everyone hears everyone until the owner changes it. | C13, C24, C25 |
+| Each way of discussing has a definition that every member is given. Picking another way brings that way's usual definition; the owner can edit it, or have Agora write it and the shared prompt from a rough idea. A member's own prompt, written by hand or by Agora, never replaces its brief from the council. | C13, C24 |
 
 ## Settled by the agent from the features' own words
 

@@ -496,7 +496,7 @@
   "stories": "C7, Rule 4"
  },
  "CL-11": {
-  "text": "Setup must show the way of discussing that Agora recommends, with its reason. The owner must be able to pick another, change it, or combine ways. Combining is not drawn yet.",
+  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and the definition of the chosen way. The owner must be able to pick another, edit its definition, or have Agora write the definition and the shared prompt from a rough idea, which may be empty. The way, its definition, the shared prompt and each member's full prompt must stay visible during and after the discussion. Combining ways is not drawn yet.",
   "stories": "C9"
  },
  "CL-12": {

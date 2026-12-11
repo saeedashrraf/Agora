@@ -48,7 +48,9 @@
     <form class="form flat" method="post" action="/agents/{{ agent.id }}/prompt">
       <label for="ag-prompt">Its instructions</label>
       <textarea id="ag-prompt" name="prompt" rows="10">{{ prompt }}</textarea>
-      <p class="note">A change is sent to {{ agent.name }} as a new message.</p>
+      {% if sent %}<p class="note">Its own instructions. Its brief from the council is always added after them.</p>
+      <details class="rawbox"><summary>The full prompt it is sent</summary><pre class="raw">{{ sent }}</pre></details>
+      {% else %}<p class="note">A change is sent to {{ agent.name }} as a new message.</p>{% endif %}
       <p class="go"><button class="btn small">Save and send</button></p>
     </form>
     <p class="grp">What it is given</p>

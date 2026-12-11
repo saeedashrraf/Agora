@@ -3,7 +3,7 @@
 from fastapi import Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import councils, past, prompts, runner, store
+from . import councils, past, prompts, providers, runner, store
 from fastapi import APIRouter
 
 from .web import _frame, _framed
@@ -46,6 +46,7 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
     context.update(council=found, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    layout=_layout(found), spoke=_spent(found), paths=councils.discussion_paths(council_id),
+                   full={s["id"]: councils.full_prompt(found, s) for s in found["members"]}, way_means=prompts.WAY_MEANS,
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
     return _framed(request, "council.html", "_council_live.html", part, context)
 
@@ -93,7 +94,21 @@ async def council_action(request: Request, council_id: int, action: str):
         elif action == "link":
             councils.add_link(council_id, get("link"))
         elif action == "way":
-            councils.set_way(council_id, get("way"), form.get("shared_prompt"))
+            councils.set_way(council_id, get("way"), form.get("shared_prompt"), form.get("definition"))
+        elif action == "generate":
+            wrote = prompts.parse(await runner.call(found["project_id"], "rules", councils.about(found, idea=get("idea"))))
+            if not wrote.get("shared_prompt"):
+                raise ValueError("Agora could not write it this time. Try again.")
+            councils.set_rules(council_id, str(wrote.get("definition") or ""), str(wrote["shared_prompt"]))
+        elif action == "seat-prompt":
+            seat = next((s for s in found["seats"] if str(s["id"]) == get("agent_id")), None)
+            if not seat:
+                raise ValueError("There is no such seat.")
+            wrote = prompts.parse(await runner.call(found["project_id"], "seat", councils.about(found, seat, get("idea")),
+                                                    seat["id"]))
+            if not wrote.get("prompt"):
+                raise ValueError("Agora could not write it this time. Try again.")
+            councils.set_seat_prompt(seat["id"], str(wrote["prompt"]))
         elif action == "conversation":
             councils.start_conversation(council_id, get("name"), ids("member"))
             view = "discussion"
@@ -142,9 +157,9 @@ async def council_action(request: Request, council_id: int, action: str):
             return _back(new_id, "setup", found["project_id"])
         else:
             raise HTTPException(404, "There is no such action.")
-    except ValueError as error:
+    except (ValueError, providers.ProviderError) as error:
         raise HTTPException(409, str(error))
-    changes_setup = action in ("seat", "moderator", "file", "file-members", "link", "way", "conversation", "members",
+    changes_setup = action in ("seat", "moderator", "file", "file-members", "link", "way", "generate", "seat-prompt", "conversation", "members",
                                "use-setup")
     if changes_setup and councils.get(council_id)["state"] == "Running":
         runner.run_round(council_id)      # the round starts again; one under way restarts itself

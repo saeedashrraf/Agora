@@ -48,13 +48,30 @@ def commit(project_id: int, message: str, who: str, paths: list[str] | None = No
     return git(folder, "rev-parse", "HEAD")
 
 
+_seen: dict[str, tuple] = {}
+
+
+def _tracked_and_log(folder: str) -> tuple[list[str], str]:
+    """git ls-files and git log, asked again only when the repo has changed
+    (each call is slow on Windows, and every page shows files)."""
+    git_dir = os.path.join(folder, ".git")
+    stamp = tuple(os.stat(os.path.join(git_dir, name)).st_mtime_ns if os.path.exists(os.path.join(git_dir, name)) else 0
+                  for name in ("index", "HEAD", os.path.join("logs", "HEAD")))
+    found = _seen.get(folder)
+    if found and found[0] == stamp:
+        return found[1], found[2]
+    tracked = [p for p in git(folder, "ls-files", check=False).splitlines() if p]
+    log = git(folder, "log", "--name-only", "--format=@%an|%ad", "--date=format-local:%Y-%m-%d %H:%M", check=False)
+    _seen[folder] = (stamp, tracked, log)
+    return tracked, log
+
+
 def files_of(project_id: int, level: str = "project", level_id: int | None = None) -> list[dict]:
     """The files in the folder, each with who made or changed it last and when.
     Inside a step, task or agent: only the files its agents made or changed."""
     folder = _folder(project_id)
-    tracked = [p for p in git(folder, "ls-files", check=False).splitlines() if p]
+    tracked, log = _tracked_and_log(folder)
     last = {}
-    log = git(folder, "log", "--name-only", "--format=@%an|%ad", "--date=format-local:%Y-%m-%d %H:%M", check=False)
     who = when = ""
     for line in log.splitlines():
         if line.startswith("@"):

@@ -552,3 +552,9 @@ svg.setup { max-width: 560px; margin: 0 auto; }
 }
 .subacts { margin: 6px 0 4px 12px; }
 .subacts:empty { display: none; }
+.wayline { margin: -6px 0 var(--gap); font-size: 14px; }
+.wayline .stamp { text-decoration: none; }
+.seat pre.raw { max-height: 260px; overflow-y: auto; font-size: 12px; }
+.form.flat input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), .seat form input[name=idea] {
+  padding: 8px 10px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; font: inherit; }
+.seat form { display: grid; gap: 6px; margin-top: 8px; }

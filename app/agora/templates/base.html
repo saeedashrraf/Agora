@@ -8,7 +8,7 @@
   // The look, from professional (0) to bold (1). Kept in this browser only.
   try { var b = localStorage.getItem("agora-look"); if (b !== null) document.documentElement.style.setProperty("--b", b); } catch (e) {}
 </script>
-<link rel="stylesheet" href="/static/agora.css">
+<link rel="stylesheet" href="/static/agora.css?v={{ version }}">
 </head>
 <body class="{% block body_class %}plain{% endblock %}">
 {% include "_icons.html" %}
@@ -37,6 +37,6 @@
 </svg>
 <div class="tex c" aria-hidden="true"></div><div class="tex" aria-hidden="true"></div>
 <script src="/static/htmx.min.js"></script>
-<script src="/static/agora.js"></script>
+<script src="/static/agora.js?v={{ version }}"></script>
 </body>
 </html>

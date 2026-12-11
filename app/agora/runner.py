@@ -347,7 +347,7 @@ async def _speak(found: dict, conv: dict, seat: dict) -> None:
     try:
         async with _places():
             reply = await providers.get(seat["model"]).complete(
-                seat.get("prompt") or prompts.system("member", councils.brief(found, seat)),
+                councils.full_prompt(found, seat),
                 messages, seat["model"], seat["effort"])
     except providers.ProviderError as error:
         store.set_agent(seat["id"], "Failed", str(error))
@@ -364,7 +364,7 @@ async def _moderate(found: dict, conv: dict, waiting: list[dict]) -> dict | None
     names = "\n".join(f"- {s['name']}" for s in waiting)
     try:
         reply = await providers.get(mod["model"]).complete(
-            prompts.system("moderator", "Who may speak next:\n" + names),
+            (mod.get("prompt") or prompts.system("moderator")) + "\n\nWho may speak next:\n" + names,
             [{"sender": "owner", "text": "\n".join(t["text"] for t in councils.talk(found["id"], conv["id"])[-6:])
               or found["question"]}], mod["model"], mod["effort"])
     except providers.ProviderError:

@@ -30,6 +30,7 @@ def get(council_id: int) -> dict | None:
         out["messages"] = con.execute("select count(*) from talk where council_id = ? and hidden = 0 and path_id = ?",
                                       (council_id, out["path_id"])).fetchone()[0]
     out["links"] = json.loads(out["links"] or "[]")
+    out["definition"] = out["way_definition"] or prompts.WAY_MEANS.get(out["way"], "")
     out["comparison"] = say_back.read_comparison(out["comparison"]) if out["comparison"] else None
     out["outcome"] = json.loads(out["outcome"]) if out["outcome"] else None
     out["moderator"] = next((s for s in out["seats"] if s["id"] == out["moderator_id"]), None)
@@ -57,8 +58,8 @@ def create(task_id: int, question: str, suggested: dict, files: list[str] = (), 
     way = suggested.get("way") if suggested.get("way") in prompts.WAYS else prompts.WAYS[0]
     with connect() as con:
         council_id = con.execute(
-            "insert into councils (task_id, name, question, way, why_way, state) values (?, ?, ?, ?, ?, 'Setup')",
-            (task_id, name or "Council: " + question[:50], question.strip(), way, suggested.get("why", ""))).lastrowid
+            "insert into councils (task_id, name, question, way, why_way, recommended_way, state) values (?, ?, ?, ?, ?, ?, 'Setup')",
+            (task_id, name or "Council: " + question[:50], question.strip(), way, suggested.get("why", ""), way)).lastrowid
     for seat in suggested.get("seats", [])[:8]:
         add_seat(council_id, seat.get("name") or "Member", seat.get("role", ""), seat.get("background", ""),
                  seat.get("why", ""), bool(seat.get("votes", True)), project["model"], project["effort"])
@@ -131,14 +132,52 @@ def add_link(council_id: int, link: str) -> None:
     changed(council_id)
 
 
-def set_way(council_id: int, way: str, shared_prompt: str | None = None) -> None:
+def set_way(council_id: int, way: str, shared_prompt: str | None = None, definition: str | None = None) -> None:
+    """Pick a way of discussing. Its definition follows the way: picking another
+    way brings that way's usual meaning, unless the owner wrote their own just now."""
     if way not in prompts.WAYS:
         raise ValueError("Pick one of the ways of discussing.")
+    found = get(council_id)
+    given = (definition or "").strip()
+    if given in ("", found["definition"], prompts.WAY_MEANS[way]):
+        given = found["way_definition"] if way == found["way"] else None      # unchanged: keep, or follow the new way
     with connect() as con:
-        con.execute("update councils set way = ? where id = ?", (way, council_id))
+        con.execute("update councils set way = ?, way_definition = ? where id = ?", (way, given, council_id))
         if shared_prompt is not None:
             con.execute("update councils set shared_prompt = ? where id = ?", (shared_prompt.strip(), council_id))
     changed(council_id)
+
+
+def set_rules(council_id: int, definition: str, shared_prompt: str) -> None:
+    """The definition and the shared prompt Agora wrote from the owner's rough idea."""
+    with connect() as con:
+        con.execute("update councils set way_definition = ?, shared_prompt = ? where id = ?",
+                    (definition.strip() or None, shared_prompt.strip(), council_id))
+    changed(council_id)
+
+
+def set_seat_prompt(agent_id: int, prompt: str) -> None:
+    with connect() as con:
+        con.execute("update agents set prompt = ? where id = ?", (prompt.strip() or None, agent_id))
+        council_id = con.execute("select council_id from agents where id = ?", (agent_id,)).fetchone()[0]
+    changed(council_id)
+
+
+def about(council: dict, seat: dict | None = None, idea: str = "") -> str:
+    """What Agora is told to write a council's rules or one seat's prompt."""
+    lines = [f"Question: {council['question']}", f"Way of discussing: {council['way']}. {council['definition']}",
+             "Members: " + ", ".join(f"{s['name']} ({s['role']})" for s in council["members"]),
+             "It has a moderator." if council["moderator"] else "It has no moderator."]
+    if seat:
+        lines += [f"The member: {seat['name']}. Role: {seat['role']}. Background: {seat.get('background') or 'not said'}. "
+                  f"Why it sits: {seat.get('why') or 'not said'}."]
+    return "\n".join(lines) + f"\nRough idea: {' '.join(idea.split())}"
+
+
+def full_prompt(council: dict, seat: dict) -> str:
+    """Exactly what a member is sent: its own instructions, then its brief."""
+    own = seat.get("prompt") or prompts.PROMPTS["member"]
+    return "MODE: member\n" + own + "\n\n" + brief(council, seat)
 
 
 def start_conversation(council_id: int, name: str, members: list[int]) -> int:
@@ -226,7 +265,7 @@ def brief(council: dict, seat: dict) -> str:
     return "\n".join([
         f"You are {seat['name']}. Your background: {seat.get('background') or seat['role']}.",
         f"Why you sit: {seat.get('why') or seat['role']}.",
-        f"Rules that matter: {shared} {turn} The way of discussing: {council['way']}.",
+        f"Rules that matter: {shared} {turn} The way of discussing: {council['way']}. {council['definition']}",
         f"Question: {council['question']}",
         "Files that matter: " + (", ".join(files) or "none."), *_contents(council["project_id"], files),
         "Who else is present:", *[f"- {s['name']}: {s['role']}" for s in present],
@@ -304,10 +343,12 @@ def call_again(council_id: int, same: bool, give_outcome: bool) -> int:
     if give_outcome and old["outcome"]:
         shared += "\nThe earlier council's outcome:\n" + "\n".join(f"- {p['text']} ({p['state']})" for p in old["outcome"])
     with connect() as con:
-        new_id = con.execute("insert into councils (task_id, name, question, way, why_way, shared_prompt, state, links)"
-                             " values (?, ?, ?, ?, ?, ?, 'Setup', ?)",
+        new_id = con.execute("insert into councils (task_id, name, question, way, why_way, shared_prompt, state, links,"
+                             " way_definition, recommended_way)"
+                             " values (?, ?, ?, ?, ?, ?, 'Setup', ?, ?, ?)",
                              (old["task_id"], old["name"] + " again", old["question"], old["way"], old["why_way"],
-                              shared.strip(), json.dumps(old["links"]))).lastrowid
+                              shared.strip(), json.dumps(old["links"]),
+                              old["way_definition"], old["recommended_way"])).lastrowid
     seats = {}
     for s in old["members"]:
         background = s["background"] or ""

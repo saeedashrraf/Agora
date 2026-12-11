@@ -51,18 +51,34 @@
     <p class="idrow"><span class="stamp {{ look }}">{{ label }}</span> <b>{{ spend(s, project) }}</b>
       {% if s.state == "Asks you" %}<span class="count">1</span>{% endif %}
       <small>{{ "Votes" if s.votes else "Does not vote" }}</small></p>
+    {% if s.id in full %}
+    <details class="addbox"><summary>Its prompt{{ ", written for it" if s.prompt }}</summary>
+      <pre class="raw">{{ full[s.id] }}</pre>
+      <form method="post" action="/councils/{{ council.id }}/seat-prompt" data-wait="Writing…"><input type="hidden" name="agent_id" value="{{ s.id }}">
+        <input name="idea" placeholder="A rough idea for its prompt, or leave empty" aria-label="A rough idea for {{ s.name }}'s prompt">
+        <button class="btn small">Generate its prompt</button></form>
+      <p class="note"><a href="/agents/{{ s.id }}">Edit it by hand</a></p>
+    </details>{% endif %}
   </article>
   {% endfor %}
 </div>
 <div class="cards">
-<section class="slab card"><h2>The way of discussing</h2>
-  <p>{{ council.way }}{% if council.why_way %}. <span class="mut">Agora recommends it: {{ council.why_way }}</span>{% endif %}</p>
+<section class="slab card wide" id="way"><h2>The way of discussing</h2>
+  <p><b>{{ council.way }}.</b> {{ council.definition }}</p>
+  {% if council.why_way %}<p class="mut">{% if not council.recommended_way or council.recommended_way == council.way %}Agora recommends it: {% else %}Agora recommended {{ council.recommended_way }}, not this: {% endif %}{{ council.why_way }}</p>{% endif %}
   <form class="form flat" method="post" action="/councils/{{ council.id }}/way">
-    <label for="cw">Pick another</label><select id="cw" name="way">{% for w in ways %}<option {{ "selected" if w == council.way }}>{{ w }}</option>{% endfor %}</select>
+    <label for="cw">Pick another</label><select id="cw" name="way" data-means='{{ way_means|tojson }}' data-was="{{ council.definition }}">{% for w in ways %}<option {{ "selected" if w == council.way }}>{{ w }}</option>{% endfor %}</select>
+    <label for="cwd">What this way means here</label>
+    <textarea id="cwd" name="definition" rows="4">{{ council.definition }}</textarea>
     <label for="csp">The shared prompt, given to every member on top of its own</label>
-    <textarea id="csp" name="shared_prompt" rows="3">{{ council.shared_prompt or "" }}</textarea>
+    <textarea id="csp" name="shared_prompt" rows="4">{{ council.shared_prompt or "" }}</textarea>
     <p class="note">Combining ways is not drawn yet.</p>
-    <p class="go"><button class="btn small">Save</button></p></form></section>
+    <p class="go"><button class="btn small">Save</button></p></form>
+  <form class="form flat" method="post" action="/councils/{{ council.id }}/generate" data-wait="Writing…">
+    <label for="cgi">Or have Agora write both, for {{ council.way }}</label>
+    <input id="cgi" name="idea" placeholder="A rough idea, or leave empty">
+    <p class="go"><button class="btn small">Generate the definition and the shared prompt</button></p></form>
+</section>
 <section class="slab card"><h2>Add</h2>
   <details class="addbox"><summary>A seat</summary><form class="form flat" method="post" action="/councils/{{ council.id }}/seat">
     <label>Name <input name="name" required></label><label>Role <input name="role"></label>

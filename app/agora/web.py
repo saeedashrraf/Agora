@@ -17,6 +17,11 @@ templates = Jinja2Templates(directory=HERE / "templates")
 templates.env.globals["read_say_back"] = say_back.read
 templates.env.globals["model_name"] = store.model_name
 templates.env.globals["parse"] = prompts.parse
+# The version of the look and the script: it changes whenever either file does,
+# so a browser never keeps using an old copy after an update.
+import hashlib as _hashlib
+templates.env.globals["version"] = _hashlib.sha1(b"".join(
+    (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js"))).hexdigest()[:10]
 templates.env.globals["paths_of"] = lambda project_id: past.project_paths(project_id)
 
 GREEK = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
@@ -339,7 +344,8 @@ def _agent_context(agent_id: int) -> dict:
                    council_talk=[t for t in councils.talk(council["id"]) if t["conversation_id"] in mine] if council else [],
                    start_work=sub["id"] if sub and sub["state"] == "Saying back" and found["state"] == "Asks you" else None,
                    paths=past.conversation_paths(agent_id), at_once=runner.at_once(),
-                   prompt=found["prompt"] or runner.default_prompt(found),
+                   prompt=found["prompt"] or (prompts.PROMPTS["member"] if found["mode"] == "member" else runner.default_prompt(found)),
+                   sent=councils.full_prompt(council, found) if council and found["mode"] == "member" else None,
                    given=store.material(found["project_id"]),
                    made=[m for m in store.messages(agent_id) if m["sender"] == "agent" and
                          ("report" in prompts.parse(m["text"]) or any(i["kind"] == "wrote" for i in m["looked_up"]))],

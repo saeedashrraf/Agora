@@ -3,25 +3,45 @@
 // Live parts. A part names an events address and the address of its own
 // fresh copy. One line is opened per events address; when the program says
 // something changed, every part on that line fetches its fresh copy.
+// Changes arriving close together are fetched once, and a tab you are not
+// looking at holds no line open: Chrome allows only six per site, so idle tabs
+// must not make the next page wait. It catches up when you come back to it.
 var lines = {};
+function refresh(url) {
+  lines[url].parts.forEach(function (p) {
+    if (p.querySelector("details.rm[open]")) return;  // a menu is open: leave it be
+    fetch(p.dataset.refresh).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
+      if (html === null) return;
+      p.innerHTML = html;
+      htmx.process(p);  // buttons in the fresh copy that post with HTMX
+      if (p.matches("header.bar")) copyRunButtons();
+      if (typeof calmTitles === "function") calmTitles();
+    });
+  });
+}
+function openLine(url) {
+  var entry = lines[url];
+  if (entry.line) return;
+  entry.line = new EventSource(url);
+  entry.line.onmessage = function () {
+    clearTimeout(entry.wait);
+    entry.wait = setTimeout(function () { refresh(url); }, 400);
+  };
+}
 document.querySelectorAll("[data-events]").forEach(function (part) {
   var url = part.dataset.events;
-  if (!lines[url]) {
-    lines[url] = [];
-    var line = new EventSource(url);
-    line.onmessage = function () {
-      lines[url].forEach(function (p) {
-        if (p.querySelector("details.rm[open]")) return;  // a menu is open: leave it be
-        fetch(p.dataset.refresh).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
-          if (html === null) return;
-          p.innerHTML = html;
-          htmx.process(p);  // buttons in the fresh copy that post with HTMX
-          if (p.matches("header.bar")) copyRunButtons();
-        });
-      });
-    };
-  }
-  lines[url].push(part);
+  if (!lines[url]) { lines[url] = {parts: []}; openLine(url); }
+  lines[url].parts.push(part);
+});
+document.addEventListener("visibilitychange", function () {
+  Object.keys(lines).forEach(function (url) {
+    var entry = lines[url];
+    if (document.hidden) { if (entry.line) { entry.line.close(); entry.line = null; } }
+    else { openLine(url); refresh(url); }
+  });
+});
+window.addEventListener("pagehide", function () {
+  Object.keys(lines).forEach(function (url) { if (lines[url].line) lines[url].line.close(); });
 });
 
 // The look, from professional to bold, kept in this browser.
@@ -132,3 +152,16 @@ function modelsReady() {
 }
 modelsReady();
 document.addEventListener("htmx:afterSwap", modelsReady);
+
+// Picking another way of discussing shows that way's meaning at once, unless you wrote your own.
+document.addEventListener("change", function (e) {
+  if (e.target.id !== "cw") return;
+  var box = document.getElementById("cwd"), means = JSON.parse(e.target.dataset.means);
+  var usual = Object.keys(means).some(function (k) { return means[k] === box.value.trim(); });
+  if (usual || box.value.trim() === e.target.dataset.was.trim()) box.value = means[e.target.value] || "";
+});
+// A form that asks a model says so while it waits.
+document.addEventListener("submit", function (e) {
+  var wait = e.target.dataset && e.target.dataset.wait, b = wait && e.target.querySelector("button");
+  if (b) { b.textContent = wait; setTimeout(function () { b.disabled = true; }, 0); }
+});

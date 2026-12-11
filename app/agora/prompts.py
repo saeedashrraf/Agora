@@ -9,6 +9,18 @@ import re
 
 WAYS = ["Round table", "Debate", "Moderated", "Vote"]   # ways of discussing in a council
 
+# What each way of discussing means, unless the owner or Agora writes it otherwise for a council.
+WAY_MEANS = {
+    "Round table": "Each member speaks once a round, in the order of the seats. Everyone hears what was said before "
+                   "their turn. No one leads. The person may ask for more rounds, and ends the discussion.",
+    "Debate": "The members take sides on the question and argue them. Each round, every member answers the strongest "
+              "point made against its side. A member may change sides, and says why. The person ends the discussion.",
+    "Moderated": "A moderator, who does not vote, opens each round, names who speaks next, and keeps the members on "
+                 "the question. Members speak only when named. The person ends the discussion.",
+    "Vote": "Each member gives its view once, briefly, and casts a vote with its reason. A further round is only for "
+            "members who want to change their vote. The person ends the discussion.",
+}
+
 PROMPTS = {
     "plan": """You plan one step of a project with the person. The understanding of \
 the project and the step's known end are below. Propose the step's plan: what \
@@ -92,6 +104,23 @@ whether it votes), whether it needs a moderator, and a way of discussing, one of
 {"seats": [{"name": "...", "role": "...", "background": "...", "why": "...", "votes": true}],
  "moderator": false, "way": "Round table", "why": "why this way"}""",
 
+    "rules": """Write two things for the council below. First, the definition of its \
+way of discussing: how turns pass, what happens in a round, and how it ends, in \
+three to six sentences. Second, a shared prompt given to every member: what the \
+council is for and what a useful contribution looks like. Do not tell the \
+members what to conclude. If the person gave a rough idea, follow it. \
+Answer with one JSON object and nothing else:
+{"definition": "...", "shared_prompt": "..."}""",
+
+    "seat": """Write the instructions for one member of the council below, in the \
+second person, in five to ten sentences: how it should think and contribute, \
+given its role and background. Do not tell it what to say or which side to \
+take. It must be told these two line forms, exactly: to vote, end with \
+"VOTE: the point | for or against | your reason"; to ask the person, end with \
+"ASK: your question | an option | another option". It discusses only and never \
+carries out the work. If the person gave a rough idea, follow it. \
+Answer with one JSON object and nothing else: {"prompt": "..."}""",
+
     "visuals": """Suggest diagrams that would help the person see the project below, \
 each with a title, a reason, and the diagram in Mermaid. When the person asks for \
 one diagram, draw only that one. Answer with one JSON object:
@@ -170,4 +199,4 @@ START_WORK = "Start the work."
 AGAIN = ("Agora could not read your last answer. Send it again as one valid JSON object, "
          "exactly in the form you were given, and nothing else.")
 EXPECTS = {"plan": "plan", "options": "options", "setup": "seats", "outcome": "points", "visuals": "diagrams",
-           "ways": "way"}
+           "ways": "way", "rules": "shared_prompt", "seat": "prompt"}

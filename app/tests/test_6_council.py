@@ -147,15 +147,39 @@ def test_CL09_CL10_N17_CL35_each_member_gets_four_things_and_only_its_files(agor
 
 
 @req("CL-11")
-def test_CL11_the_recommended_way_with_its_reason_another_can_be_picked(agora):
-    from agora import councils
+def test_CL11_way_with_reason_and_definition_generate_from_a_rough_idea_and_all_stay_visible(agora):
+    from agora import councils, prompts
     step = planned(agora)
     council = a_council(agora, step["tasks"][1]["id"])
     page = agora.get(f"/councils/{council}").text
-    assert "Agora recommends it: Each view is heard in turn." in page and "Debate" in page and "Combining ways is not drawn yet" in page
-    agora.post(f"/councils/{council}/way", data={"way": "Debate"})
-    assert councils.get(council)["way"] == "Debate"
+    assert "Agora recommends it: Each view is heard in turn." in page and "Combining ways is not drawn yet" in page
+    assert prompts.WAY_MEANS["Round table"] in page                              # the chosen way's definition
+    agora.post(f"/councils/{council}/way", data={"way": "Debate", "definition": prompts.WAY_MEANS["Round table"]})
+    found = councils.get(council)
+    assert found["way"] == "Debate" and found["definition"] == prompts.WAY_MEANS["Debate"]   # the body follows the title
+    assert "Agora recommended Round table, not this:" in agora.get(f"/councils/{council}").text
+    agora.post(f"/councils/{council}/way", data={"way": "Vote", "definition": "My own rules."})
+    assert councils.get(council)["definition"] == "My own rules."
     assert agora.post(f"/councils/{council}/way", data={"way": "Shouting"}).status_code == 409
+    agora.post(f"/councils/{council}/generate", data={"idea": "keep it to two rounds"})
+    found = councils.get(council)
+    assert "keep it to two rounds" in found["definition"] and "keep it to two rounds" in found["shared_prompt"]
+    agora.post(f"/councils/{council}/generate", data={"idea": ""})                # an empty idea is fine
+    assert councils.get(council)["shared_prompt"] == "A stand-in shared prompt."
+    seat = councils.get(council)["members"][0]
+    agora.post(f"/councils/{council}/seat-prompt", data={"agent_id": str(seat["id"]), "idea": "be the sceptic"})
+    found = councils.get(council)
+    sent = councils.full_prompt(found, found["members"][0])
+    assert "be the sceptic" in sent and "Who else is present" in sent and found["definition"] in sent   # its brief stays
+    agora.post(f"/councils/{council}/start")
+    agora.quiet()
+    agora.post(f"/councils/{council}/end")
+    for view in ("setup", "discussion", "outcome"):                              # during and after
+        page = agora.get(f"/councils/{council}?view={view}").text
+        assert f'href="/councils/{council}?view=setup#way"' in page and ">Vote</a>" in page
+    setup = agora.get(f"/councils/{council}?view=setup").text
+    assert "be the sceptic" in setup and "A stand-in shared prompt." in setup and "Generate its prompt" in setup
+    assert "The full prompt it is sent" in agora.get(f"/agents/{seat['id']}").text
 
 
 @req("CL-12", "CL-20")

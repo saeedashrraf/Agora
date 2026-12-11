@@ -286,6 +286,8 @@ ADDED_COLUMNS = [
     ("councils", "moderator_id", "integer"),
     ("councils", "path_id", "integer not null default 0"),
     ("councils", "ended_at", "text"),
+    ("councils", "way_definition", "text"),      # the owner's or Agora's own wording; null = the way's usual meaning
+    ("councils", "recommended_way", "text"),
     ("councils", "limit_amount", "real"), ("councils", "limit_unit", "text"),
     ("councils", "model", "text"), ("councils", "effort", "text"), ("councils", "paused_reason", "text"),
     ("requests", "question", "text"),
