@@ -476,15 +476,15 @@
   "stories": "C3, C23"
  },
  "CL-06": {
-  "text": "A moderator must be an optional seat that does not vote. It speaks once in each round, after the member the owner picks from a menu, and follows its own prompt. It does not pass the turn; Agora does.",
+  "text": "A moderator must be an optional seat that does not vote. It speaks once in each round of a conversation, after the member the owner picks for that conversation, and follows its own prompt. It does not pass the turn; Agora does.",
   "stories": "C8"
  },
  "CL-07": {
-  "text": "The owner must be able to add a seat, a moderator, a file, and a link, and to pause, stop, copy, and delete a seat, before the council runs and while it runs. The owner must be able to change the speaking order of the members.",
+  "text": "The owner must be able to add a seat, a moderator, a file, and a link, and to pause, stop, copy, and delete a seat, before the council runs and while it runs. The owner must be able to change the speaking order of the members, separately for each conversation.",
   "stories": "C4, C29"
  },
  "CL-08": {
-  "text": "The canvas must show each conversation as a named box that holds its members, with no lines between pairs. Each seat shows which files it receives, and the canvas says whether there is a shared prompt, which every member receives. Everyone hears everyone unless the owner changes it.",
+  "text": "The canvas must be a grid: one line per member and one column per conversation, with a dot where the member is in it; clicking a dot puts the member in or takes it out. One conversation is always selected. Its members are listed in its speaking order, the others below by alphabet, and the columns Files and State show each member's file count and state in that conversation. The canvas says whether there is a shared prompt. Everyone hears everyone unless the owner changes it.",
   "stories": "C7, C24"
  },
  "CL-09": {
@@ -496,7 +496,7 @@
   "stories": "C7, Rule 4"
  },
  "CL-11": {
-  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and its rounds as a table: for each round who writes, what they are told, whether they see this round's earlier turns, and whether names are shown; and for the whole way, when it stops and what the result is. The owner must be able to pick another way from a library, change the table, have Agora fill the table from a description for the owner to confirm, and save a way for all projects. Agora's code writes the description members are given from the table. The way, its table, the shared prompt and each member's full prompt must stay visible during and after the discussion. The library has Open discussion, Debate, Vote, Blind round, Devil's advocate, A judge decides, What could go wrong? and One angle at a time, each with a line on when to use it. A view lists all members; choosing one shows everything it is sent, with its own instructions to edit. Combining ways is not drawn yet.",
+  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and its rounds as a table: for each round who writes, what they are told, whether they see this round's earlier turns, and whether names are shown; and for the whole way, when it stops and what the result is. The owner must be able to pick another way from a library, change the table, have Agora fill the table from a description for the owner to confirm, and save a way for all projects. Agora's code writes the description members are given from the table. The way, its table, the shared prompt and each member's full prompt must stay visible during and after the discussion. The library has Discussion, Debate, Vote, Blind round, Devil's advocate, Judge, Risks and Angles, each with a line on when to use it. A view lists all members; choosing one shows everything it is sent, with its own instructions to edit. Combining ways is not drawn yet.",
   "stories": "C9"
  },
  "CL-12": {
@@ -588,7 +588,7 @@
   "stories": "C2"
  },
  "CL-35": {
-  "text": "Files must list each file with the members it is given to. A member sees only the files listed for it. The owner can add files, from the computer or from the project, for all members or for one, change who gets a file, and take a file away.",
+  "text": "Files must list each file with the conversation and the members it is given to. A member reads a file only when it writes in that conversation. The owner can add files, from the computer or from the project, for one conversation and all or some of its members, change who gets a file, and take a file away.",
   "stories": "C7, D12"
  },
  "F-13": {
@@ -766,5 +766,9 @@
  "N-31": {
   "text": "A live page must update in place: what is new is added, what changed is replaced, what is gone is removed, and text being typed is kept. A short sound must play when a message arrives and another when something waits for the owner. The owner can switch the sound off.",
   "stories": "C11, U12"
+ },
+ "N-32": {
+  "text": "Agora must keep one glossary of its naming rules, with before-and-after examples. Every name Agora shows must follow it. The short rules are given to every agent, council members included, as rules for how to name things, never what to say.",
+  "stories": "Rules"
  }
 }

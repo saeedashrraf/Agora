@@ -363,7 +363,7 @@ async def _think(found: dict, turn: dict) -> None:
     tell(found["project_id"])
     try:
         async with _places():
-            reply = await providers.get(seat["model"]).complete(councils.full_prompt(found, seat), messages,
+            reply = await providers.get(seat["model"]).complete(councils.full_prompt(found, seat, conv), messages,
                                                                seat["model"], seat["effort"])
     except providers.ProviderError as error:
         store.set_agent(seat["id"], "Failed", str(error))
@@ -386,7 +386,7 @@ async def _in_turn(found: dict, turns: list[dict]) -> bool:
     must wait: a member asked the owner, or the council was paused."""
     by = {(t["seat"]["id"], t["conv"]["id"]): t for t in turns}
     for conv in found["conversations"]:
-        for seat in found["order"]:
+        for seat in councils.order_in(found, conv):
             now = councils.get(found["id"])
             if now["run"] != "Running" or now["epoch"] != found["epoch"]:
                 return False
@@ -412,7 +412,7 @@ async def _post(found: dict, turns: list[dict]) -> None:
     order. The moderator, where there is one, speaks at the place the owner chose."""
     written = {(t["seat"]["id"], t["conv"]["id"]): t["text"] for t in turns if t["status"] == "drafted"}
     for conv in found["conversations"]:
-        for seat in found["order"]:
+        for seat in councils.order_in(found, conv):
             text = written.get((seat["id"], conv["id"]))
             if seat["mode"] == "moderator":
                 if len(turns) != 1:

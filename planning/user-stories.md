@@ -93,12 +93,12 @@ flowchart LR
 | C21 | 2.9 | After a step is marked finished, pick, change, or send to a council one of at least two next-step options, each with reason and known end, or finish the project, so I choose, not drift. |
 | C22 | 2.9, 3.5 | Define what success means for a step, task, or subtask, or approve one an agent or council defined, so its end can be checked. |
 | C23 | 2.2, 2.3 | Open a council and see three cards, Setup, Discussion, and Outcome, each opening its own view. Setup is a canvas of seats, files, and links, opening on Agora's recommended setup; each seat is the member's ID card, showing its name, role and background, model and effort, state, spend, count of what waits on me, and whether it votes, so I shape it by seeing it. |
-| C24 | 2.3 | Choose which members hear which, by adding or cutting links on the canvas or by adding or removing a conversation's members, the two always kept the same, with everyone hearing everyone unless I change it, so the discussion flows as I intend. |
+| C24 | 2.3 | Choose which members hear which, by clicking a member's dot for a conversation on the canvas or by adding or removing a conversation's members, the two always kept the same, with everyone hearing everyone unless I change it, so the discussion flows as I intend. |
 | C25 | 2.2 | See a warning when a setup leaves a member unheard or hearing nobody, so I don't run a council that cannot work. |
 | C26 | 2.2, 2.8 | Save a council's setup and use it again, in this project or another, so I don't rebuild it. |
 | C27 | 2.2 | Give a council a shared prompt that every member receives on top of its own, so they all start from the same brief, with or without a moderator. |
 | C28 | 2.5 | Answer the members' questions one by one, each shown with who asked it, at most two per member per round, and mark each as necessary or unnecessary with my reason, so members learn when to ask. |
-| C29 | 2.2 | Change the order in which the members' turns are posted, so the discussion reads in the order I want. |
+| C29 | 2.2 | Change the order in which the members' turns are posted, separately for each conversation, so each discussion reads in the order I want. |
 
 ## 3. The dashboard
 
@@ -436,6 +436,8 @@ Each was merged into a screen that already exists; no screen was added.
 | In a council, two members hear each other only when they share a conversation, so the canvas and the conversations always agree. A new seat joins the first conversation, so everyone hears everyone until the owner changes it. | C13, C24, C25 |
 | A way of discussing is a table that Agora's code runs: for each round who writes, what they are told, whether they see this round's earlier turns and whether names are shown; whether the last round repeats; and what the result is. No model decides who speaks, what a member sees or when the rounds stop. The description members are given is written by code from the table. A member's own prompt never replaces its brief. | C9, C27 |
 | Each member has one page with three tabs: Instructions (its own words, which the owner can change or have Agora write), Files (what it can read, given from the computer or the project, to one member or several), and Full prompt (everything it receives, part by part). | C5, C7, D12 |
+| Speaking order, the moderator's place and files belong to a conversation, not to the whole council. The canvas is a grid of members and conversations; one conversation is always selected, and order, files and state are shown for it. | C24, C29, D12 |
+| Agora keeps one glossary of naming rules with before-and-after examples (app/agora/glossary.md): short ordinary terms of one to three words, the word people already use, no sentences as labels. Its rules are given to every agent, council members included, as rules for names only. | Rules |
 | Agora itself runs every council's rounds, the same way, and is shown as Agora: all members write at the same time, Agora collects their questions (at most two per member per round) and the owner answers, the turns are posted in the speaking order, and the next round starts. When no member has anything to add, the rounds stop and wait for the owner, who goes on or ends the discussion; only then does Agora suggest the result. The ways are Discussion, Debate and Vote; the moderator is an optional seat. | C8, C10, C12, C28, C29 |
 | Every question a member asks is kept for good with its project, council and role, also when these are deleted. The owner's marks (necessary or unnecessary, with a reason) are shown to members of all projects as examples. | C28 |
 

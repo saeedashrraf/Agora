@@ -303,9 +303,9 @@ FKS = {"steps": {"project_id": "projects"}, "tasks": {"step_id": "steps"},
        "subtasks": {"task_id": "tasks", "agent_id": "agents", "council_id": "councils", "checker_id": "agents"},
        "messages": {"agent_id": "agents", "edited_from": "messages"},
        "requests": {"agent_id": "agents", "message_id": "messages", "council_id": "councils"},
-       "conversations": {"council_id": "councils"},
+       "conversations": {"council_id": "councils", "moderator_after": "agents"},
        "talk": {"council_id": "councils", "conversation_id": "conversations", "agent_id": "agents", "as_agent": "agents"},
-       "council_files": {"council_id": "councils"}, "material": {"project_id": "projects"},
+       "council_files": {"council_id": "councils", "conversation_id": "conversations"}, "material": {"project_id": "projects"},
        "files": {"project_id": "projects", "agent_id": "agents", "message_id": "messages"}}
 
 

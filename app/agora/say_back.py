@@ -64,7 +64,8 @@ def system_prompt(models: list[tuple[str, list[str]]], role: str | None = None,
         who = f"\n\nYou joined to help: {role}."
         if background:
             who += f" Your background: {background}."
-    return SAY_BACK_PROMPT.format(role=who, models=listed, comment=COMMENT, expand=EXPAND)
+    from . import prompts
+    return SAY_BACK_PROMPT.format(role=who, models=listed, comment=COMMENT, expand=EXPAND) + "\n\n" + prompts.naming()
 
 
 COMPARE_PROMPT = COMPARE_MARK + """ Each said the idea back in its own words.

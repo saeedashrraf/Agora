@@ -719,3 +719,44 @@ input[type=file] { max-width: 100%; }
 .parts details[open] summary { border-bottom: 1px dashed var(--line); }
 .parts .clip { padding: 10px 12px 12px; max-height: 300px; }
 @media (max-width: 700px) { .parts summary { grid-template-columns: minmax(0, 1fr) 16px; } .parts summary small { display: none; } }
+
+/* a long council question: its first sentence leads; the rest opens and scrolls in its own box */
+.askmore { margin: -8px 0 var(--gap); max-width: 80ch; }
+.askmore .clip { margin-top: 8px; padding: 10px 12px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; max-height: 320px; }
+h1 { overflow-wrap: anywhere; }
+
+/* the canvas: one line per member, one column per conversation, a dot where the member is in it */
+table.grid { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+table.grid th, table.grid td { border-bottom: 1px dashed var(--line); padding: 8px 10px; text-align: center; vertical-align: middle; }
+table.grid thead th { font-size: 12.5px; color: var(--quiet); text-transform: uppercase; font-weight: 800; white-space: nowrap; }
+table.grid thead th a { color: inherit; text-decoration: none; padding: 3px 10px; border: 2px solid transparent; border-radius: 99px; display: inline-block; }
+table.grid thead th.on a { color: var(--ink); border-color: var(--ink); background: var(--gold); }
+table.grid td.on { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+table.grid tbody th, table.grid thead th:first-child { text-align: left; }
+table.grid tbody th { display: flex; align-items: center; gap: 8px; font-weight: 700; min-width: 220px; }
+table.grid tbody th a { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+table.grid tr.out th a, table.grid tr.out td { color: var(--quiet); font-weight: 400; }
+.ord { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 99px; background: color-mix(in srgb, var(--gold) 45%, #FFFAF0); border: 2px solid var(--ink); font-size: 12.5px; font-weight: 800; }
+.ord.mod { border-style: dashed; background: transparent; } .ord.none { visibility: hidden; }
+.grid form { display: inline-flex; margin: 0; }
+.grid .move { margin-left: auto; gap: 2px; } .grid .after { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--quiet); }
+.grid .after select { width: auto; padding: 1px 6px; font-size: 13px; border-radius: 99px; }
+.grid .move button { border: 2px solid var(--ink); background: #FFFAF0; border-radius: var(--brad); width: 24px; height: 24px; line-height: 1; cursor: pointer; color: var(--ink); padding: 0; }
+.grid .move button[disabled] { opacity: .3; cursor: default; }
+.dot { display: inline-block; width: 20px; height: 20px; border-radius: 99px; border: 2px solid var(--ink); background: transparent; padding: 0; vertical-align: middle; }
+button.dot { cursor: pointer; } .dot.on { background: var(--blue); border-color: var(--blue); }
+button.dot:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 60%, transparent); }
+h4.convname { margin: 14px 0 4px; font-size: 14px; }
+table.grid tbody th a { flex: 1 1 90px; min-width: 90px; }
+.grid .after select { max-width: 170px; }
+@media (max-width: 700px) {
+  table.grid { min-width: 560px; }
+  table.grid tbody th { min-width: 200px; flex-wrap: wrap; }
+}
+
+/* the canvas: drag a row by its handle to change the speaking order */
+.grab { flex: none; border: 0; background: transparent; color: var(--quiet); font-size: 18px; line-height: 1; padding: 2px 4px; cursor: grab; touch-action: none; border-radius: var(--brad); }
+.grab:hover, .grab:focus-visible { color: var(--ink); background: color-mix(in srgb, var(--gold) 35%, transparent); }
+tr.dragging { background: color-mix(in srgb, var(--gold) 30%, #FFFAF0); box-shadow: 0 3px 0 var(--ink), 0 -3px 0 var(--ink); }
+tr.dragging .grab { cursor: grabbing; }
+table.grid.sorting { user-select: none; }

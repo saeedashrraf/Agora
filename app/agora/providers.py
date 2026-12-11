@@ -270,7 +270,7 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
                              "why": "Knows what it takes to build.", "votes": True},
                             {"name": "Customer", "role": "Speaks for the customer", "background": "Has run a shop.",
                              "why": "Knows what customers want.", "votes": True}],
-                  "moderator": False, "way": "Open discussion", "why": "Each view is heard in turn."}
+                  "moderator": False, "way": "Discussion", "why": "Each view is heard in turn."}
     elif mode in ("rules", "seat"):
         idea = re.search(r"Rough idea: (.*)", last)
         idea = idea.group(1).strip() if idea else ""

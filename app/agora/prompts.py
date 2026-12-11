@@ -121,7 +121,7 @@ with a name, a role, a background of three to five sentences, why it sits, and \
 whether it votes), whether it needs a moderator, and a way of discussing, one of: \
 """ + ", ".join(WAYS) + """, with the reason. Answer with one JSON object:
 {"seats": [{"name": "...", "role": "...", "background": "...", "why": "...", "votes": true}],
- "moderator": false, "way": "Open discussion", "why": "why this way"}""",
+ "moderator": false, "way": "Discussion", "why": "why this way"}""",
 
     "rules": """Turn the person's description of how a council should discuss into a \
 table of rounds, and write a shared prompt for every member: what the council \
@@ -150,8 +150,25 @@ one diagram, draw only that one. Answer with one JSON object:
 }
 
 
+def glossary() -> tuple[list[str], list[tuple[str, str, str]]]:
+    """Agora's naming rules, and the fixes made before: (where, before, after)."""
+    from pathlib import Path
+    text = (Path(__file__).parent / "glossary.md").read_text(encoding="utf-8")
+    rules = re.findall(r"^\d+\. (.+)$", text.split("## Rules")[1].split("## Examples")[0], re.M)
+    rows = [tuple(c.strip() for c in line.strip("|").split("|")) for line in text.split("## Examples")[1].splitlines()
+            if line.startswith("|") and "---" not in line][1:]
+    return rules, rows
+
+
+def naming() -> str:
+    """The naming rules as every agent is given them: how to name things, never what to say."""
+    return ("When you name something the person will read (a task, a step, a seat, a role, a point, a label), "
+            "follow Agora's naming rules. They are about names only, never about what you think or conclude. "
+            + " ".join(f"({n}) {r}" for n, r in enumerate(glossary()[0], 1)))
+
+
 def system(mode: str, extra: str = "") -> str:
-    return f"MODE: {mode}\n" + PROMPTS[mode] + (f"\n\n{extra}" if extra else "")
+    return f"MODE: {mode}\n" + PROMPTS[mode] + (f"\n\n{extra}" if extra else "") + "\n\n" + naming()
 
 
 def mode_of(system_prompt: str) -> str | None:

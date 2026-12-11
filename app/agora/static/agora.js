@@ -251,3 +251,56 @@ function dirtyWay(e) {
 }
 document.addEventListener("input", dirtyWay);
 document.addEventListener("change", dirtyWay);
+
+// The canvas: drag a member by its handle, or use the arrow keys on the handle,
+// to change the selected conversation's speaking order. The new order is saved at once.
+(function () {
+  var row = null, body = null, start = "";
+  function rows(b) { return Array.prototype.slice.call(b.querySelectorAll("tr[data-id]")); }
+  function order(b) { return rows(b).map(function (r) { return r.dataset.id; }).join(","); }
+  function renumber(b) {
+    var n = 0;
+    rows(b).forEach(function (r) { var o = r.querySelector(".ord"); if (o && r.dataset.id !== "M") o.textContent = ++n; });
+  }
+  function save(b) {
+    renumber(b);
+    var data = new URLSearchParams({conversation_id: b.dataset.conv, order: order(b)});
+    fetch(b.dataset.reorder, {method: "POST", body: data});
+  }
+  document.addEventListener("pointerdown", function (e) {
+    var grab = e.target.closest && e.target.closest(".grab");
+    if (!grab) return;
+    row = grab.closest("tr"); body = row.parentNode; start = order(body);
+    row.classList.add("dragging"); body.parentNode.classList.add("sorting");
+    grab.setPointerCapture(e.pointerId); e.preventDefault();
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!row) return;
+    rows(body).some(function (other) {
+      if (other === row) return false;
+      var box = other.getBoundingClientRect(), mid = box.top + box.height / 2;
+      if (e.clientY > box.top && e.clientY < box.bottom) {
+        body.insertBefore(row, e.clientY < mid ? other : other.nextSibling);
+        return true;
+      }
+      return false;
+    });
+  });
+  function drop() {
+    if (!row) return;
+    row.classList.remove("dragging"); body.parentNode.classList.remove("sorting");
+    if (order(body) !== start) save(body);
+    row = null;
+  }
+  document.addEventListener("pointerup", drop);
+  document.addEventListener("pointercancel", drop);
+  document.addEventListener("keydown", function (e) {
+    var grab = e.target.closest && e.target.closest(".grab");
+    if (!grab || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    var r = grab.closest("tr"), b = r.parentNode, all = rows(b), at = all.indexOf(r), to = at + (e.key === "ArrowUp" ? -1 : 1);
+    e.preventDefault();
+    if (to < 0 || to >= all.length) return;
+    b.insertBefore(r, e.key === "ArrowUp" ? all[to] : all[to].nextSibling);
+    save(b); grab.focus();
+  });
+})();

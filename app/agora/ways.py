@@ -25,7 +25,7 @@ def _way(about: str, when: str, rows: list[dict], repeat: bool = True, result: s
 
 
 LIBRARY = {
-    "Open discussion": _way("Everyone says what they think, then answers the others.", "Use it when you want to hear everyone out.",
+    "Discussion": _way("Everyone says what they think, then answers the others.", "Use it when you want to hear everyone out.",
                             [_row("What do you think, and why?"), _row("What did the others get right, and what did they miss?")]),
     "Debate": _way("Members pick a side and argue it.", "Use it when there are two clear sides.",
                    [_row("Which side are you on? Make your case."),
@@ -43,7 +43,7 @@ LIBRARY = {
                                      "background": "You argue against whichever view has the most support so far, whatever "
                                                    "you think yourself, so that it is tested before it is accepted.",
                                      "why": "A view nobody attacks has not been tested."}]),
-    "A judge decides": _way("Members argue, and a judge who took no side picks.", "Use it when you want one clear verdict.",
+    "Judge": _way("Members argue, and a judge who took no side picks.", "Use it when you want one clear verdict.",
                             [_row("What do you think, and why?", "but:Judge"),
                              _row("What is the best argument against you? Answer it.", "but:Judge"),
                              _row("Who made the best case? Tell us why.", "only:Judge")], repeat=False,
@@ -51,10 +51,10 @@ LIBRARY = {
                                     "background": "You stay out of the argument. You weigh what each member said and say "
                                                   "which view held up best, giving your reasons.",
                                     "why": "Someone who took no side can weigh the sides."}]),
-    "What could go wrong?": _way("Pretend it failed, and say why.", "Use it before you commit to a plan.",
+    "Risks": _way("Pretend it failed, and say why.", "Use it before you commit to a plan.",
                                  [_row("Say we did this and it failed. What went wrong?"),
                                   _row("Which of these is most likely, and how would we stop it?")], repeat=False),
-    "One angle at a time": _way("Facts, then risks, then upsides, then ideas.", "Use it when the question has many sides.",
+    "Angles": _way("Facts, then risks, then upsides, then ideas.", "Use it when the question has many sides.",
                                 [_row("Only the facts: what do we know for sure?"),
                                  _row("Only the risks: what could go badly?"),
                                  _row("Only the upsides: what could go well?"),
@@ -62,8 +62,9 @@ LIBRARY = {
                                  _row("Now, with all of that in mind: what do you think?")], repeat=False),
 }
 FIRST = next(iter(LIBRARY))
-OLD_NAMES = {"Round table": FIRST, "Moderated": FIRST, "Discussion": FIRST, "Anonymous rounds": "Blind round",
-             "Judge": "A judge decides", "What could go wrong": "What could go wrong?", "Six hats": "One angle at a time"}
+OLD_NAMES = {"Round table": FIRST, "Moderated": FIRST, "Open discussion": FIRST, "Anonymous rounds": "Blind round",
+             "A judge decides": "Judge", "What could go wrong": "Risks", "What could go wrong?": "Risks",
+             "Six hats": "Angles", "One angle at a time": "Angles"}
 
 
 def who_words(row: dict) -> str:

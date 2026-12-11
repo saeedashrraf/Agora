@@ -289,3 +289,25 @@ def test_N31_live_pages_update_in_place_and_a_sound_can_be_switched_off(agora):
     assert 'localStorage.getItem("agora-sound") === "off"' in js
     page = agora.get("/settings").text
     assert 'id="sound-switch" checked' in page and "Play a short sound when a message arrives" in page
+
+
+@req("N-32")
+def test_N32_one_glossary_of_naming_rules_followed_by_the_pages_and_given_to_every_agent(agora):
+    from agora import councils, prompts, runner, say_back, ways
+    from helpers import a_council, planned
+    rules, fixes = prompts.glossary()
+    assert len(rules) >= 5 and ("Canvas column", "Speaks", "Member") in fixes
+    told = prompts.naming()
+    assert all(r in told for r in rules) and "never about what you think or conclude" in told
+    assert told in prompts.system("plan") and told in say_back.system_prompt([])            # every agent
+    step = planned(agora)
+    council = a_council(agora, step["tasks"][1]["id"])
+    found = councils.get(council)
+    assert told in councils.full_prompt(found, found["members"][0])                          # council members too
+    pages = [agora.get(f"/councils/{council}?view={v}").text for v in ("setup", "discussion", "outcome")]
+    pages += [agora.get(f"/councils/{council}?view=members&tab={t}").text for t in ("tell", "files", "all")]
+    labels = [b for where, b, a in fixes if where not in ("Round", "Result")]
+    for before in labels:                                                                    # no fixed name came back
+        assert all(f">{before}<" not in p for p in pages), before
+    for name in ("Open discussion", "A judge decides", "What could go wrong?", "One angle at a time", "Anonymous rounds"):
+        assert name not in ways.LIBRARY

@@ -45,15 +45,40 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
     for t in talk:
         if t["sender"] == "owner":
             t["lonely"] = not [m for m in members_of.get(t["conversation_id"], []) if m != t["as_agent"]]
-    context.update(phase=_phase(found), council=found, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
+    sel = councils.conversation(found, conv)
+    seat_now = next((s for s in found["members"] if s["id"] == seat), found["members"][0] if found["members"] else None)
+    pconv = councils.conversation(found, conv, seat_now["id"]) if seat_now else None
+    context.update(phase=_phase(found), council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
-                   full={s["id"]: councils.full_prompt(found, s) for s in found["members"]}, library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
-                   who_words=ways.who_words, after=ways.after(found["table"]), parts=councils.brief_parts, tab=tab if tab in ("tell", "files", "all") else "tell", member_prompt=prompts.PROMPTS["member"],
-                   seat=next((s for s in found["members"] if s["id"] == seat), found["members"][0] if found["members"] else None),
+                   full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) for s in found["members"]}, library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
+                   who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: councils.brief_parts(c, st, pconv), tab=tab if tab in ("tell", "files", "all") else "tell", member_prompt=prompts.PROMPTS["member"],
+                   seat=seat_now,
                    round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
     return _framed(request, "council.html", "_council_live.html", part, context)
+
+
+def _grid(found: dict, sel: dict) -> list[dict]:
+    """The canvas: the selected conversation's members in its speaking order,
+    then the other members by alphabet; each with its dots, files and state there."""
+    from .web import shown
+    states = councils.states_in(found, sel)
+    order = councils.order_in(found, sel)
+    rest = sorted([s for s in found["members"] if s["id"] not in sel["members"]], key=lambda s: s["name"].lower())
+    inside = [s for s in order if s["mode"] != "moderator"]
+    rows, n = [], 0
+    before = {b["id"]: a["id"] for a, b in zip(order, order[1:])}        # who speaks just before whom
+    for s in order + rest:
+        mod, here = s["mode"] == "moderator", s["id"] in sel["members"]
+        n += 1 if here else 0
+        state = dict(s, state=states.get(s["id"], s["state"])) if here else None
+        rows.append({"seat": s, "here": here or mod, "after": before.get(s["id"]) if mod else None, "moderator": mod, "number": "M" if mod else n if here else "",
+                     "first": here and s["id"] == inside[0]["id"], "last": here and s["id"] == inside[-1]["id"],
+                     "dots": {c["id"]: mod or s["id"] in c["members"] for c in found["conversations"]},
+                     "files": "" if mod or not here else sum(1 for f in found["files"] if f["conversation_id"] == sel["id"] and s["id"] in f["members"]),
+                     "state": shown("agent", state) if state else shown("agent", s) if mod else None})
+    return rows
 
 
 def _phase(found: dict) -> str:
@@ -99,10 +124,22 @@ async def council_action(request: Request, council_id: int, action: str):
             if found["moderator"]:
                 raise ValueError("The council has a moderator already.")
             councils.add_moderator(council_id)
-        elif action == "order":
-            councils.move_seat(int(get("agent_id")), get("move") == "up")
-        elif action == "moderator-after":
-            councils.moderator_after(council_id, int(get("agent_id")))
+        elif action in ("order", "moderator-after", "dot", "reorder"):
+            conv_id, agent_id = int(get("conversation_id")), int(get("agent_id", "0"))
+            if conv_id not in [c["id"] for c in found["conversations"]]:
+                raise ValueError("There is no such conversation.")
+            if action == "reorder":
+                councils.reorder(conv_id, [i for i in get("order").split(",") if i])
+            elif action == "order":
+                councils.move_seat(agent_id, get("move") == "up", conv_id)
+            elif action == "moderator-after":
+                councils.moderator_after(conv_id, agent_id)
+            else:
+                councils.toggle_member(conv_id, agent_id)
+            if councils.get(council_id)["state"] == "Running":
+                runner.run_round(council_id, restart=True)
+            runner.tell(found["project_id"])
+            return RedirectResponse(f"/councils/{council_id}?view=setup&conv={conv_id}#canvas", status_code=303)
         elif action == "file":
             sent = [(u.filename, await u.read()) for u in form.getlist("files") if getattr(u, "filename", "")]
             paths = store.add_material(found["project_id"], sent, [], "Add files for a council") + ([get("path")] if get("path") else [])
@@ -111,7 +148,7 @@ async def council_action(request: Request, council_id: int, action: str):
             for path in paths:
                 if not (store.inside(found["project_id"], path) or Path()).is_file():
                     raise ValueError(f"There is no file {path} in the project.")
-                councils.add_file(council_id, path, ids("member") or None)
+                councils.add_file(council_id, path, ids("member") or None, int(get("conversation_id")) if get("conversation_id") else None)
         elif action == "file-remove":
             councils.remove_file(int(get("file_id")), int(get("member")) if get("member") else None)
         elif action == "file-members":
@@ -164,7 +201,12 @@ async def council_action(request: Request, council_id: int, action: str):
                 runner.tell(found["project_id"])
                 return RedirectResponse(get("back"), status_code=303)
         elif action == "conversation":
-            councils.start_conversation(council_id, get("name"), ids("member"))
+            made = councils.start_conversation(council_id, get("name"), ids("member"))
+            if get("from") == "canvas":
+                if councils.get(council_id)["state"] == "Running":
+                    runner.run_round(council_id, restart=True)
+                runner.tell(found["project_id"])
+                return RedirectResponse(f"/councils/{council_id}?view=setup&conv={made}#canvas", status_code=303)
             view = "discussion"
         elif action == "members":
             councils.set_members(int(get("conversation_id")), ids("member"))
@@ -233,7 +275,7 @@ async def council_action(request: Request, council_id: int, action: str):
         raise HTTPException(409, str(error))
     if get("back").startswith("/councils/"):
         view = None
-    changes_setup = action in ("file-remove", "seat", "moderator", "order", "moderator-after", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "use-proposed", "seat-prompt", "conversation", "members",
+    changes_setup = action in ("file-remove", "seat", "moderator", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "use-proposed", "seat-prompt", "conversation", "members",
                                "use-setup")
     if changes_setup and councils.get(council_id)["state"] == "Running":
         runner.run_round(council_id, restart=True)      # the round starts again

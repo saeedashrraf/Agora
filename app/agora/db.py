@@ -330,7 +330,9 @@ ADDED_COLUMNS = [
     ("councils", "confirmed", "integer not null default 0"),
     ("councils", "force", "integer not null default 0"),
     ("councils", "resting", "integer not null default 0"),
-    ("councils", "way_table", "text"),         # JSON: the way's table as changed for this council; null = the library's # no member has more to add: it waits for the owner   # the owner asked for a round with everyone
+    ("councils", "way_table", "text"),
+    ("conversations", "moderator_after", "integer"),   # the member after whom the moderator speaks in this conversation
+    ("council_files", "conversation_id", "integer"),   # the conversation a file is given in         # JSON: the way's table as changed for this council; null = the library's # no member has more to add: it waits for the owner   # the owner asked for a round with everyone
     ("agents", "seat_order", "integer not null default 0"),
     ("talk", "to_members", "text"),            # JSON: the members an owner's message is for; null = all
     # slice 13: which provider a stored price or model belongs to
@@ -358,9 +360,31 @@ def connect():
             con.close()
 
 
+def _per_conversation(con) -> None:
+    """Once: each conversation takes the council's speaking order and moderator
+    place, and each file is given in every conversation its members are in."""
+    import json
+    for c in con.execute("select v.id, v.members, k.moderator_after from conversations v join councils k on k.id = v.council_id").fetchall():
+        rank = {r["id"]: (r["seat_order"], r["id"]) for r in con.execute(
+            "select id, seat_order from agents where id in (%s)" % ",".join("?" * len(json.loads(c["members"]))), json.loads(c["members"]))}
+        ordered = sorted(json.loads(c["members"]), key=lambda m: rank.get(m, (0, m)))
+        con.execute("update conversations set members = ?, moderator_after = ? where id = ?", (json.dumps(ordered), c["moderator_after"], c["id"]))
+    for f in con.execute("select * from council_files where conversation_id is null").fetchall():
+        given, placed = set(json.loads(f["members"])), False
+        for c in con.execute("select id, members from conversations where council_id = ?", (f["council_id"],)).fetchall():
+            here = [m for m in json.loads(c["members"]) if m in given]
+            if here:
+                con.execute("insert into council_files (council_id, path, members, conversation_id) values (?, ?, ?, ?)",
+                            (f["council_id"], f["path"], json.dumps(here), c["id"]))
+                placed = True
+        if placed:
+            con.execute("delete from council_files where id = ?", (f["id"],))
+
+
 def setup() -> None:
     with connect() as con:
         con.executescript(SCHEMA)
+        per_conversation = "moderator_after" not in {r["name"] for r in con.execute("pragma table_info(conversations)")}
         for table, column, kind in ADDED_COLUMNS:
             have = {row["name"] for row in con.execute(f"pragma table_info({table})")}
             if column not in have:
@@ -372,6 +396,12 @@ def setup() -> None:
         for old, new in OLD_NAMES.items():
             con.execute("update councils set way = ? where way = ?", (new, old))
             con.execute("update councils set recommended_way = ? where recommended_way = ?", (new, old))
+        if per_conversation:                        # order, moderator's place and files became per conversation
+            _per_conversation(con)
+        from .councils import short                 # councils named by cutting a long question mid-word get a clean title
+        for row in con.execute("select id, question from councils where length(question) > 50"
+                               " and name = 'Council: ' || substr(question, 1, 50)").fetchall():
+            con.execute("update councils set name = ? where id = ?", ("Council: " + short(row["question"])[0], row["id"]))
         for statement in INDEXES.strip().splitlines():
             try:
                 con.execute(statement)

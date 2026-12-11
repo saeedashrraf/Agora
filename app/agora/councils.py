@@ -33,6 +33,9 @@ def get(council_id: int) -> dict | None:
         out["messages"] = con.execute("select count(*) from talk where council_id = ? and hidden = 0 and path_id = ?",
                                       (council_id, out["path_id"])).fetchone()[0]
     out["links"] = json.loads(out["links"] or "[]")
+    out["ask"], out["ask_rest"] = short(out["question"] or "")
+    if out["name"] == "Council: " + (out["question"] or "")[:50] and len(out["question"] or "") > 50:
+        out["name"] = "Council: " + out["ask"]          # an older council, named by cutting its question mid-word
     out["table"] = ways.clean(json.loads(out["way_table"])) if out["way_table"] else \
         ways.everything().get(out["way"]) or ways.LIBRARY[ways.FIRST]
     out["definition"] = ways.describe(out["table"])      # written by code from the table
@@ -41,15 +44,10 @@ def get(council_id: int) -> dict | None:
     out["moderator"] = next((s for s in out["seats"] if s["id"] == out["moderator_id"]), None)
     out["members"] = [s for s in out["seats"] if s["id"] != out["moderator_id"]]
     out["turns"] = json.loads(out["turns"] or "[]")
-    after = out["moderator_after"] if out["moderator_after"] in [s["id"] for s in out["members"]] else None
-    out["order"] = []                                   # the speaking order, the moderator where the owner put it
-    for s in out["members"]:
-        out["order"] += [s] + ([out["moderator"]] if out["moderator"] and s["id"] == after else [])
-    if out["moderator"] and not after:
-        out["order"].append(out["moderator"])
+    out["order"] = order_in(out, out["conversations"][0]) if out["conversations"] else out["seats"]
     for s in out["seats"]:
         s["asks"] = sum(1 for q in out["questions"] if q["agent_id"] == s["id"])
-        s["files"] = [f["path"] for f in out["files"] if s["id"] in f["members"]]
+        s["files"] = sorted({f["path"] for f in out["files"] if s["id"] in f["members"]})
     out["hears"] = hears(out)
     out["warnings"] = [f"{s['name']} hears no one and is heard by no one." for s in out["members"]
                        if not out["hears"].get(s["id"])]
@@ -58,6 +56,44 @@ def get(council_id: int) -> dict | None:
     out["resting"] = bool(out["resting"]) and out["state"] == "Running"
     out["waiting"] = out["asks"] + int(out["resting"]) + (0 if out["confirmed"] else undecided or int(out["state"] == "Ended"))
     return out
+
+
+def short(question: str, limit: int = 90) -> tuple[str, str]:
+    """A question's first line or sentence, for a title, and the rest of it."""
+    text = (question or "").strip()
+    head, _, rest = text.partition("\n")
+    for mark in ("? ", ". ", ": "):
+        at = head.find(mark)
+        if 0 < at < limit:
+            head, rest = head[:at + 1], (head[at + 2:] + "\n" + rest).strip()
+            break
+    if len(head) > limit:
+        cut = head[:limit].rsplit(" ", 1)[0]
+        head, rest = cut + "…", ("…" + head[len(cut):] + "\n" + rest).strip()
+    return head.strip(), rest.strip()
+
+
+def order_in(council: dict, conv: dict) -> list[dict]:
+    """A conversation's speaking order: its members as the owner ordered them,
+    with the moderator, where there is one, after the member chosen for it."""
+    seats = {s["id"]: s for s in council["members"]}
+    members = [seats[m] for m in conv["members"] if m in seats]
+    mod = council["moderator"]
+    if not mod:
+        return members
+    after = conv.get("moderator_after") if conv.get("moderator_after") in conv["members"] else None
+    out = []
+    for s in members:
+        out += [s] + ([mod] if s["id"] == after else [])
+    return out if after else members + [mod]
+
+
+def conversation(council: dict, conv_id: int | None = None, seat_id: int | None = None) -> dict | None:
+    """The conversation asked for; else the first one the member is in; else the first."""
+    convs = council["conversations"]
+    return (next((c for c in convs if c["id"] == conv_id and (seat_id is None or seat_id in c["members"])), None)
+            or next((c for c in convs if seat_id is not None and seat_id in c["members"]), None)
+            or (convs[0] if convs else None))
 
 
 def hears(council: dict) -> dict[int, set[int]]:
@@ -76,7 +112,7 @@ def create(task_id: int, question: str, suggested: dict, files: list[str] = (), 
     with connect() as con:
         council_id = con.execute(
             "insert into councils (task_id, name, question, way, why_way, recommended_way, state) values (?, ?, ?, ?, ?, ?, 'Setup')",
-            (task_id, name or "Council: " + question[:50], question.strip(), way, suggested.get("why", ""), way)).lastrowid
+            (task_id, name or "Council: " + short(question)[0], question.strip(), way, suggested.get("why", ""), way)).lastrowid
     for seat in suggested.get("seats", [])[:8]:
         add_seat(council_id, seat.get("name") or "Member", seat.get("role", ""), seat.get("background", ""),
                  seat.get("why", ""), bool(seat.get("votes", True)), project["model"], project["effort"])
@@ -107,8 +143,9 @@ def add_seat(council_id: int, name: str, role: str, background: str, why: str, v
         else:
             con.execute("insert into conversations (council_id, name, members) values (?, 'Everyone', ?)",
                         (council_id, json.dumps([agent_id])))
-        con.execute("update council_files set members = json_insert(members, '$[#]', ?) where council_id = ?",
-                    (agent_id, council_id))
+        if first:                                   # a new seat gets the files given in the conversation it joins
+            con.execute("update council_files set members = json_insert(members, '$[#]', ?) where council_id = ?"
+                        " and conversation_id = ?", (agent_id, council_id, first["id"]))
     changed(council_id)
     return agent_id
 
@@ -127,36 +164,69 @@ def add_moderator(council_id: int) -> int:
     return agent_id
 
 
-def move_seat(agent_id: int, up: bool) -> None:
-    """Move a member one place earlier or later in the speaking order."""
+def move_seat(agent_id: int, up: bool, conversation_id: int) -> None:
+    """Move a member one place earlier or later in one conversation's speaking order."""
     with connect() as con:
-        council_id, mod = con.execute("select a.council_id, c.moderator_id from agents a join councils c on c.id = a.council_id"
-                                      " where a.id = ?", (agent_id,)).fetchone()
-        ids = [r[0] for r in con.execute("select id from agents where council_id = ? and id != ? order by seat_order, id",
-                                         (council_id, mod or 0))]
+        row = con.execute("select council_id, members from conversations where id = ?", (conversation_id,)).fetchone()
+        ids = json.loads(row["members"])
+        if agent_id not in ids:
+            raise ValueError("That member is not in this conversation.")
         at = ids.index(agent_id)
         to = at - 1 if up else at + 1
         if 0 <= to < len(ids):
             ids[at], ids[to] = ids[to], ids[at]
-        con.executemany("update agents set seat_order = ? where id = ?", [(n + 1, i) for n, i in enumerate(ids)])
-    changed(council_id)
+        con.execute("update conversations set members = ? where id = ?", (json.dumps(ids), conversation_id))
+    changed(row["council_id"])
 
 
-def moderator_after(council_id: int, agent_id: int) -> None:
-    """The moderator speaks after this member in every round."""
-    if agent_id not in [s["id"] for s in get(council_id)["members"]]:
-        raise ValueError("Pick a member of this council.")
+def moderator_after(conversation_id: int, agent_id: int) -> None:
+    """In this conversation the moderator speaks after this member, in every round."""
     with connect() as con:
-        con.execute("update councils set moderator_after = ? where id = ?", (agent_id, council_id))
-    changed(council_id)
+        row = con.execute("select council_id, members from conversations where id = ?", (conversation_id,)).fetchone()
+        if agent_id not in json.loads(row["members"]):
+            raise ValueError("Pick a member of this conversation.")
+        con.execute("update conversations set moderator_after = ? where id = ?", (agent_id, conversation_id))
+    changed(row["council_id"])
 
 
-def add_file(council_id: int, path: str, members: list[int] | None = None) -> None:
+def reorder(conversation_id: int, ids: list[str]) -> None:
+    """A conversation's whole speaking order at once, as dragged: its members'
+    ids in order, with "M" where the moderator speaks."""
+    with connect() as con:
+        row = con.execute("select council_id, members from conversations where id = ?", (conversation_id,)).fetchone()
+        seated = {r[0] for r in con.execute("select id from agents where council_id = ?", (row["council_id"],))}
+        was = [m for m in json.loads(row["members"]) if m in seated]        # a deleted seat no longer counts
+        members = [int(i) for i in ids if i != "M"]
+        if sorted(members) != sorted(was):
+            raise ValueError("The order must hold the conversation's members, each once.")
+        at = ids.index("M") if "M" in ids else None
+        after = members[max(at - 1, 0)] if at is not None and members else None      # dropped first: after the first member
+        con.execute("update conversations set members = ?, moderator_after = coalesce(?, moderator_after) where id = ?",
+                    (json.dumps(members), after, conversation_id))
+    changed(row["council_id"])
+
+
+def toggle_member(conversation_id: int, agent_id: int) -> None:
+    """Put a member into a conversation, at the end of its order, or take it out."""
+    with connect() as con:
+        row = con.execute("select council_id, members from conversations where id = ?", (conversation_id,)).fetchone()
+        ids = json.loads(row["members"])
+        ids = [m for m in ids if m != agent_id] if agent_id in ids else ids + [agent_id]
+        con.execute("update conversations set members = ? where id = ?", (json.dumps(ids), conversation_id))
+    changed(row["council_id"])
+
+
+def add_file(council_id: int, path: str, members: list[int] | None = None, conversation_id: int | None = None) -> None:
+    """Give a file in one conversation, or in every conversation, to all of its
+    members or to those named. A member reads it only when it writes there."""
     found = get(council_id)
-    given = members if members is not None else [s["id"] for s in found["members"]]
     with connect() as con:
-        con.execute("insert into council_files (council_id, path, members) values (?, ?, ?)",
-                    (council_id, path.strip(), json.dumps(given)))
+        for conv in found["conversations"]:
+            if conversation_id in (None, conv["id"]):
+                given = [m for m in conv["members"] if members is None or m in members]
+                if given:
+                    con.execute("insert into council_files (council_id, path, members, conversation_id) values (?, ?, ?, ?)",
+                                (council_id, path.strip(), json.dumps(given), conv["id"]))
     changed(council_id)
 
 
@@ -248,10 +318,11 @@ def about(council: dict, seat: dict | None = None, idea: str = "") -> str:
     return "\n".join(lines) + f"\nRough idea: {' '.join(idea.split())}"
 
 
-def full_prompt(council: dict, seat: dict) -> str:
-    """Exactly what a member is sent: its own instructions, then its brief."""
+def full_prompt(council: dict, seat: dict, conv: dict | None = None) -> str:
+    """Exactly what a member is sent when it writes in a conversation: its own
+    instructions, then its brief for that conversation."""
     own = seat.get("prompt") or prompts.PROMPTS["member"]
-    return "MODE: member\n" + own + "\n\n" + brief(council, seat)
+    return "MODE: member\n" + own + "\n\n" + brief(council, seat, conv) + "\n" + prompts.naming()
 
 
 def start_conversation(council_id: int, name: str, members: list[int]) -> int:
@@ -265,7 +336,9 @@ def start_conversation(council_id: int, name: str, members: list[int]) -> int:
 def set_members(conversation_id: int, members: list[int]) -> None:
     with connect() as con:
         council_id = con.execute("select council_id from conversations where id = ?", (conversation_id,)).fetchone()[0]
-        con.execute("update conversations set members = ? where id = ?", (json.dumps(members), conversation_id))
+        was = json.loads(con.execute("select members from conversations where id = ?", (conversation_id,)).fetchone()[0])
+        kept = [m for m in was if m in members] + [m for m in members if m not in was]      # the speaking order stays
+        con.execute("update conversations set members = ? where id = ?", (json.dumps(kept), conversation_id))
     changed(council_id)
 
 
@@ -340,32 +413,34 @@ def agora_line(council_id: int, text: str) -> None:
                     (council_id, row["round"], text, row["path_id"]))
 
 
-def brief_parts(council: dict, seat: dict) -> list[dict]:
-    """The four things a member is given, each under a plain label for showing."""
+def brief_parts(council: dict, seat: dict, conv: dict | None = None) -> list[dict]:
+    """The four things a member is given in a conversation, each under a plain label for showing."""
+    conv = conv or conversation(council, seat_id=seat["id"])
     present = [s for s in council["seats"] if s["id"] != seat["id"]]
-    files = [f["path"] for f in council["files"] if seat["id"] in f["members"]]
-    turn = prompts.MEMBER_RULES + ". Turns are posted in this order: " + ", ".join(s["name"] for s in council["order"]) + "."
+    files = [f["path"] for f in council["files"] if seat["id"] in f["members"] and conv and f["conversation_id"] == conv["id"]]
+    order = order_in(council, conv) if conv else council["order"]
+    turn = prompts.MEMBER_RULES + ". Turns are posted in this order: " + ", ".join(s["name"] for s in order) + "."
     shared = council.get("shared_prompt") or ""
     examples = marked_examples()
     part = lambda label, lines, long=False: {"label": label, "text": "\n".join(lines), "long": long}
     return [p for p in [
-        part("About it", [f"You are {seat['name']}. Your background: {seat.get('background') or seat['role']}.",
+        part("Background", [f"You are {seat['name']}. Your background: {seat.get('background') or seat['role']}.",
                            f"Why you sit: {seat.get('why') or seat['role']}."]),
-        part("House rules", [f"Rules that matter: {shared} {turn} The way of discussing: {council['way']}. {council['definition']}"]),
-        part("Questions you marked before, as examples", examples) if examples else None,
-        part("What it is asked", [f"Question: {council['question']}"]),
-        part("Files it gets", ["Files that matter: " + (", ".join(files) or "none.")]),
+        part("Rules", [f"Rules that matter: {shared} {turn} The way of discussing: {council['way']}. {council['definition']}"]),
+        part("Marked questions", examples) if examples else None,
+        part("Question", [f"Question: {council['question']}"]),
+        part("Files", ["Files that matter: " + (", ".join(files) or "none.")]),
         *[part(c.splitlines()[0].strip("- "), [c], True) for c in _contents(council["project_id"], files)],
-        part("Who else is in the room", ["Who else is present:", *[f"- {s['name']}: {s['role']}" for s in present]]),
-        part("What it may do", [
+        part("Others", ["Who else is present:", *[f"- {s['name']}: {s['role']}" for s in present]]),
+        part("Permissions", [
             "What you can do: speak, vote, and ask the person." if seat["votes"] else
             "What you can do: speak and ask the person. You do not vote.",
             "What you cannot do: write files, run anything, or tell another member what to say."])] if p]
 
 
-def brief(council: dict, seat: dict) -> str:
+def brief(council: dict, seat: dict, conv: dict | None = None) -> str:
     """The four things a member is given, and nothing else."""
-    return "\n".join(p["text"] for p in brief_parts(council, seat))
+    return "\n".join(p["text"] for p in brief_parts(council, seat, conv))
 
 
 def _contents(project_id: int, paths: list[str]) -> list[str]:
@@ -476,6 +551,29 @@ def turn_states(found: dict) -> list[dict]:
             status = ("spoken" if key in spoken else "asking" if key in asking else "none" if key not in drafted
                       else "drafted" if drafted[key] else "failed")
             out.append({"seat": seats[seat_id], "conv": convs[conv_id], "status": status, "text": drafted.get(key)})
+    return out
+
+
+def states_in(found: dict, conv: dict) -> dict[int, str]:
+    """What each member of a conversation is doing in it right now."""
+    if found["state"] != "Running":
+        return {m: "Idle" if found["state"] == "Setup" else "Done" for m in conv["members"]}
+    turns = {t["seat"]["id"]: t for t in turn_states(found) if t["conv"]["id"] == conv["id"]}
+    last = {}
+    for t in talk(found["id"], conv["id"]):
+        if t["sender"] == "agent":
+            last[t["agent_id"]] = t["passed"]
+    seats = {s["id"]: s for s in found["members"]}
+    out = {}
+    for m in conv["members"]:
+        t, seat = turns.get(m), seats.get(m, {})
+        if seat.get("run") in ("Paused", "Stopped"):
+            out[m] = seat["run"]
+        elif not t or t["status"] == "spoken":
+            out[m] = "Nothing to add" if last.get(m) else "Spoke" if m in last else "Idle"
+        else:
+            out[m] = {"asking": "Asks you", "drafted": "Ready", "failed": "Failed"}.get(
+                t["status"], "Thinking" if seat.get("state") == "Thinking" else "Idle")
     return out
 
 
@@ -642,12 +740,15 @@ def call_again(council_id: int, same: bool, give_outcome: bool) -> int:
     if old["moderator"]:
         add_moderator(new_id)
     with connect() as con:
-        con.execute("update councils set moderator_after = ? where id = ?", (seats.get(old["moderator_after"]), new_id))
+        con.execute("delete from council_files where council_id = ?", (new_id,))
         con.execute("delete from conversations where council_id = ?", (new_id,))
     for c in old["conversations"]:
-        start_conversation(new_id, c["name"], [seats[m] for m in c["members"] if m in seats])
-    for f in old["files"]:
-        add_file(new_id, f["path"], [seats[m] for m in f["members"] if m in seats])
+        made = start_conversation(new_id, c["name"], [seats[m] for m in c["members"] if m in seats])
+        with connect() as con:
+            con.execute("update conversations set moderator_after = ? where id = ?", (seats.get(c["moderator_after"]), made))
+        for f in old["files"]:
+            if f["conversation_id"] == c["id"]:
+                add_file(new_id, f["path"], [seats[m] for m in f["members"] if m in seats], made)
     return new_id
 
 

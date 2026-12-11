@@ -4,7 +4,8 @@
 {% set label, look = shown("council", council) %}
 <p class="now"><u class="{{ look }}"></u>Council in the task {{ council.task_name }}, {{ label|lower }}</p>
 <h1>{{ council.name }}</h1>
-<p class="lead">{{ council.question }}</p>
+<p class="lead">{{ council.ask }}</p>
+{% if council.ask_rest %}<details class="addbox askmore"><summary>The whole question</summary><div class="clip">{{ council.ask_rest }}</div></details>{% endif %}
 <p class="wayline">Way of discussing: <a class="stamp go" href="/councils/{{ council.id }}?view=setup#way" title="{{ council.definition }}">{{ council.way }}</a></p>
 <div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?view={{ view }}&conv={{ conv }}{% if seat %}&seat={{ seat.id }}&tab={{ tab }}{% endif %}&part=live">
   {% include "_council_live.html" %}
