@@ -27,6 +27,11 @@ templates.env.globals["paths_of"] = lambda project_id: past.project_paths(projec
 GREEK = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
 
 
+# A council member's state in the round Agora runs.
+SEAT_STATES = {"Thinking": ("Thinking", "go"), "Asks you": ("Has a question", "you"), "Ready": ("Ready", "done"),
+               "Spoke": ("Spoke", "done"), "Nothing to add": ("Nothing to add", "off")}
+
+
 def shown(kind: str, item: dict) -> tuple[str, str]:
     """The state to show for an item, and the stamp's look: go, you, pause, stop, done, off, bad."""
     run = item.get("run") or item.get("state")
@@ -54,6 +59,8 @@ def shown(kind: str, item: dict) -> tuple[str, str]:
             if item.get("held") or item.get("paused_reason") == "limit reached":
                 return "Limit reached", "pause"
             return ("Pausing" if item["state"] == "Thinking" else "Paused"), "pause"
+        if item.get("mode") == "member" and item["state"] in SEAT_STATES:
+            return SEAT_STATES[item["state"]]
         return {"Thinking": ("Running", "go"), "Asks you": ("Asks you", "you"), "Queued": ("Queued", "off"),
                 "Failed": ("Failed", "bad"), "Done": ("Done", "done"),
                 "Idle": ("Not started", "off")}.get(item["state"], (item["state"], "off"))
@@ -340,6 +347,7 @@ def _agent_context(agent_id: int) -> dict:
     context.update(agent=found, messages=store.messages(agent_id), talk_open=talk_open(found),
                    held=(held, store.level_name(*held)) if held else None,
                    requests=store.requests_for(agent_id), models=store.saved_models()[0],
+                   member_asks=[q for q in council["questions"] if q["agent_id"] == agent_id] if council else [],
                    council=council, prices=dict((p["model_id"], p) for p in store.prices()),
                    council_talk=[t for t in councils.talk(council["id"]) if t["conversation_id"] in mine] if council else [],
                    start_work=sub["id"] if sub and sub["state"] == "Saying back" and found["state"] == "Asks you" else None,
@@ -575,7 +583,8 @@ def all_settings(request: Request, part: str = "", model: str = ""):
     from . import devices, keys
     usage, checked_at = store.saved_usage()
     local = (request.client.host if request.client else "") in devices.LOCAL
-    context = dict(usage=usage, checked_at=checked_at, at_once=runner.at_once(), providers=keys.status(),
+    context = dict(usage=usage, checked_at=checked_at, at_once=runner.at_once(),
+                   rounds=store.setting("council_rounds", config.COUNCIL_ROUNDS), providers=keys.status(),
                    device_code=devices.code() if local else None, devices=devices.listed(),
                    **_prices_context(model=model))
     template = {"usage": "_usage.html", "prices": "_prices.html"}.get(part, "all_settings.html")

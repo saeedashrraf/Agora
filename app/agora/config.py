@@ -35,3 +35,4 @@ DEFAULT_USER = "You"
 # How many agents may work at the same time unless the owner sets another
 # number in Settings for all projects; the rest wait their turn.
 AGENTS_AT_ONCE = 4
+COUNCIL_ROUNDS = 12      # Agora ends a discussion after this many rounds; the owner may ask for more

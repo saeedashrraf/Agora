@@ -558,3 +558,35 @@ svg.setup { max-width: 560px; margin: 0 auto; }
 .form.flat input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), .seat form input[name=idea] {
   padding: 8px 10px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; font: inherit; }
 .seat form { display: grid; gap: 6px; margin-top: 8px; }
+
+/* the council canvas: each conversation a box that holds its members; the speaking order; a member's question */
+.convboxes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: var(--gap); margin: 10px 0; }
+.convbox { border: var(--bw) solid var(--ink); border-radius: var(--brad); padding: 12px 14px; background: #FFFAF0; min-width: 0; }
+.convbox.none { border-style: dashed; }
+.convbox h3 { margin: 0 0 8px; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.chip { display: grid; padding: 6px 12px; border: var(--bw) solid var(--blue); border-radius: 99px; background: var(--bone); line-height: 1.25; }
+.chip.mod { border-style: dashed; border-color: var(--ink); }
+.chip small { color: var(--quiet); font-size: 12px; }
+.order { list-style: none; padding: 0; }
+.order .row { display: flex; align-items: center; gap: 10px; }
+.order .row .name { flex: 1; min-width: 0; }
+.order .inline { display: flex; gap: 6px; margin: 0; }
+.order button[disabled] { opacity: .35; cursor: default; }
+.askq { align-items: stretch; flex-direction: column; gap: 8px; }
+.askq p { flex: none; min-width: 0; }
+.askq .compose { display: flex; gap: 8px; }
+.askq .compose input { flex: 1; min-width: 0; }
+.markq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border: 1px dashed var(--line); border-radius: var(--brad); padding: 8px 12px; margin: 0; min-width: 0; }
+.markq legend { font-size: 12px; font-weight: 800; color: var(--quiet); padding: 0 6px; }
+.markq input[name=why] { flex: 1; min-width: min(220px, 100%); }
+.phase { font-weight: 700; }
+.members .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.qlist { list-style: none; padding: 0; display: grid; gap: var(--gap); }
+.qlist .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.askq input[name=own], .markq input[name=why], .qlist input[name=why] { padding: 6px 10px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; }
+.askq .compose { margin-top: 0; align-items: stretch; }
+.askq .options { margin: 0; }
+.members .rows { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
+.members .rows li > a { flex: 1 1 120px; min-width: 0; }
+.members .rows .stamp.sm { margin-left: 0; }

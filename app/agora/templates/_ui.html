@@ -60,3 +60,33 @@
              ["It moves to Deleted, where you can restore it."], "Delete", true, '<input type="hidden" name="path" value="' ~ f.path ~ '">') }}
 </div></details>
 {% endmacro %}
+
+{% macro ask_card(q, waiting, back="") %}
+<form class="ask slab askq" method="post" action="/councils/{{ q.council_id }}/answer"><input type="hidden" name="question_id" value="{{ q.id }}">
+  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  <p class="mut">Agora collected {{ waiting }} question{{ "s" if waiting != 1 }} for you. This one is from {{ q.member }}; your answer goes only to {{ q.member }}.</p>
+  <p><b>{{ q.member }} asks you:</b> {{ q.question }}</p>
+  <div class="options">{% for o in q.options %}<button class="btn small" name="text" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
+  <div class="compose"><input name="own" placeholder="Or your own answer" aria-label="Your own answer"><button class="btn small">Answer</button></div>
+  <fieldset class="markq"><legend>Was this question necessary? Members learn from your mark.</legend>
+    <label class="opt"><input type="radio" name="mark" value="necessary"> Necessary</label>
+    <label class="opt"><input type="radio" name="mark" value="unnecessary"> Unnecessary</label>
+    <input name="why" placeholder="Why, in a few words" aria-label="Why it was or was not necessary"></fieldset>
+</form>
+{% endmacro %}
+
+{% macro conv_boxes(council) %}
+  <div class="convboxes">
+    {% for c in council.conversations %}
+    <div class="convbox"><h3>{{ c.name }}</h3>
+      <ul class="chips">{% for s in council.order %}{% if s.id in c.members or s.mode == "moderator" %}
+        <li class="chip {{ 'mod' if s.mode == 'moderator' }}"><a href="/agents/{{ s.id }}">{{ s.name }}</a>
+          <small>{% if s.mode == "moderator" %}speaks once a round{% else %}{% set n = s.files|length %}{{ n }} file{{ "s" if n != 1 }}{% endif %}</small></li>
+      {% endif %}{% endfor %}{% if not c.members %}<li class="note">No one yet.</li>{% endif %}</ul></div>
+    {% endfor %}
+    {% set placed = council.conversations|sum(attribute="members", start=[]) %}
+    {% set loose = council.members|rejectattr("id", "in", placed)|list %}
+    {% if loose %}<div class="convbox none"><h3>In no conversation</h3>
+      <ul class="chips">{% for s in loose %}<li class="chip"><a href="/agents/{{ s.id }}">{{ s.name }}</a></li>{% endfor %}</ul></div>{% endif %}
+  </div>
+{% endmacro %}

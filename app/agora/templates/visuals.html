@@ -38,11 +38,8 @@
   {% set top = [council.seats|map(attribute="spent_tokens")|max or 1, 1]|max %}
   <ul class="bars">{% for s in council.seats %}<li><span>{{ s.name }}</span><i style="width:{{ 100 * s.spent_tokens / top }}%"></i><b>{{ spend(s, project) }}</b></li>{% endfor %}</ul></section>
 <section class="slab card"><h2>The setup</h2>
-  <svg class="setup" viewBox="0 60 600 250" role="img" aria-label="The council's setup">
-    {% for a_id, heard in council.hears.items() %}{% for b_id in heard %}{% if a_id < b_id and a_id in layout and b_id in layout %}
-      <line x1="{{ layout[a_id][0] }}" y1="{{ layout[a_id][1] }}" x2="{{ layout[b_id][0] }}" y2="{{ layout[b_id][1] }}" class="hears"/>{% endif %}{% endfor %}{% endfor %}
-    {% for s in council.seats %}{% set a = layout[s.id] %}<circle cx="{{ a[0] }}" cy="{{ a[1] }}" r="24" class="node"/><text x="{{ a[0] }}" y="{{ a[1] + 40 }}" text-anchor="middle">{{ s.name }}</text>{% endfor %}
-  </svg></section>
+  {% from "_ui.html" import conv_boxes %}{{ conv_boxes(council) }}
+  <p class="note">Each box is a conversation. Members in the same box hear each other. Turns are posted in this order: {% for s in council.order %}{{ s.name }}{{ ", " if not loop.last }}{% endfor %}.</p></section>
 {% endif %}
 
 {% if convo %}

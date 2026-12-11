@@ -472,23 +472,23 @@
   "stories": "C3, C23"
  },
  "CL-05": {
-  "text": "Each seat must be the member's ID card. It shows the member's name, role, background, and why it sits, its model and effort, its state, its spend, its count of items that wait on the owner, and whether it votes.",
+  "text": "Each seat must be the member's ID card. It shows the member's name, role, background, and why it sits, its model and effort, its state (one of Thinking, Has a question, Ready, Spoke, Nothing to add, Paused or Stopped), its spend, its count of items that wait on the owner, and whether it votes.",
   "stories": "C3, C23"
  },
  "CL-06": {
-  "text": "A moderator, where the council has one, must be a seat that does not vote. Its card must say what it may do and lead to its prompt.",
+  "text": "A moderator must be an optional seat that does not vote. It speaks once in each round, after the member the owner picks from a menu, and follows its own prompt. It does not pass the turn; Agora does.",
   "stories": "C8"
  },
  "CL-07": {
-  "text": "The owner must be able to add a seat, a moderator, a file, and a link, and to pause, stop, copy, and delete a seat, before the council runs and while it runs.",
-  "stories": "C4"
+  "text": "The owner must be able to add a seat, a moderator, a file, and a link, and to pause, stop, copy, and delete a seat, before the council runs and while it runs. The owner must be able to change the speaking order of the members.",
+  "stories": "C4, C29"
  },
  "CL-08": {
-  "text": "The canvas must show who hears whom and who receives the shared prompt and the files, as two kinds of line. Everyone hears everyone unless the owner changes it.",
+  "text": "The canvas must show each conversation as a named box that holds its members, with no lines between pairs. Each seat shows which files it receives, and the canvas says whether there is a shared prompt, which every member receives. Everyone hears everyone unless the owner changes it.",
   "stories": "C7, C24"
  },
  "CL-09": {
-  "text": "The shared prompt must reach every member on top of its own prompt. With no moderator, it says how the turn passes.",
+  "text": "The shared prompt must reach every member on top of its own prompt. Agora passes the turn in every council, so the shared prompt does not need to.",
   "stories": "C27"
  },
  "CL-10": {
@@ -496,7 +496,7 @@
   "stories": "C7, Rule 4"
  },
  "CL-11": {
-  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and the definition of the chosen way. The owner must be able to pick another, edit its definition, or have Agora write the definition and the shared prompt from a rough idea, which may be empty. The way, its definition, the shared prompt and each member's full prompt must stay visible during and after the discussion. Combining ways is not drawn yet.",
+  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and the definition of the chosen way. The owner must be able to pick another, edit its definition, or have Agora write the definition and the shared prompt from a rough idea, which may be empty. The way, its definition, the shared prompt and each member's full prompt must stay visible during and after the discussion. The ways are Discussion, Debate and Vote. Combining ways is not drawn yet.",
   "stories": "C9"
  },
  "CL-12": {
@@ -524,11 +524,11 @@
   "stories": "C11, Rule 4"
  },
  "CL-18": {
-  "text": "Rounds must be marked. First turns must be marked as written alone. A vote must show where it was cast, with its reason. The moderator's turns must show as short lines.",
+  "text": "Rounds must be marked. A vote must show where it was cast, with its reason. Agora's own lines must show as short lines under the name Agora.",
   "stories": "C10, C11, C19"
  },
  "CL-19": {
-  "text": "The owner must be able to write in any conversation, mention a member so that it answers next, and choose whom to write as.",
+  "text": "The owner must be able to write in any conversation, to all or some of its members, and choose whom to write as. The message starts a new round for those members.",
   "stories": "C13, D20"
  },
  "CL-20": {
@@ -540,11 +540,11 @@
   "stories": "C13"
  },
  "CL-23": {
-  "text": "A member's question to the owner must show options to pick from and room for the owner's own answer.",
-  "stories": "U12"
+  "text": "Agora must collect the members' questions, at most two per member per round, and show them one by one with who asked. Each shows options and room for the owner's own answer. An answer goes only to the member who asked and closes only that question. Questions can be answered in the council and on the member's own page, and the count of waiting items drops with each answer.",
+  "stories": "U12, C28"
  },
  "CL-24": {
-  "text": "The owner must be able to ask for another round and to end the discussion.",
+  "text": "The discussion must end by itself when every member answers \"I HAVE NO MORE CONTRIBUTIONS TO MAKE\" in the same round. The owner must be able to ask for a new round, with input, and to end the discussion early.",
   "stories": "C12"
  },
  "CL-26": {
@@ -576,7 +576,7 @@
   "stories": "C16, C19"
  },
  "CL-29": {
-  "text": "The owner must be able to accept a point, reject it, or edit it before deciding it.",
+  "text": "The points are suggested by Agora. The owner must be able to accept a point, reject it, or edit it before deciding it, to add points, and must confirm the whole as the result before going on.",
   "stories": "C17, C18"
  },
  "CL-30": {
@@ -754,5 +754,13 @@
  "PR-18": {
   "text": "An editor must be able to edit files and talk to single agents, and must not be able to delete the project or start a council. A viewer must only be able to read. Their screens are not drawn yet. Deferred: for now there is one default user, so no project is shared.",
   "stories": "D4, D37"
+ },
+ "CL-36": {
+  "stories": "C10, C12",
+  "text": "Agora must run every round in the same order: all members think at the same time; Agora collects their questions and the owner answers; each asker thinks again until no questions are left; the messages are posted one by one, in the speaking order; everyone receives all of them; the next round starts. A member with nothing to add sits out until someone adds something new. In Discussion members respond to each other, in Debate each argues its own side and rebuts, in Vote round 2 onward is a vote and it ends when no vote changes."
+ },
+ "CL-37": {
+  "stories": "C28",
+  "text": "The owner must be able to mark each question necessary or unnecessary, with a reason. Each marked question must be stored with its project, council, role, turn prompt and answer, and kept when the council or member is deleted. Members must be told to ask only when they cannot go on, and be shown recent marked questions from all projects as examples. The owner can see and export the list."
  }
 }

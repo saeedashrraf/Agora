@@ -180,7 +180,7 @@ def test_N08_an_agent_cannot_steer_another_only_the_owner_writes_as_a_member(ago
     assert "Nobody tells you what to say" in prompts.system("member")
     agora.post(f"/councils/{council}/start")
     agora.quiet()
-    assert all(t["sender"] in ("agent", "moderator") and t["as_agent"] is None for t in councils.talk(council))
+    assert all(t["sender"] in ("agent", "moderator", "agora") and t["as_agent"] is None for t in councils.talk(council))
     assert agora.post("/agents/2/messages", data={"text": "x", "as_member": "1"}).status_code == 400
 
 

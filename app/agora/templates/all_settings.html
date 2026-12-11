@@ -20,7 +20,11 @@
     <p>At most <b>{{ at_once }}</b> agents work at the same time. The rest wait their turn, marked Queued.</p>
     <form class="inline" method="post" action="/settings/at-once"><input type="number" name="count" min="1" max="50" value="{{ at_once }}" aria-label="Agents at once">
       <button class="btn small">Save</button></form>
-    <p class="note">Your plan may allow fewer; if calls fail for that, lower this.</p></section>
+    <p class="note">Your plan may allow fewer; if calls fail for that, lower this.</p>
+    <p>Agora ends a council's discussion after <b>{{ rounds }}</b> rounds, unless you ask for more.</p>
+    <form class="inline" method="post" action="/settings/rounds"><input type="number" name="count" min="1" max="100" value="{{ rounds }}" aria-label="Rounds before Agora ends a discussion">
+      <button class="btn small">Save</button></form>
+    <p class="note"><a href="/questions">Every question council members asked, with your marks</a></p></section>
 
   <section class="slab card" id="providers"><h2>Providers</h2>
     <ul class="rows">{% for pr in providers %}

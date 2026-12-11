@@ -243,12 +243,23 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
         name = re.search(r"You are (\w+)", system)
         who = name.group(1) if name else "A member"
         point = re.search(r"Question: (.+)", system)
-        text = f"{who} here. I think we should start small."
-        text += f"\nVOTE: {point.group(1) if point else 'Start small'} | for | It is less risky."
+        mine = [n for n, m in enumerate(messages) if m["sender"] == "agent"]
+        since = [m["text"] for m in messages[mine[-1] + 1:-1]] if mine else []
+        if f"[ask {who}]" in system and "Round 1," in last and "The person answered you" not in last:
+            text = "ASK: Open on Sundays? | Yes | No"
+        elif not mine:
+            text = f"{who} here. I think we should start small."
+            if "Do not vote yet" not in last:
+                text += f"\nVOTE: {point.group(1) if point else 'Start small'} | for | It is less risky."
+        elif "Cast your vote" in last:
+            text = f"VOTE: {point.group(1) if point else 'Start small'} | for | It is less risky."
+        elif any(t.startswith("The person") for t in since):
+            text = f"{who} again. Noted: " + next(t for t in reversed(since) if t.startswith("The person")).split(": ", 1)[-1]
+        else:
+            text = prompts.PASS
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
     elif mode == "moderator":
-        names = re.findall(r"^- (\w+)", system, re.M)
-        text = f"Let us hear the next view.\nNEXT: {names[0] if names else 'Nobody'}"
+        text = "Let us hear where you differ."
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
     elif mode == "outcome":
         answer = {"points": [{"text": "Start small", "state": "agree", "raised_by": "the members",
@@ -259,7 +270,7 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
                              "why": "Knows what it takes to build.", "votes": True},
                             {"name": "Customer", "role": "Speaks for the customer", "background": "Has run a shop.",
                              "why": "Knows what customers want.", "votes": True}],
-                  "moderator": False, "way": "Round table", "why": "Each view is heard in turn."}
+                  "moderator": False, "way": "Discussion", "why": "Each view is heard in turn."}
     elif mode in ("rules", "seat"):
         idea = re.search(r"Rough idea: (.*)", last)
         idea = idea.group(1).strip() if idea else ""

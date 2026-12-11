@@ -6,9 +6,22 @@ from helpers import a_council, agora, location, planned, req, start  # noqa: F40
 
 
 def running(agora):
-    """A council in step 2 whose first round has run. Returns its id."""
+    """A council in step 2 that ran until no member had anything to add: two
+    turns in round 1, two passes in round 2. Returns its id."""
     step = planned(agora)
     council = a_council(agora, step["tasks"][1]["id"])
+    agora.post(f"/councils/{council}/start")
+    agora.quiet()
+    return council
+
+
+def asking(agora, moderator=False):
+    """A council whose first round waits on the owner: Builder asked a question,
+    Customer's turn is written but not posted. Returns its id."""
+    step = planned(agora)
+    council = a_council(agora, step["tasks"][1]["id"], question="Which day to launch? [ask Builder]")
+    if moderator:
+        agora.post(f"/councils/{council}/moderator")
     agora.post(f"/councils/{council}/start")
     agora.quiet()
     return council
@@ -45,7 +58,7 @@ def test_S11_call_a_council_asks_the_question_and_files_then_suggests_seats_and_
     assert "Call a council" in page and 'name="question"' in page and 'name="files"' in page
     council = a_council(agora, step["tasks"][1]["id"])
     setup = agora.get(f"/councils/{council}").text
-    assert "Builder" in setup and "Customer" in setup and "Round table" in setup and "Agora recommends it" in setup
+    assert "Builder" in setup and "Customer" in setup and "Discussion" in setup and "Agora recommends it" in setup
 
 
 @req("G-07", "CL-31")
@@ -66,11 +79,11 @@ def test_G07_CL31_an_agents_request_to_call_a_council_waits_for_approval(agora):
 
 @req("CL-01", "CL-02")
 def test_CL01_CL02_three_cards_setup_discussion_outcome_with_what_each_says(agora):
-    council = running(agora)
+    council = asking(agora)
     page = agora.get(f"/councils/{council}").text
     assert "?view=setup" in page and "?view=discussion" in page and "?view=outcome" in page
-    assert "2 members" in page and "Round table" in page and "1 pair hears each other" in page
-    assert "Round 1, 2 messages" in page
+    assert "2 members" in page and "Discussion" in page and "1 conversation<" in page
+    assert "Round 1, 0 messages" in page and '<span class="count" title="1 wait on you">1</span>' in page
     assert "Not there yet: the discussion has not ended." in page
 
 
@@ -87,31 +100,48 @@ def test_CL03_a_council_pauses_on_its_own_and_with_its_task(agora):
 
 
 @req("CL-04", "CL-08")
-def test_CL04_CL08_setup_is_a_canvas_with_two_kinds_of_line_and_the_recommended_setup(agora):
-    step = planned(agora)
-    council = a_council(agora, step["tasks"][1]["id"])
-    page = agora.get(f"/councils/{council}").text
-    assert "The canvas" in page and 'class="hears"' in page and 'class="given"' in page
-    assert "Solid lines: who hears whom. Dashed lines: who receives the shared prompt and the files." in page
-
-
-@req("CL-05", "CL-06")
-def test_CL05_CL06_each_seat_is_an_id_card_and_a_moderator_does_not_vote(agora):
+def test_CL04_CL08_the_canvas_shows_each_conversation_as_a_box_of_its_members_with_no_lines(agora):
     from agora import councils
     step = planned(agora)
     council = a_council(agora, step["tasks"][1]["id"])
-    agora.post(f"/councils/{council}/moderator")
+    found = councils.get(council)
+    agora.post(f"/councils/{council}/conversation", data={"name": "Builder alone", "member": [str(found["members"][0]["id"])]})
     page = agora.get(f"/councils/{council}").text
-    for shown in ("Builder", "Builds things", "Has built many small sites.", "Why it sits", "Opus 5.5", "Votes", "$0.00"):
+    canvas = page.split("The canvas")[1].split("</section>")[0]
+    assert canvas.count('class="convbox"') == 2 and "<h3>Everyone</h3>" in canvas and "<h3>Builder alone</h3>" in canvas
+    assert "<line" not in canvas and "1 file" in canvas                     # no lines between pairs; its files on each seat
+    assert "Members in the same box hear each other." in canvas and "There is no shared prompt yet." in canvas
+    assert "Agora recommends it" in page                                    # it opens on the recommended setup
+
+
+@req("CL-05", "CL-06")
+def test_CL05_CL06_each_seat_is_an_id_card_and_the_moderator_speaks_after_the_member_chosen(agora):
+    from agora import councils
+    council = asking(agora, moderator=True)
+    page = agora.get(f"/councils/{council}").text
+    for shown in ("Builder", "Builds things", "Has built many small sites.", "Why it sits", "Opus 5.5", "Votes", "$0.0"):
         assert shown in page
-    assert "Moderator: does not vote" in page and "Its prompt" in page
-    assert councils.get(council)["moderator"]["votes"] == 0
+    assert ">Has a question<" in page and ">Ready<" in page                # accurate states
+    assert "Moderator: does not vote" in page and "Agora passes the turn" in page and "Its prompt" in page
+    found = councils.get(council)
+    assert found["moderator"]["votes"] == 0 and [s["name"] for s in found["order"]] == ["Builder", "Customer", "Moderator"]
+    assert "The moderator speaks after" in page and '<select id="ma"' in page
+    agora.post(f"/councils/{council}/moderator-after", data={"agent_id": str(found["members"][0]["id"])})
+    agora.quiet()
+    agora.post(f"/councils/{council}/answer", data={"question_id": str(councils.get(council)["questions"][0]["id"]), "text": "Yes"})
+    agora.quiet()
+    first = [t["speaker"] for t in councils.talk(council) if t["round"] == 1 and t["sender"] != "agora"]
+    assert first == ["Builder", "Moderator", "Customer"]                    # it spoke where it was put
+    assert councils.talk(council)[1]["text"] == "Let us hear where you differ."
+    from agora.web import shown
+    assert shown("agent", {"mode": "member", "state": "Nothing to add"})[0] == "Nothing to add"
+    assert shown("agent", {"mode": "member", "state": "Thinking"})[0] == "Thinking"
 
 
 @req("CL-07")
 def test_CL07_add_seat_moderator_file_link_and_change_seats_before_and_while_running(agora):
     from agora import councils
-    council = running(agora)
+    council = asking(agora)
     agora.post(f"/councils/{council}/seat", data={"name": "Critic", "role": "Doubts", "votes": "no"})
     agora.post(f"/councils/{council}/moderator")
     agora.post(f"/councils/{council}/file", data={"path": "README.md"})
@@ -124,6 +154,10 @@ def test_CL07_add_seat_moderator_file_link_and_change_seats_before_and_while_run
     agora.post(f"/copy/agent/{critic}")
     agora.post(f"/delete/agent/{critic}", data={"confirm": "yes"})
     assert "Critic" not in [s["name"] for s in councils.get(council)["seats"]]
+    customer = councils.get(council)["members"][1]["id"]
+    assert "Speaking order" in agora.get(f"/councils/{council}").text
+    agora.post(f"/councils/{council}/order", data={"agent_id": str(customer), "move": "up"})   # the speaking order
+    assert [s["name"] for s in councils.get(council)["members"]] == ["Customer", "Builder"]
 
 
 @req("CL-09", "CL-10", "N-17", "CL-35")
@@ -135,11 +169,11 @@ def test_CL09_CL10_N17_CL35_each_member_gets_four_things_and_only_its_files(agor
     builder, customer = found["members"]
     store.inside(1, "secret.md").write_text("Only for the builder")
     agora.post(f"/councils/{council}/file", data={"path": "secret.md", "member": [str(builder["id"])]})
-    agora.post(f"/councils/{council}/way", data={"way": "Round table", "shared_prompt": "Be brief."})
+    agora.post(f"/councils/{council}/way", data={"way": "Discussion", "shared_prompt": "Be brief."})
     found = councils.get(council)
     mine, theirs = councils.brief(found, builder), councils.brief(found, customer)
     assert "Only for the builder" in mine and "Only for the builder" not in theirs
-    assert "Be brief." in mine and "Turns pass in this order: Builder, Customer." in mine
+    assert "Be brief." in mine and "Agora runs the rounds." in mine and "Turns are posted in this order: Builder, Customer." in mine
     for part in ("Your background", "Rules that matter", "Who else is present", "What you can do", "What you cannot do"):
         assert part in theirs
     page = agora.get(f"/councils/{council}").text
@@ -153,11 +187,12 @@ def test_CL11_way_with_reason_and_definition_generate_from_a_rough_idea_and_all_
     council = a_council(agora, step["tasks"][1]["id"])
     page = agora.get(f"/councils/{council}").text
     assert "Agora recommends it: Each view is heard in turn." in page and "Combining ways is not drawn yet" in page
-    assert prompts.WAY_MEANS["Round table"] in page                              # the chosen way's definition
-    agora.post(f"/councils/{council}/way", data={"way": "Debate", "definition": prompts.WAY_MEANS["Round table"]})
+    assert prompts.WAY_MEANS["Discussion"] in page                               # the chosen way's definition
+    assert prompts.WAYS == ["Discussion", "Debate", "Vote"]
+    agora.post(f"/councils/{council}/way", data={"way": "Debate", "definition": prompts.WAY_MEANS["Discussion"]})
     found = councils.get(council)
     assert found["way"] == "Debate" and found["definition"] == prompts.WAY_MEANS["Debate"]   # the body follows the title
-    assert "Agora recommended Round table, not this:" in agora.get(f"/councils/{council}").text
+    assert "Agora recommended Discussion, not this:" in agora.get(f"/councils/{council}").text
     agora.post(f"/councils/{council}/way", data={"way": "Vote", "definition": "My own rules."})
     assert councils.get(council)["definition"] == "My own rules."
     assert agora.post(f"/councils/{council}/way", data={"way": "Shouting"}).status_code == 409
@@ -173,7 +208,6 @@ def test_CL11_way_with_reason_and_definition_generate_from_a_rough_idea_and_all_
     assert "be the sceptic" in sent and "Who else is present" in sent and found["definition"] in sent   # its brief stays
     agora.post(f"/councils/{council}/start")
     agora.quiet()
-    agora.post(f"/councils/{council}/end")
     for view in ("setup", "discussion", "outcome"):                              # during and after
         page = agora.get(f"/councils/{council}?view={view}").text
         assert f'href="/councils/{council}?view=setup#way"' in page and ">Vote</a>" in page
@@ -215,42 +249,48 @@ def test_CL13_save_a_setup_and_use_it_in_another_project(agora):
 @req("CL-14")
 def test_CL14_a_change_while_running_stops_the_round_and_starts_it_again(agora):
     from agora import councils
-    council = running(agora)
-    before = [t["id"] for t in councils.talk(council)]
-    assert councils.get(council)["round"] == 1 and len(before) == 2
+    council = asking(agora)
+    first = councils.get(council)["questions"][0]["id"]
+    assert councils.get(council)["round"] == 1 and councils.get(council)["state"] == "Running"
     agora.post(f"/councils/{council}/seat", data={"name": "Critic", "role": "Doubts"})
     agora.quiet()
-    talk = councils.talk(council)
-    assert all(t["id"] not in before for t in talk)                         # the round's words were thrown away
-    assert {t["speaker"] for t in talk} == {"Builder", "Customer", "Critic"} and councils.get(council)["round"] == 1
+    found = councils.get(council)
+    assert found["round"] == 1 and {t["seat"]["name"] for t in councils.turn_states(found)} == {"Builder", "Customer", "Critic"}
+    assert len(found["questions"]) == 1 and len(councils.question_record()) == 1 and first      # asked afresh, once
 
 
 @req("CL-15", "CL-16", "CL-17", "CL-18")
-def test_CL15_to_CL18_a_chat_with_all_messages_first_words_unchanged_rounds_alone_votes(agora):
+def test_CL15_to_CL18_a_chat_with_all_messages_first_words_unchanged_rounds_votes_agora_lines(agora):
     from agora import councils
     council = running(agora)
     page = agora.get(f"/councils/{council}?view=discussion").text
     assert 'class="convs' in page and "All messages" in page and 'class="slab card members"' in page
     assert page.index("All messages") < page.index(">Everyone")
-    assert "in Everyone," in page and "Round 1" in page and "written alone" in page
+    assert "in Everyone," in page and "Round 1: turns written without seeing each other" in page and "Round 2" in page
     assert "Vote cast here: <b>Which day to launch?</b>, for. It is less risky." in page
+    assert '<b>Agora:</b> No member has anything more to add, so the discussion ended.' in page   # a short line by Agora
+    assert '<b>Builder:</b> I HAVE NO MORE CONTRIBUTIONS TO MAKE' in page
     raw = councils.talk(council)[0]["text"]
     assert raw.startswith("Builder here.") and raw in page.replace("&#39;", "'")
 
 
 @req("CL-19")
-def test_CL19_write_in_any_conversation_mention_a_member_and_write_as_one(agora):
+def test_CL19_write_to_all_or_some_members_as_yourself_or_as_one_and_a_round_starts_for_them(agora):
     from agora import councils
     council = running(agora)
     found = councils.get(council)
     conv = found["conversations"][0]["id"]
-    customer = found["members"][1]["id"]
-    agora.post(f"/councils/{council}/say", data={"conversation_id": str(conv), "text": "@Customer your view?"})
+    builder, customer = [m["id"] for m in found["members"]]
+    agora.post(f"/councils/{council}/say", data={"conversation_id": str(conv), "text": "Mondays are busy.", "to": [str(customer)]})
     agora.quiet()
-    last = councils.talk(council)[-1]
-    assert last["speaker"] == "Customer"
-    agora.post(f"/councils/{council}/say", data={"conversation_id": str(conv), "text": "As the builder", "as_agent": str(found["members"][0]["id"])})
-    assert councils.talk(council)[-1]["as_name"] == "Builder" and customer
+    talk = councils.talk(council)
+    spoke = [t for t in talk if t["round"] == 3 and t["sender"] == "agent"]
+    assert [t["speaker"] for t in spoke] == ["Customer"] and "Noted: Mondays are busy." in spoke[0]["text"]   # only the one it was for
+    assert "only for Customer" in agora.get(f"/councils/{council}?view=discussion").text
+    assert councils.get(council)["state"] == "Ended"                          # round 4: no one had more to add
+    agora.post(f"/councils/{council}/say", data={"conversation_id": str(conv), "text": "As the builder", "as_agent": str(builder)})
+    agora.quiet()
+    assert next(t for t in councils.talk(council) if t["text"] == "As the builder")["as_name"] == "Builder"
 
 
 @req("CL-21")
@@ -268,7 +308,7 @@ def test_CL21_a_message_no_one_else_hears_carries_a_warning(agora):
 def test_CL22_CL25_edit_restore_fork_in_a_discussion_and_its_path_menu(agora):
     from agora import councils
     council = running(agora)
-    first, second = councils.talk(council)
+    first, second = councils.talk(council)[:2]
     agora.post(f"/councils/{council}/edit", data={"talk_id": str(second["id"]), "text": "Changed words"})
     agora.quiet()
     talk = councils.talk(council)
@@ -287,33 +327,116 @@ def test_CL22_CL25_edit_restore_fork_in_a_discussion_and_its_path_menu(agora):
 
 
 @req("CL-23")
-def test_CL23_a_members_question_shows_options_and_room_for_an_answer(agora):
-    from agora import councils
-    council = running(agora)
-    councils.add_turn(council, 1, councils.get(council)["members"][0]["id"],
-                      "I need to know.\nASK: Open on Sundays? | Yes | No", False)
+def test_CL23_agora_collects_questions_and_an_answer_goes_only_to_the_asker(agora):
+    from agora import councils, prompts
+    council = asking(agora)
+    found = councils.get(council)
+    builder, customer = found["members"]
+    assert councils.talk(council) == [] and found["asks"] == found["waiting"] == 1     # nothing is posted while a question waits
+    assert {t["seat"]["name"]: t["status"] for t in councils.turn_states(found)} == {"Builder": "asking", "Customer": "drafted"}
     page = agora.get(f"/councils/{council}?view=discussion").text
-    assert "Builder asks you:</b> Open on Sundays?" in page and 'value="Yes"' in page and "Or your own answer" in page
-    assert councils.get(council)["waiting"] == 1
+    assert "Agora collected 1 question for you." in page and "Builder asks you:</b> Open on Sundays?" in page
+    assert 'value="Yes"' in page and "Or your own answer" in page and "your answer goes only to Builder" in page
+    own = agora.get(f"/agents/{builder['id']}").text                          # and on the member's own page
+    assert "Builder asks you:</b> Open on Sundays?" in own and f'value="/agents/{builder["id"]}"' in own
+    assert "asks you" not in agora.get(f"/agents/{customer['id']}").text
+    r = agora.post(f"/councils/{council}/answer", data={"question_id": str(found["questions"][0]["id"]), "text": "Yes",
+                                                        "back": f"/agents/{builder['id']}"}, follow_redirects=False)
+    assert location(r) == f"/agents/{builder['id']}"
+    agora.quiet()
+    found = councils.get(council)
+    assert found["asks"] == 0 and all(s["asks"] == 0 for s in found["seats"])          # the count dropped
+    assert [t["speaker"] for t in councils.talk(council)][:2] == ["Builder", "Customer"]
+    assert "Has a question" not in agora.get(f"/councils/{council}").text
+    assert prompts.asks("ASK: a? | x\nASK: b?\nASK: c?")[:prompts.MAX_ASKS] == [{"text": "a?", "options": ["x"]}, {"text": "b?", "options": []}]
+    assert "at most 2 questions in a round" in councils.brief(found, found["members"][0])
+
+
+@req("CL-36")
+def test_CL36_agora_runs_every_round_the_same_way_for_each_way_of_discussing(agora):
+    from agora import councils, prompts
+    council = running(agora)
+    talk = [t for t in councils.talk(council) if t["sender"] == "agent"]
+    assert [(t["round"], t["speaker"], t["passed"]) for t in talk] == [
+        (1, "Builder", False), (1, "Customer", False), (2, "Builder", True), (2, "Customer", True)]
+    assert councils.get(council)["state"] == "Ended"                          # it ended by itself
+    assert "Answer what the others said." in prompts.turn_prompt("Discussion", 2, "Everyone", 2)
+    assert "argue it" in prompts.turn_prompt("Debate", 1, "Everyone", 2) and "against your side" in prompts.turn_prompt("Debate", 3, "E", 2)
+    r = agora.post(f"/councils/{council}/again", data={"members": "fresh", "outcome": "no"}, follow_redirects=False)
+    vote = int(location(r).split("/")[2].split("?")[0])
+    agora.post(f"/councils/{vote}/way", data={"way": "Vote"})
+    agora.post(f"/councils/{vote}/start")
+    agora.quiet()
+    rounds = [(t["round"], bool(t["votes"]), t["passed"]) for t in councils.talk(vote) if t["sender"] == "agent"]
+    assert rounds == [(1, False, False)] * 2 + [(2, True, False)] * 2 + [(3, False, True)] * 2   # views, votes, no vote changed
+    assert councils.get(vote)["state"] == "Ended"
+    councils.reopen(council)                                                  # a member that passed comes back in
+    builder, customer = councils.get(council)["members"]                      # when someone it hears adds something new
+    councils.add_turn(council, 1, builder["id"], "A new thought.")
+    assert councils._taking_part(councils.get(council)) == [[builder["id"], 1], [customer["id"], 1]]
+    councils.add_turn(council, 1, builder["id"], "I HAVE NO MORE CONTRIBUTIONS TO MAKE")
+    assert councils._taking_part(councils.get(council)) == [[customer["id"], 1]]
+
+
+@req("CL-37")
+def test_CL37_marked_questions_are_kept_for_good_and_shown_to_members_as_examples(agora):
+    from agora import councils
+    council = asking(agora)
+    found = councils.get(council)
+    q = found["questions"][0]
+    agora.post(f"/councils/{council}/answer", data={"question_id": str(q["id"]), "own": "Yes, from ten", "mark": "unnecessary",
+                                                    "why": "It does not change the launch day."})
+    agora.quiet()
+    kept = councils.question_record()[0]
+    assert (kept["answer"], kept["mark"], kept["member"], kept["role"]) == ("Yes, from ten", "unnecessary", "Builder", "Builds things")
+    assert kept["project"] and kept["council"] == found["name"] and "Round 1, in the conversation Everyone." in kept["turn_prompt"]
+    seat = councils.get(council)["members"][1]
+    told = councils.full_prompt(councils.get(council), seat)
+    assert "Earlier questions the person marked" in told and '"Open on Sundays?" The person marked this unnecessary because: It does not change the launch day.' in told
+    agora.post(f"/delete/council/{council}", data={"confirm": "yes"})                      # it stays when the council goes
+    page = agora.get("/questions").text
+    assert "Open on Sundays?" in page and "Builds things" in page and "Export the list" in page
+    assert agora.get("/questions.json").json()[0]["question"] == "Open on Sundays?"
+    agora.post(f"/questions/{q['id']}/mark", data={"mark": "necessary", "why": "Opening days matter."})
+    assert councils.question_record()[0]["mark"] == "necessary"
 
 
 @req("CL-24", "CL-27", "CL-28", "CL-29")
-def test_CL24_CL27_CL28_CL29_another_round_end_points_votes_and_deciding(agora):
+def test_CL24_CL27_CL28_CL29_it_ends_by_itself_or_early_and_the_result_is_edited_added_to_and_confirmed(agora):
     from agora import councils
     council = running(agora)
-    agora.post(f"/councils/{council}/round")
-    agora.quiet()
-    assert councils.get(council)["round"] == 2
-    agora.post(f"/councils/{council}/end")
+    found = councils.get(council)
+    assert found["state"] == "Ended" and found["round"] == 2 and found["waiting"] == 2     # everyone passed in round 2
     page = agora.get(f"/councils/{council}?view=outcome").text
+    assert "The points Agora suggests" in page and "Confirm the result" in page
     assert "Start small" in page and "Agree" in page and "Open question" in page and "Raised by the members" in page
     assert "Not decided" in page and "all: <b>for</b>. Less risk." in page and "The members' own words" in page
     agora.post(f"/councils/{council}/point", data={"index": "1", "decision": "edit", "text": "Launch on a Monday"})
-    agora.post(f"/councils/{council}/point", data={"index": "0", "decision": "accept"})
     agora.post(f"/councils/{council}/point", data={"index": "1", "decision": "reject"})
-    points = councils.get(council)["outcome"]
-    assert points[0]["decided"] == "Accepted" and points[1]["decided"] == "Rejected"
+    agora.post(f"/councils/{council}/point-add", data={"text": "Tell the regulars first"})
+    agora.post(f"/councils/{council}/confirm")
+    found = councils.get(council)
+    points = found["outcome"]
+    assert [p["decided"] for p in points] == ["Accepted", "Rejected", "Accepted"] and found["confirmed"] and found["waiting"] == 0
     assert points[1]["text"] == "Launch on a Monday" and points[1]["versions"] == ["Which day to launch"]
+    assert points[2]["text"] == "Tell the regulars first" and points[2]["raised_by"] == "you"
+    agora.post(f"/councils/{council}/round")                                              # a new round, with everyone
+    agora.quiet()
+    found = councils.get(council)
+    assert found["round"] == 3 and len([t for t in councils.talk(council) if t["round"] == 3 and t["sender"] == "agent"]) == 2
+    assert found["state"] == "Ended" and not found["confirmed"]
+    r = agora.post(f"/councils/{council}/again", data={"members": "fresh", "outcome": "no"}, follow_redirects=False)
+    other = int(location(r).split("/")[2].split("?")[0])
+    from agora.db import connect
+    with connect() as con:
+        con.execute("update councils set question = 'When? [ask Builder]' where id = ?", (other,))
+    agora.post(f"/councils/{other}/start")
+    agora.quiet()
+    assert councils.get(other)["state"] == "Running" and councils.get(other)["asks"] == 1
+    agora.post(f"/councils/{other}/end")                                                  # ended early, while a question waits
+    found = councils.get(other)
+    assert found["state"] == "Ended" and found["asks"] == 0 and found["outcome"]
+    assert councils.talk(other)[-1]["text"] == "You ended the discussion."
 
 
 @req("CL-26")
@@ -331,7 +454,6 @@ def test_CL26_members_discuss_and_never_carry_out_the_work(agora):
 def test_CL30_call_again_with_the_same_or_fresh_members_given_the_outcome_or_not(agora):
     from agora import councils
     council = running(agora)
-    agora.post(f"/councils/{council}/end")
     assert "The same members" in agora.get(f"/councils/{council}?view=outcome").text
     r = agora.post(f"/councils/{council}/again", data={"members": "same", "outcome": "yes"}, follow_redirects=False)
     again = councils.get(int(location(r).split("/")[2].split("?")[0]))
@@ -348,7 +470,6 @@ def test_CL32_CL33_CL34_timeline_spend_and_setup_picture(agora):
     council = running(agora)
     talk = councils.talk(council)
     agora.post(f"/councils/{council}/fork", data={"talk_id": str(talk[0]["id"]), "name": "B"})
-    agora.post(f"/councils/{council}/end")
     page = agora.get(f"/visuals/council/{council}").text
     assert "Round 1 starts" in page and "Round 1 ends" in page and "Conclusion" in page
     assert page.count('class="hears"') >= 2                                  # a second line for the fork

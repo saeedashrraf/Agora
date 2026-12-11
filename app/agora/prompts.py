@@ -7,19 +7,63 @@ Answers are stored exactly as returned; these readers only read them for showing
 import json
 import re
 
-WAYS = ["Round table", "Debate", "Moderated", "Vote"]   # ways of discussing in a council
+WAYS = ["Discussion", "Debate", "Vote"]   # ways of discussing in a council
+PASS = "I HAVE NO MORE CONTRIBUTIONS TO MAKE"   # a member's whole answer when it has nothing to add
+MAX_ASKS = 2                                    # questions a member may ask the person in one round
 
 # What each way of discussing means, unless the owner or Agora writes it otherwise for a council.
 WAY_MEANS = {
-    "Round table": "Each member speaks once a round, in the order of the seats. Everyone hears what was said before "
-                   "their turn. No one leads. The person may ask for more rounds, and ends the discussion.",
-    "Debate": "The members take sides on the question and argue them. Each round, every member answers the strongest "
-              "point made against its side. A member may change sides, and says why. The person ends the discussion.",
-    "Moderated": "A moderator, who does not vote, opens each round, names who speaks next, and keeps the members on "
-                 "the question. Members speak only when named. The person ends the discussion.",
-    "Vote": "Each member gives its view once, briefly, and casts a vote with its reason. A further round is only for "
-            "members who want to change their vote. The person ends the discussion.",
+    "Discussion": "Each round, every member gives its view, then answers what the others said. No one leads. "
+                  "It ends when no member has anything to add, or when the person ends it.",
+    "Debate": "Each member picks its own side of the question and argues it. Each round, every member answers the "
+              "strongest point made against its side. A member may change sides, and says why. It ends when no "
+              "member has anything to add, or when the person ends it.",
+    "Vote": "In the first round each member gives its view, briefly. In the second, each casts a vote with its "
+            "reason. A further round is only for members who change their vote. It ends when no vote changes, "
+            "or when the person ends it.",
 }
+
+# What a member is asked to do in a round: the first round, the second, and every later one.
+ROUNDS = {
+    "Discussion": ("Give your view on the question.", "Answer what the others said.", "Answer what the others said."),
+    "Debate": ("Say which side of the question you take, and argue it.",
+               "Answer the strongest point made against your side.", "Answer the strongest point made against your side."),
+    "Vote": ("Give your view on the question, briefly. Do not vote yet.",
+             "Cast your vote, with your reason, on a VOTE line.",
+             "Only if you change your vote, cast it again with your reason, on a VOTE line."),
+}
+
+
+# How every council runs; each member is given this with its rules, whatever its own prompt says.
+MEMBER_RULES = ("Agora runs the rounds. In each round every member writes its turn at the same time, without seeing the "
+                "other turns of that round; then all turns are posted and the next round starts. To vote on a point, "
+                "end with a line: VOTE: the point | for or against | your reason. Avoid asking the person: ask only "
+                f"when you cannot go on without the answer, at most {MAX_ASKS} questions in a round, each on its own "
+                "line: ASK: your question | an option | another option. When you ask, write nothing else; you write "
+                f"your turn after the answer. When you have nothing to add, answer with only: {PASS}")
+
+
+def turn_prompt(way: str, round_number: int, conversation: str, asks_left: int) -> str:
+    """What Agora tells a member at the start of its turn."""
+    task = ROUNDS.get(way, ROUNDS["Discussion"])[min(round_number, 3) - 1]
+    ask = (f"You may ask the person at most {asks_left} question{'s' if asks_left != 1 else ''} in this round, and only "
+           "if you cannot go on without the answer." if asks_left else "You may not ask the person anything more in this round.")
+    return (f"Round {round_number}, in the conversation {conversation}. {task} {ask} "
+            f"If you have nothing to add, answer with only: {PASS}")
+
+
+def passed(text: str) -> bool:
+    return PASS in " ".join((text or "").upper().split())
+
+
+def asks(text: str) -> list[dict]:
+    """A member's questions to the person, from its own words."""
+    out = []
+    for line in re.findall(r"^ASK:\s*(.+)$", text or "", re.M):
+        parts = [x.strip() for x in line.split("|")]
+        out.append({"text": parts[0], "options": parts[1:]})
+    return out
+
 
 PROMPTS = {
     "plan": """You plan one step of a project with the person. The understanding of \
@@ -81,14 +125,12 @@ Use "Met" or "Not met" as each result.""",
 
     "member": """You sit in a council. Below are: your background, the rules and \
 files that matter, who else is present, and what you can and cannot do. Nobody \
-tells you what to say: speak in your own words, briefly. To vote on a point, end \
-with a line: VOTE: the point | for or against | your reason. To ask the person, \
-end with a line: ASK: your question | an option | another option.
+tells you what to say: speak in your own words, briefly.
 You discuss only. You do not carry out the work the council decides.""",
 
     "moderator": """You moderate a council. You do not vote and give no view of your \
-own. Answer with one short line that keeps the discussion moving, then a line: \
-NEXT: the name of the member who speaks next.""",
+own. Agora passes the turn; you do not. When it is your turn in a round, say in \
+one to three sentences what would keep the discussion useful.""",
 
     "outcome": """A council's discussion has ended. It is below, exactly as it was \
 said. List its points. For each, say whether the members agree, differ, or left \
@@ -102,7 +144,7 @@ with a name, a role, a background of three to five sentences, why it sits, and \
 whether it votes), whether it needs a moderator, and a way of discussing, one of: \
 """ + ", ".join(WAYS) + """, with the reason. Answer with one JSON object:
 {"seats": [{"name": "...", "role": "...", "background": "...", "why": "...", "votes": true}],
- "moderator": false, "way": "Round table", "why": "why this way"}""",
+ "moderator": false, "way": "Discussion", "why": "why this way"}""",
 
     "rules": """Write two things for the council below. First, the definition of its \
 way of discussing: how turns pass, what happens in a round, and how it ends, in \
@@ -115,9 +157,7 @@ Answer with one JSON object and nothing else:
     "seat": """Write the instructions for one member of the council below, in the \
 second person, in five to ten sentences: how it should think and contribute, \
 given its role and background. Do not tell it what to say or which side to \
-take. It must be told these two line forms, exactly: to vote, end with \
-"VOTE: the point | for or against | your reason"; to ask the person, end with \
-"ASK: your question | an option | another option". It discusses only and never \
+take. Agora itself tells it how to vote, ask and pass, so leave that out. It discusses only and never \
 carries out the work. If the person gave a rough idea, follow it. \
 Answer with one JSON object and nothing else: {"prompt": "..."}""",
 
@@ -178,21 +218,10 @@ def plan_in(text: str) -> dict | None:
     return plan if isinstance(plan.get("tasks"), list) and plan["tasks"] else None
 
 
-def votes_and_asks(text: str) -> tuple[list[dict], dict | None]:
-    """A member's votes and its question to the person, from its own words."""
-    votes = [{"point": p.strip(), "vote": v.strip(), "reason": r.strip()}
-             for p, v, r in re.findall(r"^VOTE:\s*(.+?)\|(.+?)\|(.+)$", text, re.M)]
-    ask = re.search(r"^ASK:\s*(.+)$", text, re.M)
-    question = None
-    if ask:
-        parts = [x.strip() for x in ask.group(1).split("|")]
-        question = {"text": parts[0], "options": parts[1:]}
-    return votes, question
-
-
-def next_speaker(text: str) -> str | None:
-    found = re.search(r"^NEXT:\s*(.+)$", text, re.M)
-    return found.group(1).strip() if found else None
+def votes(text: str) -> list[dict]:
+    """A member's votes, from its own words."""
+    return [{"point": p.strip(), "vote": v.strip(), "reason": r.strip()}
+            for p, v, r in re.findall(r"^VOTE:\s*(.+?)\|(.+?)\|(.+)$", text or "", re.M)]
 
 
 START_WORK = "Start the work."

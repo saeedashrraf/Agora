@@ -77,17 +77,17 @@ flowchart LR
 | C5 | 2.2, 2.5, 3.4, 3.6 | Set or edit any agent's system prompt and setup, so it works as I intend. |
 | C6 | 2.2, 3.6 | Choose an agent's provider, model, and reasoning effort, and change them mid-conversation, so each runs on what fits. |
 | C7 | 2.2 | See exactly what each member is given and add more at the start, so nothing reaches a member unseen. |
-| C8 | 2.2 | See the moderator, where the council has one, as a non-voting seat, with its prompt and what it may do, so I can check it only passes the turn. |
+| C8 | 2.2 | See the moderator, where I add one, as a non-voting seat that speaks once in each round, after the member I pick from a menu, and does what its prompt says, so I can give it a use of my own. Agora passes the turn, not the moderator. |
 | C9 | 2.3 | See the recommended way of discussing with its reason, and pick, change, or combine ways, so the format fits the question. |
-| C10 | 2.4 | Read each member's first turn, written alone, so I see their views before they influence each other. |
-| C11 | 2.4, 3.4 | Follow the discussion live as a chat app: a list of conversations, each with its own members, and all messages in time order as the first entry, the chosen one shown with every member's words unchanged, rounds marked, first turns marked as written alone, votes where they were cast, and the moderator's turns as short lines, so nothing is summarized away. |
-| C12 | 2.4 | End the discussion or ask for another round, so it neither stops short nor runs on. |
-| C13 | 2.5 | Speak in any conversation, mention a member so it answers next, start a new conversation, and add or remove its members, with a warning under a message that no one receives, so my view reaches whom I intend. |
+| C10 | 2.4 | Read each member's turn of a round, written without seeing the other turns of that round, so I see their views before they influence each other. |
+| C11 | 2.4, 3.4 | Follow the discussion live as a chat app: a list of conversations, each with its own members, and all messages in time order as the first entry, the chosen one shown with every member's words unchanged, rounds marked, votes where they were cast, and Agora's own lines (questions collected, who has nothing to add, why it ended) as short lines, so nothing is summarized away. |
+| C12 | 2.4 | Have the rounds follow one another by themselves until every member says it has nothing to add, and end the discussion early or ask for a new round, so it neither stops short nor runs on. |
+| C13 | 2.5 | Speak in any conversation to all or some of its members, which starts a new round for them, start a new conversation, and add or remove its members, with a warning under a message that no one receives, so my view reaches whom I intend. |
 | C14 | 2.5 | Edit any message in the discussion, a member's or my own, and send it, which continues the discussion from the edited message; or restore to just before a message, where the removed message fills the send box as its sender; or fork from there, so a wrong premise does not carry on. |
 | C15 | 2.6 | See short what they agree on, where they differ, and their open questions, each with who raised it, so I decide quickly. |
 | C16 | 2.6 | Go from any point to the member's own words, so I can check it was not reworded. |
 | C17 | 2.6 | Edit a point before deciding it, so it says what I mean. |
-| C18 | 2.7 | Decide the outcome as a list of points, each opening out in place with its votes and reasons, and accept or reject each, or edit it first (C17), so every decision is mine. |
+| C18 | 2.7 | Decide the outcome as a list of points that Agora suggests, each opening out in place with its votes and reasons, and accept or reject each, edit it first (C17), add points of my own, and confirm the whole as the result, so every decision is mine. |
 | C19 | 2.7 | See each vote and its reason when members are split, so I decide knowing both sides. |
 | C20 | 2.8 | Call a council again with same or fresh members, with or without the earlier outcome, so the old answer weighs only as I choose. |
 | C21 | 2.9 | After a step is marked finished, pick, change, or send to a council one of at least two next-step options, each with reason and known end, or finish the project, so I choose, not drift. |
@@ -97,6 +97,8 @@ flowchart LR
 | C25 | 2.2 | See a warning when a setup leaves a member unheard or hearing nobody, so I don't run a council that cannot work. |
 | C26 | 2.2, 2.8 | Save a council's setup and use it again, in this project or another, so I don't rebuild it. |
 | C27 | 2.2 | Give a council a shared prompt that every member receives on top of its own, so they all start from the same brief, with or without a moderator. |
+| C28 | 2.5 | Answer the members' questions one by one, each shown with who asked it, at most two per member per round, and mark each as necessary or unnecessary with my reason, so members learn when to ask. |
+| C29 | 2.2 | Change the order in which the members' turns are posted, so the discussion reads in the order I want. |
 
 ## 3. The dashboard
 
@@ -433,6 +435,8 @@ Each was merged into a screen that already exists; no screen was added.
 | Forking a project makes a linked copy of it, a new path, which the Path menu switches to; forking a conversation or a discussion makes a path of it. A path is never a git branch. | C14, D13, D22, D36 |
 | In a council, two members hear each other only when they share a conversation, so the canvas and the conversations always agree. A new seat joins the first conversation, so everyone hears everyone until the owner changes it. | C13, C24, C25 |
 | Each way of discussing has a definition that every member is given. Picking another way brings that way's usual definition; the owner can edit it, or have Agora write it and the shared prompt from a rough idea. A member's own prompt, written by hand or by Agora, never replaces its brief from the council. | C13, C24 |
+| Agora itself runs every council's rounds, the same way, and is shown as Agora: all members write at the same time, Agora collects their questions (at most two per member per round) and the owner answers, the turns are posted in the speaking order, and the next round starts. It ends when no member has anything to add. The ways are Discussion, Debate and Vote; the moderator is an optional seat. | C8, C10, C12, C28, C29 |
+| Every question a member asks is kept for good with its project, council and role, also when these are deleted. The owner's marks (necessary or unnecessary, with a reason) are shown to members of all projects as examples. | C28 |
 
 ## Settled by the agent from the features' own words
 

@@ -81,7 +81,7 @@ def timeline(council_id: int) -> dict:
             grey = all(r["hidden"] for r in inside)
             events.append({"path": path, "kind": "start", "label": f"Round {rnd} starts", "grey": grey})
             for r in inside:
-                for v in prompts.votes_and_asks(r["text"])[0] if r["sender"] == "agent" else []:
+                for v in prompts.votes(r["text"]) if r["sender"] == "agent" else []:
                     events.append({"path": path, "kind": "vote", "label": f"{r['speaker']}: {v['vote']} {v['point']}",
                                    "reason": v["reason"], "grey": bool(r["hidden"])})
             events.append({"path": path, "kind": "end", "label": f"Round {rnd} ends", "grey": grey})

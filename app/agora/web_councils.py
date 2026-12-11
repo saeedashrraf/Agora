@@ -6,7 +6,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from . import councils, past, prompts, providers, runner, store
 from fastapi import APIRouter
 
-from .web import _frame, _framed
+from .web import _frame, _framed, page
 
 router = APIRouter()
 
@@ -43,25 +43,30 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
     for t in talk:
         if t["sender"] == "owner":
             t["lonely"] = not [m for m in members_of.get(t["conversation_id"], []) if m != t["as_agent"]]
-    context.update(council=found, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
+    context.update(phase=_phase(found), council=found, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
-                   layout=_layout(found), spoke=_spent(found), paths=councils.discussion_paths(council_id),
+                   spoke=_spent(found), paths=councils.discussion_paths(council_id), ask_now=found["questions"][0] if found["questions"] else None,
                    full={s["id"]: councils.full_prompt(found, s) for s in found["members"]}, way_means=prompts.WAY_MEANS,
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
     return _framed(request, "council.html", "_council_live.html", part, context)
 
 
-def _layout(found: dict) -> dict:
-    """Where each seat sits on the canvas: in a circle, the moderator in the middle."""
-    import math
-    seats = found["members"]
-    out = {}
-    for n, s in enumerate(seats):
-        angle = 2 * math.pi * n / max(len(seats), 1) + math.pi
-        out[s["id"]] = (round(300 + 210 * math.cos(angle)), round(190 + 100 * math.sin(angle)))
-    if found["moderator"]:
-        out[found["moderator"]["id"]] = (300, 190)
-    return out
+def _phase(found: dict) -> str:
+    """One line on where the discussion stands."""
+    if found["state"] == "Setup":
+        return "Not started."
+    if found["state"] == "Ended":
+        return "Ended. The result is confirmed." if found["confirmed"] else "Ended. The result waits for you to confirm it."
+    if found["run"] != "Running":
+        return found["run"] + "."
+    if found["questions"]:
+        n = len(found["questions"])
+        return f"Agora waits for your answer to {n} question{'s' if n != 1 else ''}. The members write on once all are answered."
+    turns = councils.turn_states(found)
+    left = sum(1 for t in turns if t["status"] == "none")
+    if left:
+        return f"Round {found['round']}: {len(turns) - left} of {len(turns)} turns are written. Nothing is posted until all are in."
+    return f"Round {found['round']}: Agora is posting the turns."
 
 
 def _spent(found: dict) -> list[tuple[str, float, int]]:
@@ -87,6 +92,10 @@ async def council_action(request: Request, council_id: int, action: str):
             if found["moderator"]:
                 raise ValueError("The council has a moderator already.")
             councils.add_moderator(council_id)
+        elif action == "order":
+            councils.move_seat(int(get("agent_id")), get("move") == "up")
+        elif action == "moderator-after":
+            councils.moderator_after(council_id, int(get("agent_id")))
         elif action == "file":
             councils.add_file(council_id, get("path"), ids("member") or None)
         elif action == "file-members":
@@ -122,27 +131,45 @@ async def council_action(request: Request, council_id: int, action: str):
         elif action == "start":
             if not found["members"]:
                 raise ValueError("Add at least one seat first.")
+            councils.start(council_id)
             runner.run_round(council_id)
             view = "discussion"
         elif action == "round":
+            councils.new_round(council_id)
             runner.run_round(council_id)
             view = "discussion"
         elif action == "end":
-            await runner.end_discussion(council_id)
+            if found["state"] != "Running":
+                raise ValueError("The discussion is not running.")
+            await runner.end_now(council_id)
             view = "outcome"
         elif action == "say":
             store.set_setting(f"council-draft-{council_id}", None)
-            said = councils.say(council_id, int(get("conversation_id")), get("text"),
-                                int(get("as_agent")) if get("as_agent") else None)
-            if said["next"]:
-                runner.run_round(council_id, only=said["next"])
+            councils.say(council_id, int(get("conversation_id")), get("text"),
+                         int(get("as_agent")) if get("as_agent") else None, ids("to"))
+            if found["state"] != "Setup":
+                runner.run_round(council_id)        # the members it is for take part in the next round
             return RedirectResponse(f"/councils/{council_id}?view=discussion&conv={get('conversation_id')}", status_code=303)
+        elif action == "answer":
+            councils.answer(int(get("question_id")), get("text") or get("own"), get("mark"), get("why"))
+            if not councils.get(council_id)["questions"]:
+                runner.run_round(council_id)        # every question is answered: the askers write their turns
+            if get("back"):
+                runner.tell(found["project_id"])
+                return RedirectResponse(get("back"), status_code=303)
+            view = "discussion"
+        elif action == "point-add":
+            councils.add_point(council_id, get("text"))
+            view = "outcome"
+        elif action == "confirm":
+            councils.confirm(council_id)
+            view = "outcome"
         elif action in ("edit", "restore", "fork"):
             talk_id = int(get("talk_id"))
             {"edit": lambda: councils.edit_talk(talk_id, get("text")), "restore": lambda: councils.go_back_talk(talk_id),
              "fork": lambda: councils.fork_talk(talk_id, get("name"))}[action]()
             if action == "edit" and found["state"] == "Running":
-                runner.run_round(council_id, again=True)
+                runner.run_round(council_id, restart=True)
             view = "discussion"
         elif action == "path":
             if int(get("path_id")) not in {p["id"] for p in councils.discussion_paths(council_id)}:
@@ -159,10 +186,10 @@ async def council_action(request: Request, council_id: int, action: str):
             raise HTTPException(404, "There is no such action.")
     except (ValueError, providers.ProviderError) as error:
         raise HTTPException(409, str(error))
-    changes_setup = action in ("seat", "moderator", "file", "file-members", "link", "way", "generate", "seat-prompt", "conversation", "members",
+    changes_setup = action in ("seat", "moderator", "order", "moderator-after", "file", "file-members", "link", "way", "generate", "seat-prompt", "conversation", "members",
                                "use-setup")
     if changes_setup and councils.get(council_id)["state"] == "Running":
-        runner.run_round(council_id)      # the round starts again; one under way restarts itself
+        runner.run_round(council_id, restart=True)      # the round starts again
     return _back(council_id, view, found["project_id"])
 
 
@@ -181,3 +208,25 @@ async def approve_council(request_id: int, decision: str = Form("approve")):
     with connect() as con:
         con.execute("update requests set state = 'Approved', council_id = ? where id = ?", (council_id, request_id))
     return _back(council_id)
+
+
+# ---------- the record of every question a member asked, kept for good
+
+@router.get("/questions", response_class=HTMLResponse)
+def question_record(request: Request):
+    return page(request, "questions.html", questions=councils.question_record())
+
+
+@router.get("/questions.json")
+def question_export():
+    from fastapi.responses import JSONResponse
+    return JSONResponse(councils.question_record(), headers={"Content-Disposition": "attachment; filename=agora-questions.json"})
+
+
+@router.post("/questions/{question_id}/mark")
+async def mark_question(question_id: int, mark: str = Form(...), why: str = Form(""), back: str = Form("/questions")):
+    try:
+        councils.mark_question(question_id, mark, why)
+    except ValueError as error:
+        raise HTTPException(409, str(error))
+    return RedirectResponse(back if back.startswith("/") else "/questions", status_code=303)

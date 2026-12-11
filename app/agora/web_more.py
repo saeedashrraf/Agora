@@ -38,9 +38,6 @@ async def visuals_view(request: Request, level: str, level_id: int):
                    timeline=visuals.timeline(level_id) if level == "council" else None,
                    council=councils.get(level_id) if level == "council" else None,
                    convo=visuals.conversation_tree(level_id) if level == "agent" else None)
-    if level == "council":
-        from .web_councils import _layout
-        context["layout"] = _layout(context["council"])
     return page(request, "visuals.html", **context)
 
 
@@ -78,6 +75,14 @@ async def agents_at_once(count: int = Form(...)):
     if not 1 <= count <= 50:
         raise HTTPException(400, "Between 1 and 50 agents at once.")
     store.set_setting("agents_at_once", count)
+    return RedirectResponse("/settings#at-once", status_code=303)
+
+
+@router.post("/settings/rounds")
+async def council_rounds(count: int = Form(...)):
+    if not 1 <= count <= 100:
+        raise HTTPException(400, "Between 1 and 100 rounds.")
+    store.set_setting("council_rounds", count)
     return RedirectResponse("/settings#at-once", status_code=303)
 
 

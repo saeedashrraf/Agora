@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Questions members asked · Agora{% endblock %}
+{% block bar %}
+<a class="word" href="/">Agora</a>
+<nav class="path" aria-label="Where you are"><a href="/">All projects</a><span aria-hidden="true"> / </span><b>Questions members asked</b></nav>
+{% endblock %}
+{% block main %}
+<h1>Questions members asked</h1>
+<p class="lead">Every question a council member asked you, from all projects. It stays here when its council, member or project is deleted. Members are shown your most recent marks, so they learn when to ask.</p>
+<p><a class="btn small" href="/questions.json">Export the list</a></p>
+<ul class="rows qlist">
+{% for q in questions %}
+<li class="slab card" id="q{{ q.id }}">
+  <p><b>{{ q.question }}</b></p>
+  <p class="mut">{{ q.member }}{% if q.role %} ({{ q.role }}){% endif %}, in the council {{ q.council }}, project {{ q.project }}, round {{ q.round }}, {{ q.asked_at }}</p>
+  <p>{% if q.answer %}You answered: {{ q.answer }}{% else %}<span class="stamp you">Not answered yet</span>{% endif %}</p>
+  <details><summary>What it was told, and its whole answer</summary><p class="grp">The council's question</p><p>{{ q.about }}</p><p class="grp">Told</p><pre class="raw">{{ q.turn_prompt }}</pre><p class="grp">Its answer</p><pre class="raw">{{ q.reply }}</pre></details>
+  <form class="inline" method="post" action="/questions/{{ q.id }}/mark">
+    <label class="opt"><input type="radio" name="mark" value="necessary" required {{ "checked" if q.mark == "necessary" }}> Necessary</label>
+    <label class="opt"><input type="radio" name="mark" value="unnecessary" {{ "checked" if q.mark == "unnecessary" }}> Unnecessary</label>
+    <input name="why" value="{{ q.why or "" }}" placeholder="Why, in a few words" aria-label="Why"><button class="btn small">{{ "Change the mark" if q.mark else "Mark it" }}</button></form>
+</li>
+{% else %}<li class="note">No member has asked you anything yet.</li>{% endfor %}
+</ul>
+{% endblock %}

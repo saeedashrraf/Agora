@@ -211,6 +211,26 @@ create table if not exists keys (
     last4 text not null,
     added_at text not null default (datetime('now'))
 );
+create table if not exists drafts (       -- a member's turn of a round, written but not yet posted
+    id integer primary key,
+    council_id integer not null,
+    round integer not null,
+    agent_id integer not null,
+    conversation_id integer not null,
+    text text not null,                  -- exactly as the model returned it
+    tokens text
+);
+create table if not exists questions (    -- every question a member asked the owner; kept for good,
+    id integer primary key,              -- also when its council, member or project is deleted
+    council_id integer, agent_id integer, conversation_id integer, project_id integer,
+    project text, council text, about text, member text, role text,
+    round integer, path_id integer not null default 0,
+    turn_prompt text,                    -- what the member was told when it asked
+    reply text,                          -- the member's whole answer, as returned
+    question text not null, options text not null default '[]',
+    answer text, mark text, why text,    -- mark: necessary or unnecessary, with the owner's reason
+    asked_at text not null default (datetime('now')), answered_at text
+);
 create table if not exists saved (
     key text primary key,                -- e.g. 'models'
     value text not null,                 -- JSON
@@ -298,6 +318,14 @@ ADDED_COLUMNS = [
     ("projects", "path_of", "integer"),        # a forked path of this project
     ("projects", "path_name", "text"),
     ("projects", "remote", "text"),
+    # the round loop Agora runs for every council
+    ("councils", "turns", "text"),             # JSON: [member, conversation] pairs taking part in the round
+    ("councils", "epoch", "integer not null default 0"),   # grows when the setup changes mid-round
+    ("councils", "moderator_after", "integer"),            # the member after whom the moderator speaks
+    ("councils", "confirmed", "integer not null default 0"),
+    ("councils", "force", "integer not null default 0"),   # the owner asked for a round with everyone
+    ("agents", "seat_order", "integer not null default 0"),
+    ("talk", "to_members", "text"),            # JSON: the members an owner's message is for; null = all
     # slice 13: which provider a stored price or model belongs to
     ("prices", "provider", "text"),
 ]
@@ -333,6 +361,8 @@ def setup() -> None:
         if "kind" in {row["name"] for row in con.execute("pragma table_info(tasks)")}:
             con.execute("update tasks set kind = 'understand' where kind = 'work' and name in"
                         " ('Read the material', 'Say the idea back') and step_id in (select id from steps where number = 1)")
+        con.execute("update councils set way = 'Discussion' where way in ('Round table', 'Moderated')")
+        con.execute("update councils set recommended_way = 'Discussion' where recommended_way in ('Round table', 'Moderated')")
         for statement in INDEXES.strip().splitlines():
             try:
                 con.execute(statement)

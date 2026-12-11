@@ -22,7 +22,10 @@ def get(council_id: int) -> dict | None:
             return None
         out = dict(row)
         out["seats"] = [dict(r) for r in con.execute(
-            "select * from agents where council_id = ? order by id", (council_id,))]
+            "select * from agents where council_id = ? order by mode = 'moderator', seat_order, id", (council_id,))]
+        out["questions"] = [dict(r, options=json.loads(r["options"])) for r in con.execute(
+            "select * from questions where council_id = ? and path_id = ? and answer is null order by id",
+            (council_id, out["path_id"]))]
         out["conversations"] = [dict(r, members=json.loads(r["members"])) for r in con.execute(
             "select * from conversations where council_id = ? order by id", (council_id,))]
         out["files"] = [dict(r, members=json.loads(r["members"])) for r in con.execute(
@@ -35,11 +38,22 @@ def get(council_id: int) -> dict | None:
     out["outcome"] = json.loads(out["outcome"]) if out["outcome"] else None
     out["moderator"] = next((s for s in out["seats"] if s["id"] == out["moderator_id"]), None)
     out["members"] = [s for s in out["seats"] if s["id"] != out["moderator_id"]]
+    out["turns"] = json.loads(out["turns"] or "[]")
+    after = out["moderator_after"] if out["moderator_after"] in [s["id"] for s in out["members"]] else None
+    out["order"] = []                                   # the speaking order, the moderator where the owner put it
+    for s in out["members"]:
+        out["order"] += [s] + ([out["moderator"]] if out["moderator"] and s["id"] == after else [])
+    if out["moderator"] and not after:
+        out["order"].append(out["moderator"])
+    for s in out["seats"]:
+        s["asks"] = sum(1 for q in out["questions"] if q["agent_id"] == s["id"])
+        s["files"] = [f["path"] for f in out["files"] if s["id"] in f["members"]]
     out["hears"] = hears(out)
     out["warnings"] = [f"{s['name']} hears no one and is heard by no one." for s in out["members"]
                        if not out["hears"].get(s["id"])]
-    out["asks"] = sum(1 for t in talk(council_id) if t["question"] and not t["answered"])
-    out["waiting"] = out["asks"] + sum(1 for p in (out["outcome"] or []) if not p.get("decided"))
+    out["asks"] = len(out["questions"])
+    undecided = sum(1 for p in (out["outcome"] or []) if not p.get("decided"))
+    out["waiting"] = out["asks"] + (0 if out["confirmed"] else undecided or int(out["state"] == "Ended"))
     return out
 
 
@@ -76,11 +90,12 @@ def add_seat(council_id: int, name: str, role: str, background: str, why: str, v
     seat joins the first conversation (made if there is none)."""
     with connect() as con:
         task_id = con.execute("select task_id from councils where id = ?", (council_id,)).fetchone()[0]
+        last = con.execute("select coalesce(max(seat_order), 0) from agents where council_id = ?", (council_id,)).fetchone()[0]
         agent_id = con.execute(
-            "insert into agents (task_id, name, role, background, why, votes, model, effort, mode, council_id, state)"
-            " values (?, ?, ?, ?, ?, ?, ?, ?, 'member', ?, 'Idle')",
+            "insert into agents (task_id, name, role, background, why, votes, model, effort, mode, council_id, state, seat_order)"
+            " values (?, ?, ?, ?, ?, ?, ?, ?, 'member', ?, 'Idle', ?)",
             (task_id, name.strip(), role.strip(), background.strip(), why.strip(), int(votes), model, effort,
-             council_id)).lastrowid
+             council_id, last + 1)).lastrowid
         first = con.execute("select id, members from conversations where council_id = ? order by id limit 1",
                             (council_id,)).fetchone()
         if first:
@@ -102,11 +117,35 @@ def add_moderator(council_id: int) -> int:
                           (council_id,)).fetchone()
         agent_id = con.execute(
             "insert into agents (task_id, name, role, model, effort, mode, council_id, votes, state, prompt)"
-            " values (?, 'Moderator', 'Keeps the discussion moving; does not vote', ?, ?, 'moderator', ?, 0, 'Idle', ?)",
+            " values (?, 'Moderator', 'Speaks once a round, after the member you choose; does not vote', ?, ?, 'moderator', ?, 0, 'Idle', ?)",
             (row["task_id"], row["model"], row["effort"], council_id, prompts.system("moderator"))).lastrowid
         con.execute("update councils set moderator_id = ? where id = ?", (agent_id, council_id))
     changed(council_id)
     return agent_id
+
+
+def move_seat(agent_id: int, up: bool) -> None:
+    """Move a member one place earlier or later in the speaking order."""
+    with connect() as con:
+        council_id, mod = con.execute("select a.council_id, c.moderator_id from agents a join councils c on c.id = a.council_id"
+                                      " where a.id = ?", (agent_id,)).fetchone()
+        ids = [r[0] for r in con.execute("select id from agents where council_id = ? and id != ? order by seat_order, id",
+                                         (council_id, mod or 0))]
+        at = ids.index(agent_id)
+        to = at - 1 if up else at + 1
+        if 0 <= to < len(ids):
+            ids[at], ids[to] = ids[to], ids[at]
+        con.executemany("update agents set seat_order = ? where id = ?", [(n + 1, i) for n, i in enumerate(ids)])
+    changed(council_id)
+
+
+def moderator_after(council_id: int, agent_id: int) -> None:
+    """The moderator speaks after this member in every round."""
+    if agent_id not in [s["id"] for s in get(council_id)["members"]]:
+        raise ValueError("Pick a member of this council.")
+    with connect() as con:
+        con.execute("update councils set moderator_after = ? where id = ?", (agent_id, council_id))
+    changed(council_id)
 
 
 def add_file(council_id: int, path: str, members: list[int] | None = None) -> None:
@@ -167,7 +206,8 @@ def about(council: dict, seat: dict | None = None, idea: str = "") -> str:
     """What Agora is told to write a council's rules or one seat's prompt."""
     lines = [f"Question: {council['question']}", f"Way of discussing: {council['way']}. {council['definition']}",
              "Members: " + ", ".join(f"{s['name']} ({s['role']})" for s in council["members"]),
-             "It has a moderator." if council["moderator"] else "It has no moderator."]
+             "Agora runs the rounds: all members write at the same time, then their turns are posted in order.",
+             "A moderator speaks once a round." if council["moderator"] else "It has no moderator."]
     if seat:
         lines += [f"The member: {seat['name']}. Role: {seat['role']}. Background: {seat.get('background') or 'not said'}. "
                   f"Why it sits: {seat.get('why') or 'not said'}."]
@@ -202,16 +242,17 @@ def changed(council_id: int) -> None:
         row = con.execute("select state, round from councils where id = ?", (council_id,)).fetchone()
         if row and row["state"] == "Running" and row["round"]:
             con.execute("update talk set hidden = 1 where council_id = ? and round = ?", (council_id, row["round"]))
+            _clear(con, council_id, row["round"])
             con.execute("update councils set round = round - 1 where id = ?", (council_id,))
-            con.execute("insert into saved (key, value) values (?, '1') on conflict(key) do update set value = '1'",
-                        (f"restart-{council_id}",))
 
 
-def take_restart(council_id: int) -> bool:
-    with connect() as con:
-        row = con.execute("select value from saved where key = ?", (f"restart-{council_id}",)).fetchone()
-        con.execute("delete from saved where key = ?", (f"restart-{council_id}",))
-    return bool(row)
+def _clear(con, council_id: int, from_round: int) -> None:
+    """Forget what was under way from a round on: its drafts and its open questions."""
+    con.execute("delete from drafts where council_id = ?", (council_id,))
+    con.execute("delete from questions where council_id = ? and answer is null and round >= ?", (council_id, from_round))
+    con.execute("update councils set turns = '[]', epoch = epoch + 1 where id = ?", (council_id,))
+    con.execute("update agents set state = 'Idle' where council_id = ? and state in ('Asks you', 'Thinking', 'Ready')",
+                (council_id,))
 
 
 # ---------- the discussion
@@ -224,48 +265,58 @@ def talk(council_id: int, conversation_id: int | None = None) -> list[dict]:
             "select t.*, a.name speaker, w.name as_name, v.name conv from talk t left join agents a on a.id = t.agent_id"
             " left join agents w on w.id = t.as_agent left join conversations v on v.id = t.conversation_id"
             " where t.council_id = ? and t.hidden = 0 and t.path_id = ?" +
-            (" and t.conversation_id = ?" if conversation_id else "") + " order by t.id",
+            (" and t.conversation_id in (?, 0)" if conversation_id else "") + " order by t.id",
             (council_id, path, conversation_id) if conversation_id else (council_id, path))]
-    answered = {r["conversation_id"] for r in rows if r["sender"] == "owner"}
-    last_owner = {}
     for r in rows:
-        if r["sender"] == "owner":
-            last_owner[r["conversation_id"]] = r["id"]
-    for r in rows:
-        r["votes"], r["question"] = prompts.votes_and_asks(r["text"]) if r["sender"] == "agent" else ([], None)
-        r["answered"] = r["conversation_id"] in answered and last_owner.get(r["conversation_id"], 0) > r["id"]
+        r["votes"] = prompts.votes(r["text"]) if r["sender"] == "agent" else []
+        r["passed"] = r["sender"] == "agent" and prompts.passed(r["text"])
+        r["to"] = json.loads(r["to_members"]) if r["to_members"] else None
         r["lonely"] = False
     return rows
 
 
-def say(council_id: int, conversation_id: int, text: str, as_agent: int | None = None) -> dict:
-    """The owner writes in a conversation, as themselves or as a member. A
-    mention (@Name) makes that member answer next. Returns who answers, if anyone."""
+def say(council_id: int, conversation_id: int, text: str, as_agent: int | None = None, to: list[int] | None = None) -> dict:
+    """The owner writes in a conversation, as themselves or as a member, to all
+    of its members or to some. The members it is for take part in the next round."""
     found = get(council_id)
     conv = next((c for c in found["conversations"] if c["id"] == conversation_id), None)
     if not conv:
         raise ValueError("There is no such conversation.")
     others = [m for m in conv["members"] if m != as_agent]
+    to = [m for m in to or [] if m in others]
+    if 0 < len(to) < len(others):
+        others = to
+    else:
+        to = None
     with connect() as con:
         message_id = con.execute(
-            "insert into talk (council_id, conversation_id, round, sender, as_agent, text, path_id)"
-            " values (?, ?, ?, 'owner', ?, ?, ?)", (council_id, conversation_id, found["round"], as_agent,
-                                                   text.strip(), found["path_id"])).lastrowid
-    mentioned = next((s for s in found["members"] if f"@{s['name'].lower()}" in text.lower() and s["id"] in others), None)
-    return {"id": message_id, "lonely": not others, "next": mentioned["id"] if mentioned else None}
+            "insert into talk (council_id, conversation_id, round, sender, as_agent, text, path_id, to_members)"
+            " values (?, ?, ?, 'owner', ?, ?, ?, ?)", (council_id, conversation_id, found["round"], as_agent,
+                                                      text.strip(), found["path_id"], json.dumps(to) if to else None)).lastrowid
+    if found["state"] == "Ended" and others:
+        reopen(council_id)
+    return {"id": message_id, "lonely": not others}
+
+
+def agora_line(council_id: int, text: str) -> None:
+    """A short line by Agora itself, shown in every conversation and given to no member."""
+    with connect() as con:
+        row = con.execute("select round, path_id from councils where id = ?", (council_id,)).fetchone()
+        con.execute("insert into talk (council_id, conversation_id, round, sender, text, path_id) values (?, 0, ?, 'agora', ?, ?)",
+                    (council_id, row["round"], text, row["path_id"]))
 
 
 def brief(council: dict, seat: dict) -> str:
     """The four things a member is given, and nothing else."""
     present = [s for s in council["seats"] if s["id"] != seat["id"]]
     files = [f["path"] for f in council["files"] if seat["id"] in f["members"]]
-    turn = ("A moderator passes the turn." if council["moderator"] else
-            "Turns pass in this order: " + ", ".join(s["name"] for s in council["members"]) + ".")
+    turn = prompts.MEMBER_RULES + " Turns are posted in this order: " + ", ".join(s["name"] for s in council["order"]) + "."
     shared = council.get("shared_prompt") or ""
     return "\n".join([
         f"You are {seat['name']}. Your background: {seat.get('background') or seat['role']}.",
         f"Why you sit: {seat.get('why') or seat['role']}.",
         f"Rules that matter: {shared} {turn} The way of discussing: {council['way']}. {council['definition']}",
+        *marked_examples(),
         f"Question: {council['question']}",
         "Files that matter: " + (", ".join(files) or "none."), *_contents(council["project_id"], files),
         "Who else is present:", *[f"- {s['name']}: {s['role']}" for s in present],
@@ -287,36 +338,187 @@ def _contents(project_id: int, paths: list[str]) -> list[str]:
     return out
 
 
-def seen_by(council_id: int, seat_id: int, alone: bool) -> list[dict]:
-    """What a member has heard: the messages of the conversations it is in.
-    A first turn is written alone, so it hears nothing yet."""
-    if alone:
-        return []
+def seen_by(council_id: int, seat_id: int) -> list[dict]:
+    """What a member has heard: the posted messages of the conversations it is
+    in, but for an owner's message meant for other members only."""
     found = get(council_id)
     mine = {c["id"] for c in found["conversations"] if seat_id in c["members"]}
-    return [m for m in talk(council_id) if m["conversation_id"] in mine]
+    return [m for m in talk(council_id) if m["conversation_id"] in mine and
+            (not m["to"] or seat_id in m["to"] or seat_id == m["as_agent"])]
 
 
-def add_turn(council_id: int, conversation_id: int, seat_id: int, text: str, alone: bool, moderator: bool = False) -> int:
+def add_turn(council_id: int, conversation_id: int, seat_id: int, text: str, moderator: bool = False) -> int:
+    """Post a turn; it was written without seeing the other turns of its round."""
     with connect() as con:
         row = con.execute("select round, path_id from councils where id = ?", (council_id,)).fetchone()
+        con.execute("delete from drafts where council_id = ? and agent_id = ? and conversation_id = ?",
+                    (council_id, seat_id, conversation_id))
         return con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, text, alone, path_id)"
                            " values (?, ?, ?, ?, ?, ?, ?, ?)",
                            (council_id, conversation_id, row["round"], seat_id, "moderator" if moderator else "agent",
-                            text, int(alone), row["path_id"])).lastrowid
+                            text, int(not moderator), row["path_id"])).lastrowid
 
 
-def begin_round(council_id: int) -> int:
+# ---------- the round Agora runs
+
+def under_way() -> list[int]:
     with connect() as con:
-        con.execute("update councils set state = 'Running', round = round + 1 where id = ?", (council_id,))
-        return con.execute("select round from councils where id = ?", (council_id,)).fetchone()[0]
+        return [r[0] for r in con.execute("select id from councils where state = 'Running' and run = 'Running' and round > 0")]
+
+
+def start(council_id: int) -> None:
+    with connect() as con:
+        con.execute("update councils set state = 'Running' where id = ? and state = 'Setup'", (council_id,))
+
+
+def _taking_part(found: dict) -> list[list[int]]:
+    """Who writes a turn in the next round, and where. In the first round, and
+    when the owner asks for a round, everyone. Later, a member that had nothing
+    to add sits out until someone it hears adds something new."""
+    seats = [s for s in found["members"] if s["run"] == "Running"]
+    pairs = [[s["id"], c["id"]] for c in found["conversations"] for s in seats if s["id"] in c["members"]]
+    if found["round"] == 0 or found["force"]:
+        return pairs
+    out = []
+    for seat_id, conv_id in pairs:
+        heard = [m for m in seen_by(found["id"], seat_id) if m["conversation_id"] == conv_id]
+        own = [n for n, m in enumerate(heard) if m["agent_id"] == seat_id and m["sender"] == "agent"]
+        new = [m for m in heard[own[-1] + 1:] if m["sender"] in ("agent", "owner") and not m["passed"]] if own else []
+        if not own or not heard[own[-1]]["passed"] or new:
+            out.append([seat_id, conv_id])
+    return out
+
+
+def begin_round(council_id: int) -> bool:
+    """Start the next round. False when no member has anything to answer."""
+    found = get(council_id)
+    turns = _taking_part(found)
+    if not turns:
+        return False
+    with connect() as con:
+        con.execute("delete from drafts where council_id = ?", (council_id,))
+        con.execute("update councils set round = round + 1, turns = ?, force = 0 where id = ?", (json.dumps(turns), council_id))
+    return True
+
+
+def turn_states(found: dict) -> list[dict]:
+    """Each turn of the round under way: none (to be written), asking, drafted,
+    spoken, or failed (no turn this round)."""
+    rnd = found["round"]
+    spoken = {(t["agent_id"], t["conversation_id"]) for t in talk(found["id"]) if t["round"] == rnd and t["sender"] == "agent"}
+    with connect() as con:
+        drafted = {(r["agent_id"], r["conversation_id"]): r["text"] for r in con.execute(
+            "select * from drafts where council_id = ? and round = ?", (found["id"], rnd))}
+    asking = {(q["agent_id"], q["conversation_id"]) for q in found["questions"] if q["round"] == rnd}
+    seats = {s["id"]: s for s in found["members"]}
+    convs = {c["id"]: c for c in found["conversations"]}
+    out = []
+    for seat_id, conv_id in found["turns"]:
+        if seat_id in seats and conv_id in convs and seat_id in convs[conv_id]["members"]:
+            key = (seat_id, conv_id)
+            status = ("spoken" if key in spoken else "asking" if key in asking else "none" if key not in drafted
+                      else "drafted" if drafted[key] else "failed")
+            out.append({"seat": seats[seat_id], "conv": convs[conv_id], "status": status, "text": drafted.get(key)})
+    return out
+
+
+def save_draft(found: dict, seat_id: int, conv_id: int, text: str) -> None:
+    """A member's turn, kept until every turn of the round is in. Empty: no turn this round."""
+    with connect() as con:
+        con.execute("delete from drafts where council_id = ? and agent_id = ? and conversation_id = ?",
+                    (found["id"], seat_id, conv_id))
+        con.execute("insert into drafts (council_id, round, agent_id, conversation_id, text) values (?, ?, ?, ?, ?)",
+                    (found["id"], found["round"], seat_id, conv_id, text))
+
+
+# ---------- the members' questions to the owner, and the record of them
+
+def asked(found: dict, seat_id: int) -> list[dict]:
+    """The questions a member asked in the round under way, with the answers given."""
+    with connect() as con:
+        return [dict(r) for r in con.execute(
+            "select * from questions where council_id = ? and agent_id = ? and round = ? and path_id = ? order by id",
+            (found["id"], seat_id, found["round"], found["path_id"]))]
+
+
+def ask(found: dict, seat: dict, conv_id: int, told: str, reply: str, questions: list[dict]) -> None:
+    """Agora collects a member's questions; each is kept for good with where it came from."""
+    project = store.get_project(found["project_id"])
+    with connect() as con:
+        for q in questions:
+            con.execute(
+                "insert into questions (council_id, agent_id, conversation_id, project_id, project, council, about, member,"
+                " role, round, path_id, turn_prompt, reply, question, options) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (found["id"], seat["id"], conv_id, found["project_id"], project["name"], found["name"], found["question"],
+                 seat["name"], seat["role"], found["round"], found["path_id"], told, reply, q["text"], json.dumps(q["options"])))
+
+
+def answer(question_id: int, text: str, mark: str = "", why: str = "") -> dict:
+    """The owner answers one question. The answer goes to the member that asked,
+    and closes that question only. Returns the question."""
+    if not text.strip():
+        raise ValueError("Give an answer.")
+    with connect() as con:
+        row = con.execute("select * from questions where id = ? and answer is null", (question_id,)).fetchone()
+        if not row:
+            raise ValueError("There is no such question waiting.")
+        con.execute("update questions set answer = ?, answered_at = datetime('now') where id = ?", (text.strip(), question_id))
+        left = con.execute("select count(*) from questions where agent_id = ? and answer is null", (row["agent_id"],)).fetchone()[0]
+        if not left:
+            con.execute("update agents set state = 'Idle' where id = ? and state = 'Asks you'", (row["agent_id"],))
+    if mark:
+        mark_question(question_id, mark, why)
+    return dict(row)
+
+
+def mark_question(question_id: int, mark: str, why: str = "") -> None:
+    """Was the question necessary? The owner's mark and reason, shown to members as an example."""
+    if mark not in ("necessary", "unnecessary"):
+        raise ValueError("Mark it necessary or unnecessary.")
+    with connect() as con:
+        con.execute("update questions set mark = ?, why = ? where id = ?", (mark, why.strip(), question_id))
+
+
+def question_record() -> list[dict]:
+    """Every question ever asked in a council, newest first."""
+    with connect() as con:
+        return [dict(r, options=json.loads(r["options"])) for r in con.execute("select * from questions order by id desc")]
+
+
+def marked_examples(each: int = 3) -> list[str]:
+    """The most recent questions the owner marked, from all projects, for a member to learn from."""
+    with connect() as con:
+        rows = [r for mark in ("necessary", "unnecessary") for r in con.execute(
+            "select * from questions where mark = ? order by id desc limit ?", (mark, each))]
+    if not rows:
+        return []
+    return ["Earlier questions the person marked, to help you judge when to ask:"] + [
+        f'- In a council on "{r["about"]}", a member ({r["role"] or r["member"]}) was told: "{r["turn_prompt"]}" It asked: '
+        f'"{r["question"]}" The person marked this {r["mark"]}' + (f' because: {r["why"]}' if r["why"] else "") + "."
+        for r in rows]
+
+
+def reopen(council_id: int) -> None:
+    """The owner adds input or asks for a round after the end: the discussion goes on."""
+    with connect() as con:
+        con.execute("update councils set state = 'Running', outcome = null, confirmed = 0, ended_at = null"
+                    " where id = ? and state = 'Ended'", (council_id,))
+        con.execute("update agents set state = 'Idle' where council_id = ? and state = 'Done'", (council_id,))
+
+
+def new_round(council_id: int) -> None:
+    """The owner asks for a round: every member takes part in it."""
+    reopen(council_id)
+    with connect() as con:
+        con.execute("update councils set force = 1 where id = ?", (council_id,))
 
 
 def end(council_id: int, outcome_text: str) -> None:
     points = prompts.parse(outcome_text).get("points", [])
     with connect() as con:
-        con.execute("update councils set state = 'Ended', ended_at = datetime('now'), outcome = ? where id = ?",
-                    (json.dumps(points), council_id))
+        con.execute("update councils set state = 'Ended', ended_at = datetime('now'), outcome = ?, confirmed = 0"
+                    " where id = ?", (json.dumps(points), council_id))
+        _clear(con, council_id, 0)
         con.execute("update agents set state = 'Done' where council_id = ?", (council_id,))
 
 
@@ -333,6 +535,29 @@ def decide(council_id: int, index: int, decision: str, text: str | None = None) 
         else:
             raise ValueError("Accept, reject or edit.")
         con.execute("update councils set outcome = ? where id = ?", (json.dumps(points), council_id))
+
+
+def add_point(council_id: int, text: str) -> None:
+    """The owner adds a point of their own to the result Agora suggested."""
+    if not text.strip():
+        raise ValueError("Write the point.")
+    with connect() as con:
+        points = json.loads(con.execute("select outcome from councils where id = ?", (council_id,)).fetchone()[0] or "[]")
+        points.append({"text": text.strip(), "state": "yours", "raised_by": "you", "votes": [], "decided": "Accepted"})
+        con.execute("update councils set outcome = ? where id = ?", (json.dumps(points), council_id))
+
+
+def confirm(council_id: int) -> None:
+    """The owner confirms the result: every point not rejected is kept."""
+    with connect() as con:
+        row = con.execute("select outcome, state from councils where id = ?", (council_id,)).fetchone()
+        if row["state"] != "Ended":
+            raise ValueError("The discussion has not ended.")
+        points = json.loads(row["outcome"] or "[]")
+        for p in points:
+            p.setdefault("decided", "Accepted")
+            p["decided"] = p["decided"] or "Accepted"
+        con.execute("update councils set outcome = ?, confirmed = 1 where id = ?", (json.dumps(points), council_id))
 
 
 def call_again(council_id: int, same: bool, give_outcome: bool) -> int:
@@ -360,6 +585,7 @@ def call_again(council_id: int, same: bool, give_outcome: bool) -> int:
     if old["moderator"]:
         add_moderator(new_id)
     with connect() as con:
+        con.execute("update councils set moderator_after = ? where id = ?", (seats.get(old["moderator_after"]), new_id))
         con.execute("delete from conversations where council_id = ?", (new_id,))
     for c in old["conversations"]:
         start_conversation(new_id, c["name"], [seats[m] for m in c["members"] if m in seats])
@@ -393,7 +619,7 @@ def use_setup(council_id: int, setup_id: int) -> None:
         old = [r[0] for r in con.execute("select id from agents where council_id = ?", (council_id,))]
         con.execute("delete from conversations where council_id = ?", (council_id,))
         con.execute("update councils set way = ?, shared_prompt = ?, moderator_id = null where id = ?",
-                    (data["way"], data.get("shared_prompt"), council_id))
+                    (data["way"] if data["way"] in prompts.WAYS else prompts.WAYS[0], data.get("shared_prompt"), council_id))
     from . import past
     for agent_id in old:
         past.delete("agent", agent_id)
@@ -425,6 +651,12 @@ def _hide_from(row: dict, label: str) -> None:
                     (row["council_id"], project_id, label, "A council's discussion", f"{len(ids)} messages",
                      json.dumps({"hide": ids})))
         con.executemany("update talk set hidden = 1 where id = ?", [(i,) for i in ids])
+        if con.execute("select state from councils where id = ?", (row["council_id"],)).fetchone()[0] == "Running":
+            _clear(con, row["council_id"], row["round"])       # the round of that message is written again
+            pairs = [[m, c["id"]] for c in con.execute("select id, members from conversations where council_id = ?",
+                                                       (row["council_id"],)).fetchall() for m in json.loads(c["members"])]
+            con.execute("update councils set round = ?, turns = ? where id = ?",
+                        (max(row["round"], 1), json.dumps(pairs), row["council_id"]))
 
 
 def edit_talk(talk_id: int, text: str) -> int:
@@ -457,9 +689,9 @@ def fork_talk(talk_id: int, name: str) -> int:
         for t in con.execute("select * from talk where council_id = ? and path_id = ? and hidden = 0 and id <= ? order by id",
                              (row["council_id"], row["path_id"], talk_id)).fetchall():
             con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, as_agent, text, alone,"
-                        " path_id, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        " path_id, created_at, to_members) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         (t["council_id"], t["conversation_id"], t["round"], t["agent_id"], t["sender"], t["as_agent"],
-                         t["text"], t["alone"], path_id, t["created_at"]))
+                         t["text"], t["alone"], path_id, t["created_at"], t["to_members"]))
         con.execute("update councils set path_id = ? where id = ?", (path_id, row["council_id"]))
     return path_id
 

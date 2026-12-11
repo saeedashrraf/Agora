@@ -80,21 +80,23 @@ def test_whole_flow(agora):
     r = agora.post("/councils/call", data={"task_id": task["id"], "question": "Which day to launch?", "files": "docs/understanding.md"}, follow_redirects=False)
     cid = int(r.headers["location"].split("/")[2].split("?")[0])
     page = agora.get(f"/councils/{cid}").text
-    assert "Builder" in page and "Round table" in page
+    assert "Builder" in page and "Discussion" in page and "Speaking order" in page
     agora.post(f"/councils/{cid}/start"); agora.quiet()
     page = agora.get(f"/councils/{cid}?view=discussion").text
-    assert "written alone" in page and "Vote cast here" in page, page[-3000:]
-    agora.post(f"/councils/{cid}/say", data={"conversation_id": "1", "text": "@Customer what do you think?"}); agora.quiet()
+    assert "written without seeing each other" in page and "Vote cast here" in page, page[-3000:]
+    assert "the discussion ended" in page                         # it ran until no member had more to add
+    agora.post(f"/councils/{cid}/say", data={"conversation_id": "1", "text": "What about Mondays?"}); agora.quiet()
     agora.post(f"/councils/{cid}/round"); agora.quiet()
-    agora.post(f"/councils/{cid}/end"); agora.quiet()
     page = agora.get(f"/councils/{cid}?view=outcome").text
     assert "Start small" in page
     agora.post(f"/councils/{cid}/point", data={"index": "0", "decision": "accept"})
+    agora.post(f"/councils/{cid}/confirm")
+    assert "Confirmed" in agora.get(f"/councils/{cid}?view=outcome").text
     r = agora.post(f"/councils/{cid}/again", data={"members": "same", "outcome": "yes"}, follow_redirects=False)
     assert r.status_code == 303
     for url in ["/visuals/council/%d" % cid, "/visuals/task/%d" % task["id"], "/visuals/project/1", "/visuals/agent/1",
                 "/past/project/1", "/past/project/1?show=deleted", "/projects/1/repo", "/files/project/1", "/settings",
-                "/import", "/deleted", "/projects/1", "/", "/restore/step/2", "/projects/1/fork",
+                "/import", "/deleted", "/questions", "/projects/1", "/", "/restore/step/2", "/projects/1/fork",
                 "/projects/1/open/README.md"]:
         rr = agora.get(url)
         assert rr.status_code == 200, (url, rr.text[-2000:])
