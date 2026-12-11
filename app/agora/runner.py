@@ -145,7 +145,12 @@ async def _answered(agent: dict, reply) -> None:
         if agent["council_id"] and said.is_say_back:
             await _compare(agent["council_id"], agent_id)
     elif mode == "plan":
-        steps.save_proposal(agent_id, reply.text)
+        read = steps.save_proposal(agent_id, reply.text) or bool(prompts.parse(reply.text).get("question"))
+        if not read and store.messages(agent_id)[-2]["text"] != prompts.AGAIN:
+            store.add_message(agent_id, "owner", prompts.AGAIN, kind="reply")     # ask once more, by itself
+            store.set_agent(agent_id, "Thinking")
+            later(_turn(agent_id))
+            return
     elif mode in ("work", "join", "whole"):
         work.save_report(agent, reply.text)     # a report waits for the owner to accept it
     elif mode == "check":
@@ -161,12 +166,16 @@ async def call(project_id: int, mode: str, text: str, agent_id: int | None = Non
     agent = store.get_agent(agent_id) if agent_id else None
     model = agent["model"] if agent else project["model"]
     effort = agent["effort"] if agent else project["effort"]
-    reply = await providers.get(model).complete(prompts.system(mode, extra), [{"sender": "owner", "text": text}],
-                                                model, effort)
-    if agent:
-        store.add_spend(agent_id, reply)
-    else:
-        store.add_project_spend(project_id, reply, model)
+    messages = [{"sender": "owner", "text": text}]
+    for attempt in range(2):          # an answer that cannot be read is asked for once more
+        reply = await providers.get(model).complete(prompts.system(mode, extra), messages, model, effort)
+        if agent:
+            store.add_spend(agent_id, reply)
+        else:
+            store.add_project_spend(project_id, reply, model)
+        if prompts.EXPECTS.get(mode, "") in prompts.parse(reply.text) or mode not in prompts.EXPECTS:
+            break
+        messages += [{"sender": "agent", "text": reply.text}, {"sender": "owner", "text": prompts.AGAIN}]
     tell(project_id)
     return reply.text
 
@@ -183,8 +192,10 @@ async def next_options(step_id: int) -> None:
     """After a step is finished, Agora asks for the next step's options."""
     step = store._level_row("step", step_id)
     planner = store.planner_of(step_id)
-    result = Path(store.get_project(step["project_id"])["folder"], "docs", f"step-{step['number']}-result.md")
-    text = result.read_text(encoding="utf-8") if result.exists() else step["name"]
+    project = store.get_project(step["project_id"])
+    result = Path(project["folder"], "docs", f"step-{step['number']}-result.md")
+    text = (f"The project, as understood:\n{steps.understanding(project)}\n\nThe step just finished:\n" +
+            (result.read_text(encoding="utf-8") if result.exists() else step["name"]))
     try:
         steps.save_options(step_id, await call(step["project_id"], "options", text, planner))
     except providers.ProviderError as error:

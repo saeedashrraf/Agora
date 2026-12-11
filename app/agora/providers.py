@@ -47,7 +47,7 @@ class Reply:
 LOOK_TOOLS = ["Read", "Glob", "Grep", "WebSearch", "WebFetch"]
 NO_TOOLS = ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit", "Task", "TodoWrite"]
 # A working agent may also write files and run commands, inside the project folder only.
-WORK_TOOLS = LOOK_TOOLS + ["Write", "Edit", "MultiEdit", "Bash"]
+WORK_TOOLS = LOOK_TOOLS + ["Write", "Edit", "MultiEdit", "Bash", "PowerShell"]   # PowerShell is Claude Code's shell on Windows
 
 
 @dataclass
@@ -408,7 +408,7 @@ def _looked_up(tool: str, given: dict, folder: str | None) -> dict | None:
         except ValueError:
             return None
         return {"kind": "wrote", "label": label, "target": label}
-    if tool == "Bash" and given.get("command"):
+    if tool in ("Bash", "PowerShell") and given.get("command"):
         return {"kind": "ran", "label": given["command"][:300], "target": ""}
     if tool == "Read" and given.get("file_path"):
         path = Path(given["file_path"])

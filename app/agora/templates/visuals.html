@@ -6,7 +6,7 @@
 
 {% if task_map %}
 <section class="slab card"><h2>The task map</h2>
-  <svg viewBox="0 0 {{ 260 + 180 * [task_map.subtasks|length, 1]|max }} 230" role="img" aria-label="The task before, this task, its subtasks and who works on each">
+  <div class="scrollx"><svg viewBox="0 0 {{ 260 + 180 * [task_map.subtasks|length, 1]|max }} 230" role="img" aria-label="The task before, this task, its subtasks and who works on each">
     {% if task_map.before %}<a href="/tasks/{{ task_map.before.id }}"><rect x="10" y="20" width="160" height="40" rx="6" class="node"/><text x="90" y="45" text-anchor="middle">{{ task_map.before.name[:22] }}</text></a>
     <line x1="170" y1="40" x2="200" y2="40" class="hears"/>{% endif %}
     <rect x="200" y="20" width="180" height="40" rx="6" class="node here"/><text x="290" y="45" text-anchor="middle">{{ task_map.task.name[:24] }}</text>
@@ -16,7 +16,7 @@
       <text x="{{ x + 80 }}" y="146" text-anchor="middle" class="small">{{ s.met }} of {{ s.of }} met</text>
       {% if s.url %}<a href="{{ s.url }}"><text x="{{ x + 80 }}" y="185" text-anchor="middle" class="link">{{ s.who }}</text></a>{% else %}<text x="{{ x + 80 }}" y="185" text-anchor="middle">{{ s.who }}</text>{% endif %}
     {% endfor %}
-  </svg></section>
+  </svg></div></section>
 {% endif %}
 
 {% if timeline %}
@@ -27,7 +27,7 @@
       {% for e in timeline.events if e.path == path %}
         <g class="{{ 'grey' if e.grey }}">{% if e.kind == "vote" %}<a href="#v{{ loop.index }}"><circle cx="{{ e.x }}" cy="{{ y }}" r="8" class="node vote"><title>{{ e.label }}: {{ e.reason }}</title></circle></a>
         {% else %}<rect x="{{ e.x - 6 }}" y="{{ y - 10 }}" width="12" height="20" class="node {{ e.kind }}"/>{% endif %}
-        <text x="{{ e.x }}" y="{{ y - 16 }}" text-anchor="middle" class="small">{{ e.label[:16] }}</text></g>
+        <text x="{{ e.x }}" y="{{ y - 16 if loop.index0 % 2 == 0 else y + 26 }}" text-anchor="middle" class="small">{{ e.label[:22] }}{{ "…" if e.label|length > 22 }}</text></g>
       {% endfor %}
     {% endfor %}
   </svg></div>
@@ -38,7 +38,7 @@
   {% set top = [council.seats|map(attribute="spent_tokens")|max or 1, 1]|max %}
   <ul class="bars">{% for s in council.seats %}<li><span>{{ s.name }}</span><i style="width:{{ 100 * s.spent_tokens / top }}%"></i><b>{{ spend(s, project) }}</b></li>{% endfor %}</ul></section>
 <section class="slab card"><h2>The setup</h2>
-  <svg viewBox="0 0 600 380" role="img" aria-label="The council's setup">
+  <svg class="setup" viewBox="0 60 600 250" role="img" aria-label="The council's setup">
     {% for a_id, heard in council.hears.items() %}{% for b_id in heard %}{% if a_id < b_id and a_id in layout and b_id in layout %}
       <line x1="{{ layout[a_id][0] }}" y1="{{ layout[a_id][1] }}" x2="{{ layout[b_id][0] }}" y2="{{ layout[b_id][1] }}" class="hears"/>{% endif %}{% endfor %}{% endfor %}
     {% for s in council.seats %}{% set a = layout[s.id] %}<circle cx="{{ a[0] }}" cy="{{ a[1] }}" r="24" class="node"/><text x="{{ a[0] }}" y="{{ a[1] + 40 }}" text-anchor="middle">{{ s.name }}</text>{% endfor %}

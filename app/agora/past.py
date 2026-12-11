@@ -147,11 +147,12 @@ def move_folder(source: Path, target: Path) -> None:
                          f"that has it open, then try again. ({error.strerror}: {error.filename})") from None
 
 
-def delete(kind: str, item_id: int) -> int:
+def delete(kind: str, item_id: int, data: dict | None = None) -> int:
     """Move the item, and everything inside it, to Deleted. A project's folder
-    moves first: if it cannot, nothing changes. Returns its trash id."""
+    moves first: if it cannot, nothing changes. data: its rows as they were
+    before its agents were stopped for deleting. Returns its trash id."""
     label, place, project_id = _place(kind, item_id)
-    data = rows(kind, item_id)
+    data = data or rows(kind, item_id)
     data.pop("snapshots", None) if kind != "project" else None
     with connect() as con:
         trash_id = con.execute("insert into trash (kind, item_id, project_id, label, place, also, data)"

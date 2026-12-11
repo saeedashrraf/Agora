@@ -55,11 +55,11 @@
     <h2><svg class="ic"><use href="#i-step"/></svg>Plan</h2>
     {% if step.number == 1 and not plan %}<p>Understanding has no plan to agree: its two tasks are fixed, Read the material and Say the idea back.</p>
     {% else %}
-    <p>{% if plan %}{{ plan.tasks|length }} task{{ "s" if plan.tasks|length != 1 }}, agreed.{% elif proposed %}{{ proposed.tasks|length }} tasks proposed.{% else %}The Planner is proposing it.{% endif %}</p>
+    <p>{% if plan %}{{ plan.tasks|length }} task{{ "s" if plan.tasks|length != 1 }}, agreed.{% elif proposed %}{{ proposed.tasks|length }} tasks proposed.{% elif planner and planner.state == "Asks you" %}The Planner answered, but not with a plan Agora can read. <a href="/agents/{{ planner.id }}">Open its conversation</a> and ask it again.{% else %}The Planner is proposing it.{% endif %}</p>
     <p><a class="btn small" href="/projects/{{ project.id }}/steps/{{ step.number }}/plan">Open the plan</a></p>
     {% endif %}
   </section>
-  <section class="slab card">
+  <section class="slab card wide">
     <h2><svg class="ic"><use href="#i-task"/></svg>Tasks <span class="mut n">{{ step.tasks|length }}</span></h2>
     <ul class="rows">
     {% for task in step.tasks %}
@@ -124,6 +124,6 @@
   {{ files_card(files, project) }}
   <section class="slab card">
     <h2><svg class="ic"><use href="#i-source"/></svg>More</h2>
-    <p><a href="/visuals/step/{{ step.id }}">Visuals</a> · <a href="/past/step/{{ step.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p>
+    <p class="acts"><a class="btn small" href="/visuals/step/{{ step.id }}">Visuals</a><a class="btn small" href="/past/step/{{ step.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p>
   </section>
 </div>

@@ -5,6 +5,7 @@ agent or the owner, and noted with the message it came from, so every file
 leads back to its discussion.
 """
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -16,7 +17,7 @@ from .db import connect
 
 def git(folder: str, *args: str, check: bool = True) -> str:
     done = subprocess.run(["git", "-c", "user.name=Agora", "-c", "user.email=agora@localhost", *args],
-                          cwd=folder, capture_output=True, text=True)
+                          cwd=folder, capture_output=True, text=True, env={**os.environ, "TZ": "UTC"})
     if check and done.returncode:
         raise ValueError((done.stderr or done.stdout).strip() or "git failed")
     return done.stdout.strip()
@@ -53,7 +54,7 @@ def files_of(project_id: int, level: str = "project", level_id: int | None = Non
     folder = _folder(project_id)
     tracked = [p for p in git(folder, "ls-files", check=False).splitlines() if p]
     last = {}
-    log = git(folder, "log", "--name-only", "--format=@%an|%ad", "--date=format:%Y-%m-%d %H:%M", check=False)
+    log = git(folder, "log", "--name-only", "--format=@%an|%ad", "--date=format-local:%Y-%m-%d %H:%M", check=False)
     who = when = ""
     for line in log.splitlines():
         if line.startswith("@"):

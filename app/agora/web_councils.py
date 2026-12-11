@@ -57,9 +57,9 @@ def _layout(found: dict) -> dict:
     out = {}
     for n, s in enumerate(seats):
         angle = 2 * math.pi * n / max(len(seats), 1) + math.pi
-        out[s["id"]] = (round(300 + 210 * math.cos(angle)), round(210 + 120 * math.sin(angle)))
+        out[s["id"]] = (round(300 + 210 * math.cos(angle)), round(190 + 100 * math.sin(angle)))
     if found["moderator"]:
-        out[found["moderator"]["id"]] = (300, 210)
+        out[found["moderator"]["id"]] = (300, 190)
     return out
 
 

@@ -109,17 +109,44 @@ def mode_of(system_prompt: str) -> str | None:
 
 
 def parse(text: str) -> dict:
-    """The JSON object in an answer, or {} when there is none."""
+    """The JSON object in an answer, or {} when there is none. A model sometimes
+    wraps it in words or a code fence, or adds or drops one bracket; those are read too."""
     if not text:
         return {}
     for candidate in (text, *re.findall(r"\{.*\}", text, re.S)):
-        try:
-            found = json.loads(candidate)
+        for attempt in _repairs(candidate):
+            try:
+                found = json.loads(attempt)
+            except ValueError:
+                continue
             if isinstance(found, dict):
                 return found
-        except ValueError:
-            continue
     return {}
+
+
+def _repairs(text: str):
+    """The text itself, then with one closing bracket removed or one added."""
+    yield text
+    if not text.lstrip().startswith("{") or len(text) > 60000:
+        return
+    spots = [i for i, c in enumerate(text) if c in "}]"]
+    for i in spots[:400]:
+        yield text[:i] + text[i + 1:]
+    for extra in ("}", "]}", "}}", "]}}"):
+        yield text + extra
+
+
+def plan_in(text: str) -> dict | None:
+    """The plan in a Planner's answer, also when its tasks and checks sit beside "plan" and not inside it."""
+    found = parse(text)
+    plan = found.get("plan") if isinstance(found.get("plan"), dict) else ({} if "tasks" in found else None)
+    if plan is None:
+        return None
+    for key in ("success", "tasks", "checks"):
+        if key not in plan and key in found:
+            plan[key] = found[key]
+    plan.setdefault("success", []); plan.setdefault("checks", [])
+    return plan if isinstance(plan.get("tasks"), list) and plan["tasks"] else None
 
 
 def votes_and_asks(text: str) -> tuple[list[dict], dict | None]:
@@ -140,3 +167,7 @@ def next_speaker(text: str) -> str | None:
 
 
 START_WORK = "Start the work."
+AGAIN = ("Agora could not read your last answer. Send it again as one valid JSON object, "
+         "exactly in the form you were given, and nothing else.")
+EXPECTS = {"plan": "plan", "options": "options", "setup": "seats", "outcome": "points", "visuals": "diagrams",
+           "ways": "way"}

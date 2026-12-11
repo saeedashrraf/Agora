@@ -16,7 +16,7 @@
 {% for w in council.warnings %}<p class="fail">{{ w }}</p>{% endfor %}
 <section class="slab card canvas">
   <h2>The canvas</h2>
-  <svg viewBox="0 0 600 380" role="img" aria-label="Who hears whom, and who receives the shared prompt and the files">
+  <svg viewBox="0 0 600 330" role="img" aria-label="Who hears whom, and who receives the shared prompt and the files">
     <rect x="250" y="2" width="100" height="26" rx="4" class="node shared"/><text x="300" y="20" text-anchor="middle">Prompt and files</text>
     {% for s in council.seats %}{% set a = layout[s.id] %}
       {% for f in council.files %}{% if s.id in f.members %}<line x1="300" y1="28" x2="{{ a[0] }}" y2="{{ a[1] }}" class="given"/>{% endif %}{% endfor %}
@@ -44,7 +44,7 @@
     <p><b>{{ s.role }}</b></p>
     {% if s.mode == "moderator" %}<p class="note">Moderator: does not vote. It may only keep the discussion moving and pass the turn. <a href="/agents/{{ s.id }}">Its prompt</a>.</p>
     {% else %}
-    {% if s.background %}<p class="mut">{{ s.background }}</p>{% endif %}
+    {% if s.background %}<p class="mut fold" title="Click to show all of it">{{ s.background }}</p>{% endif %}
     {% if s.why %}<p><small>Why it sits: {{ s.why }}</small></p>{% endif %}
     {% endif %}
     <p class="mono">{{ model_name(s.model) }}{% if s.effort %}, {{ s.effort }} effort{% endif %}</p>

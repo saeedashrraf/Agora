@@ -34,7 +34,7 @@
   <div class="body">
   {% if message.sender == "owner" %}
   <p class="who"><b>You</b> <span>{% if message.kind in ("comment", "expand") %}{% set k = message.text.count("\n- “") %}{{ "commented on" if message.kind == "comment" else "asked for more on" }} {{ k }} line{{ "s" if k != 1 }}{% endif %}{{ ", " if message.kind in ("comment", "expand") }}{{ message.created_at }}</span></p>
-  <p class="said">{{ message.text }}</p>
+  <p class="said {{ 'fold brief' if message.text|length > 500 }}" {% if message.text|length > 500 %}title="Click to show all of it"{% endif %}>{{ message.text }}</p>
   {% else %}
   {% set said = read_say_back(message.text) %}
   {% set latest = message.id == last_say.id %}

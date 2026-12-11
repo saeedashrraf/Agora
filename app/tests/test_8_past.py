@@ -9,8 +9,9 @@ def test_F13_cards_that_list_items_have_plus_and_paste(agora):
     agora.post("/copy/task/3")
     page = agora.get("/projects/1/steps/2").text
     assert "Add a task" in page and 'action="/paste/step/' in page
+    agora.post(f"/copy/agent/{step['tasks'][1]['agents'][0]['id']}")
     task = agora.get(f"/tasks/{step['tasks'][1]['id']}").text
-    assert "Add a subtask" in task and "Call a council" in task and "Paste" in task
+    assert "Add a subtask" in task and "Call a council" in task and 'action="/paste/task/' in task
 
 
 @req("F-14")

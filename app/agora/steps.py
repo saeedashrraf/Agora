@@ -48,14 +48,15 @@ def proposed_of(step: dict) -> dict | None:
     return json.loads(step["proposed"]) if step.get("proposed") else None
 
 
-def save_proposal(agent_id: int, text: str) -> None:
+def save_proposal(agent_id: int, text: str) -> bool:
     """The Planner's answer: a plan, or a change to it, that waits for the owner."""
-    found = prompts.parse(text).get("plan")
+    found = prompts.plan_in(text)
     if not found:
-        return
+        return False
     agent = store.get_agent(agent_id)
     with connect() as con:
         con.execute("update steps set proposed = ? where id = ?", (json.dumps(found), agent["step_id"]))
+    return True
 
 
 def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]:
@@ -117,8 +118,18 @@ def add_subtask(con, task_id: int, position: int, sub: dict, project: dict, name
          sub_id)).lastrowid
     con.execute("update subtasks set agent_id = ? where id = ?", (agent_id, sub_id))
     con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
-                (agent_id, subtask_message(sub, reqs)))
+                (agent_id, subtask_message(sub, reqs) + "\n\n" + context_of(task_id)))
     return agent_id
+
+
+def context_of(task_id: int) -> str:
+    """Where a subtask sits: the project as understood, its step and its task."""
+    with connect() as con:
+        row = con.execute("select t.name task, t.goal task_goal, s.name step, s.goal step_goal, s.project_id from tasks t"
+                          " join steps s on s.id = t.step_id where t.id = ?", (task_id,)).fetchone()
+    return (f"The project, as understood:\n{understanding(store.get_project(row['project_id']))}\n\n"
+            f"The step: {row['step']}. Its known end: {row['step_goal'] or 'not said'}\n"
+            f"The task: {row['task']}. Its end: {row['task_goal'] or 'not said'}")
 
 
 def subtask_message(sub: dict, reqs: list[dict]) -> str:
@@ -171,6 +182,8 @@ def finish_step(step_id: int) -> list[str]:
         result += [f"Its known end: {step['goal']}", ""]
     for line in json.loads(step["success"] or "[]"):
         result.append(f"- Success: {line}")
+    if n == 1:
+        result += ["", "## The understanding, as confirmed", "", understanding(project)]
     for task in full["tasks"]:
         result += ["", f"## {task['name']}", "", task.get("goal") or ""]
         for sub in subtasks_of(task["id"]):

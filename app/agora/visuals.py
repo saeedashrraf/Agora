@@ -88,9 +88,9 @@ def timeline(council_id: int) -> dict:
     if found["state"] == "Ended":
         events.append({"path": 0, "kind": "conclusion", "label": "Conclusion", "grey": False})
     for n, e in enumerate(events):
-        e["x"] = 30 + n * 90
+        e["x"] = 70 + n * 110
     return {"events": events, "paths": sorted({e["path"] for e in events}) or [0],
-            "width": max(600, 60 + len(events) * 90)}
+            "width": max(600, 140 + len(events) * 110)}
 
 
 def conversation_tree(agent_id: int) -> dict:

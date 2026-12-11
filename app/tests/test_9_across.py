@@ -202,3 +202,77 @@ def test_every_requirement_has_a_test():
         importlib.import_module(module)
     missing = [i for i in helpers.REQS if i not in helpers.COVERED]
     assert missing == [], f"No test for: {missing}"
+
+
+# ---------- found by trying Agora on a real model
+
+REAL_PLAN = ('{"plan": {"success": ["The note exists"]},\n"tasks": [{"name": "Write the note", "end": "It exists", '
+             '"agents": 1, "councils": 0, "subtasks": [{"name": "Write hello.md", "success": "It greets", "checks": [], '
+             '"requirements": ["short"]}]}],\n"checks": [{"text": "Read it back", "why": "to be sure"}]},\n'
+             '"question": {"text": "Overwrite?", "options": ["Yes", "No"]}}')
+
+
+def test_an_answer_with_one_bracket_too_many_or_in_a_fence_is_still_read():
+    from agora import prompts
+    plan = prompts.plan_in(REAL_PLAN)                     # a real answer: tasks beside "plan", one } too many
+    assert plan["tasks"][0]["name"] == "Write the note" and plan["checks"][0]["text"] == "Read it back"
+    assert prompts.parse('Here it is:\n```json\n{"way": "One folder"}\n```')["way"] == "One folder"
+    assert prompts.parse('{"options": [{"name": "a"}]')["options"] == [{"name": "a"}]
+    assert prompts.parse("no json here") == {} and prompts.plan_in('{"question": {"text": "x"}}') is None
+
+
+def test_a_planner_whose_answer_cannot_be_read_is_asked_once_more_and_then_says_so(agora, monkeypatch):
+    from agora import prompts, providers, store
+    confirmed(agora)
+    agora.post("/steps/1/finish")
+    agora.quiet()
+    real = providers.StandIn()
+
+    class Prose:
+        async def complete(self, system, messages, *a, **k):
+            if prompts.mode_of(system) == "plan":
+                return providers.Reply(text="I would start with a plan, I think.", tokens_in=1, tokens_out=1)
+            return await real.complete(system, messages, *a, **k)
+
+    monkeypatch.setattr(providers, "get", lambda *a: Prose())
+    agora.post("/steps/1/next", data={"name": "Build", "end": "Done"})
+    agora.quiet()
+    planner = store.planner_of(store.get_step(1, 2)["id"])
+    texts = [m["text"] for m in store.messages(planner)]
+    assert texts.count(prompts.AGAIN) == 1 and len(texts) == 4          # asked again once, not for ever
+    assert "not with a plan Agora can read" in agora.get("/projects/1/steps/2").text
+
+
+def test_workers_and_the_next_steps_options_are_told_the_project_and_the_step(agora, monkeypatch):
+    from agora import providers, store
+    seen = []
+    real = providers.StandIn()
+
+    class Watch:
+        async def complete(self, system, messages, *a, **k):
+            seen.append((system.split("\n")[0], messages[0]["text"]))
+            return await real.complete(system, messages, *a, **k)
+
+    monkeypatch.setattr(providers, "get", lambda *a: Watch())
+    step = helpers.planned(agora)
+    options = next(text for mode, text in seen if mode == "MODE: options")
+    assert "A booking page" in options and "The understanding, as confirmed" in options
+    worker = step["tasks"][1]["agents"][0]["id"]
+    first = store.messages(worker)[0]["text"]
+    assert "The project, as understood" in first and "The step: Build it" in first and "The task: Build the first version" in first
+
+
+def test_windows_powershell_is_allowed_and_shown_as_a_command():
+    from agora import providers
+    assert "PowerShell" in providers.WORK_TOOLS
+    assert providers._looked_up("PowerShell", {"command": "mkdir notes"}, "/p") == {"kind": "ran", "label": "mkdir notes", "target": ""}
+
+
+def test_a_restored_item_comes_back_as_it_was_not_stopped(agora):
+    from agora import past, store
+    step = helpers.planned(agora)
+    task = step["tasks"][1]["id"]
+    agora.post(f"/delete/task/{task}", data={"confirm": "yes"})
+    agora.post(f"/trash/{past.deleted(1)[0]['id']}/restore", data={"how": "override"})
+    assert store._level_row("task", task)["run"] == "Running"
+    assert {store.get_agent(a)["run"] for a in store.agents_in("task", task)} == {"Running"}

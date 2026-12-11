@@ -16,8 +16,8 @@
   {% for t in shown_plan.tasks %}
   {% set live = step.tasks|selectattr("name", "equalto", t.name)|first %}
   <li class="row"><span class="name">{{ t.name }}<small>Its end: {{ t.end }}</small></span>
-    {% if live %}<a href="/tasks/{{ live.id }}" class="count" title="Agents and councils on it">{{ live.agents|length }} agents, {{ live.councils|length }} councils</a>
-    {% else %}<span class="mut">{{ t.agents or 0 }} agents, {{ t.councils or 0 }} councils</span>{% endif %}</li>
+    {% if live %}<a href="/tasks/{{ live.id }}" class="planlink" title="Open the task and its subtasks">{{ live.agents|length }} agent{{ "s" if live.agents|length != 1 }}, {{ live.councils|length }} council{{ "s" if live.councils|length != 1 }}</a>
+    {% else %}<span class="mut">{{ t.agents or 0 }} agent{{ "s" if (t.agents or 0) != 1 }}, {{ t.councils or 0 }} council{{ "s" if (t.councils or 0) != 1 }}</span>{% endif %}</li>
   <li class="subs"><ul>{% for s in t.subtasks %}<li>{{ s.name }} <small class="mut">{{ s.success }}</small></li>{% endfor %}</ul></li>
   {% endfor %}
   </ul>

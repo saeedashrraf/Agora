@@ -3,7 +3,7 @@
 <h2>{{ agent.name }}</h2>
 <p><b>{{ agent.role }}</b></p>
 <p class="mut">{{ "In the council " ~ council.name if agent.council_id and council else "Task agent" }}</p>
-{% if agent.background %}<p class="mut">{{ agent.background }}</p>{% endif %}
+{% if agent.background %}<p class="mut fold" title="Click to show all of it">{{ agent.background }}</p>{% endif %}
 <p class="mono">{{ model_name(agent.model) }}{% if agent.effort %}, {{ agent.effort }} effort{% endif %}</p>
 <p class="idrow"><span class="stamp {{ look }}">{{ label }}</span> <b>{{ spend(agent, project) }}</b>
   {% if agent.state == "Asks you" %}<span class="count" title="1 waits on you">1</span>{% endif %}</p>

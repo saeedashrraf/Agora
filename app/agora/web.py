@@ -91,6 +91,16 @@ app = FastAPI(title="Agora", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
 
 
+@app.exception_handler(HTTPException)
+async def problem(request: Request, error: HTTPException):
+    """A refusal is told in plain words on a page, not as raw data, unless a part of a page asked."""
+    if request.headers.get("hx-request") or "text/html" not in request.headers.get("accept", ""):
+        return HTMLResponse(str(error.detail), status_code=error.status_code)
+    return templates.TemplateResponse(request, "problem.html", {"detail": error.detail, "provider": config.provider_name(),
+                                                                "back": request.headers.get("referer") or "/"},
+                                      status_code=error.status_code)
+
+
 @app.middleware("http")
 async def device_check(request: Request, call_next):
     """Another device opens Agora only after typing the code once. Checked on
@@ -271,7 +281,8 @@ def _step_context(project_id: int, number: int) -> dict:
     item = context["item"]
     agent = next((a for t in item["tasks"] if t.get("kind") == "understand" for a in t["agents"]
                   if a["mode"] == "understand"), None)
-    context.update(step=item, agent=agent, row=step,
+    planner = next((a for t in item["tasks"] if t.get("kind") == "plan" for a in t["agents"]), None)
+    context.update(step=item, agent=agent, row=step, planner=planner,
                    councils=[councils.get(c["id"]) for c in item["councils"]],
                    tasks={t["id"]: work.task(t["id"]) for t in item["tasks"]},
                    has_say_back=bool(agent) and store.latest_say_back(agent["id"]) is not None,

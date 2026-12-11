@@ -27,6 +27,6 @@
 <div class="cards">
   {{ files_card(files, project) }}
   <section class="slab card"><h2>More</h2>
-    <p><a href="/visuals/project/{{ project.id }}">Visuals</a> · <a href="/projects/{{ project.id }}/repo">Repo</a> ·
-       <a href="/past/project/{{ project.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p></section>
+    <p class="acts"><a class="btn small" href="/visuals/project/{{ project.id }}">Visuals</a><a class="btn small" href="/projects/{{ project.id }}/repo">Repo</a>
+       <a class="btn small" href="/past/project/{{ project.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p></section>
 </div>

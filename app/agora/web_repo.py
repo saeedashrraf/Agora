@@ -84,7 +84,7 @@ async def open_file(request: Request, project_id: int, path: str):
     context = _frame(project_id, "project", project_id, None)
     context.update(file_path=path, text=text, source=repo.source(project_id, path),
                    history=repo.git(store.get_project(project_id)["folder"], "log", "--format=%an, %ad: %s",
-                                    "--date=format:%Y-%m-%d %H:%M", "--", path, check=False).splitlines())
+                                    "--date=format-local:%Y-%m-%d %H:%M", "--", path, check=False).splitlines())
     return page(request, "open.html", **context)
 
 

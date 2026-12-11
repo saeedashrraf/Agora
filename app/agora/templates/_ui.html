@@ -18,7 +18,7 @@
 <form class="inline" method="post" action="/paste/{{ target_kind }}/{{ target_id }}">
   <select name="as" aria-label="Paste how"><option value="stood">As it stood</option><option value="setup">Its setup only</option></select>
   <button class="btn small"><svg class="ic"><use href="#i-in"/></svg>Paste</button></form>
-{% else %}<button class="btn small" disabled title="Copy a {{ kind }} first">Paste</button>{% endif %}
+{% endif %}
 {% endmacro %}
 
 {% macro item_menu(kind, item_id, name, run=none, back="/", extra="") %}
@@ -54,7 +54,7 @@
 
 {% macro file_menu(project, f) %}
 <details class="rm"><summary aria-label="More for {{ f.path }}">•••</summary><div class="pop slab">
-  {% if f.source %}<a class="mi" href="{{ f.source }}">Source</a>{% else %}<span class="mi mut">Source: made by you</span>{% endif %}
+  {% if f.source %}<a class="mi" href="{{ f.source }}">Source</a>{% else %}<span class="mi mut">Source: made by {{ "you" if f.who == "You" else f.who or "you" }}, not in a discussion</span>{% endif %}
   <form method="post" action="/copy/file/{{ project.id }}"><input type="hidden" name="path" value="{{ f.path }}"><button class="mi">Copy</button></form>
   {{ confirm("del-f-" ~ (f.path|replace("/", "-")|replace(".", "-")), "/projects/" ~ project.id ~ "/delete-file", "Delete " ~ f.path ~ "?",
              ["It moves to Deleted, where you can restore it."], "Delete", true, '<input type="hidden" name="path" value="' ~ f.path ~ '">') }}

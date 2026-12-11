@@ -104,9 +104,31 @@ document.body.addEventListener("htmx:afterSwap", otherUnit);
 otherUnit();
 
 // Small windows: a button with data-open shows its dialog. Cancel closes it and changes nothing.
-document.addEventListener("click", (e) => {
-  const opener = e.target.closest("[data-open]");
+// Heard on the way down, so a menu that stops clicks from opening its row does not stop this.
+document.addEventListener("click", function (e) {
+  var opener = e.target.closest("[data-open]");
   if (!opener) return;
-  const win = document.getElementById(opener.dataset.open);
+  var win = document.getElementById(opener.dataset.open);
   if (win && win.showModal) { e.preventDefault(); document.body.appendChild(win); win.showModal(); }
+}, true);
+
+// A long title is set smaller; a folded text opens when clicked.
+function calmTitles() {
+  document.querySelectorAll("main h1").forEach(function (h) { h.classList.toggle("long", h.textContent.trim().length > 32); });
+}
+calmTitles();
+document.addEventListener("click", function (e) {
+  var fold = e.target.closest(".fold");
+  if (fold) fold.classList.toggle("open");
 });
+
+// New project: Start waits until the list of models has arrived.
+function modelsReady() {
+  var start = document.getElementById("start-project");
+  if (!start) return;
+  var ready = !!document.querySelector("select[name=model] option");
+  start.disabled = !ready;
+  document.getElementById("start-wait").hidden = ready;
+}
+modelsReady();
+document.addEventListener("htmx:afterSwap", modelsReady);

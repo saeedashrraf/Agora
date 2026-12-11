@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}That did not work · Agora{% endblock %}
+{% block bar %}<a class="word" href="/">Agora</a><span class="grow"></span>{% endblock %}
+{% block main %}
+<h1>That did not work</h1>
+<section class="slab card ask">
+  <p><b>{{ detail }}</b></p>
+  <p class="note">Nothing else was changed.</p>
+  <p class="acts"><a class="btn pri" href="{{ back }}">Go back</a><a class="btn" href="/">All projects</a></p>
+</section>
+{% endblock %}

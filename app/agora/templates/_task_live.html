@@ -1,7 +1,7 @@
 {% from "_ui.html" import paste, files_card, confirm, item_menu %}
 {% from "_run.html" import buttons %}
 {% set p = task.progress %}
-<p class="progress"><b>{{ p.accepted }} of {{ p.subtasks }}</b> subtasks accepted, <b>{{ p.met }} of {{ p.requirements }}</b> requirements met.</p>
+{% if task.kind != "whole" %}<p class="progress"><b>{{ p.accepted }} of {{ p.subtasks }}</b> subtasks accepted, <b>{{ p.met }} of {{ p.requirements }}</b> requirements met.</p>{% endif %}
 {% if ready %}
 <form class="slab card ask" method="post" action="/tasks/{{ task.id }}/confirm">
   <p><b>Every subtask is accepted.</b> Confirm the task?</p><button class="btn pri">Confirm the task</button></form>
@@ -45,7 +45,8 @@
 {% endif %}
 
 <div class="cards">
-<section class="slab card">
+{% if task.kind != "whole" %}
+<section class="slab card wide">
   <h2><svg class="ic"><use href="#i-task"/></svg>Subtasks <span class="mut n">{{ task.subtasks|length }}</span></h2>
   <ul class="subtasks">
   {% for s in task.subtasks %}
@@ -77,16 +78,16 @@
     {% if s.verdict %}<p class="grp">A second agent's check</p><p><b>{{ "Met" if s.verdict.met else "Not met" }}.</b> {{ s.verdict.notes }}</p>
       <ul class="ev">{% for x in s.verdict.disagree or [] %}<li>Disagrees: {{ x }}</li>{% endfor %}</ul>{% endif %}
     {% if s.reason %}<p class="note">Sent back: {{ s.reason }}</p>{% endif %}
-    <span class="acts">
+  </details>
+    <span class="acts subacts">
     {% if s.state == "Saying back" and agent and agent.state == "Asks you" %}
-      <form method="post" action="/subtasks/{{ s.id }}/start"><button class="btn pri small">Start the work</button></form>{% endif %}
+      <form method="post" action="/subtasks/{{ s.id }}/start"><a class="btn small" href="/agents/{{ agent.id }}">Read what it said back</a><button class="btn pri small">Start the work</button></form>{% endif %}
     {% if s.state == "Finished" %}
       {% if not s.verdict and not s.checker_id %}<form method="post" action="/subtasks/{{ s.id }}/check"><button class="btn small" title="Not checked by a second agent yet">Have a second agent check it</button></form>{% endif %}
       <form method="post" action="/subtasks/{{ s.id }}/accept"><button class="btn pri small">Accept</button></form>
       <form method="post" action="/subtasks/{{ s.id }}/reject" class="inline"><input name="reason" required placeholder="Why it goes back" aria-label="Why it goes back"><button class="btn small">Reject</button></form>
     {% endif %}
     </span>
-  </details>
   <dialog id="ch-{{ s.id }}" class="slab win"><form method="post" action="/subtasks/{{ s.id }}/change">
     <h3>Who takes over {{ s.name }}?</h3>
     <p class="note">Whoever takes it over says it back first.</p>
@@ -109,6 +110,7 @@
   {{ paste(clip, "agent", "task", task.id) }}
   {% endif %}
 </section>
+{% endif %}
 <section class="slab card" id="call">
   <h2><svg class="ic"><use href="#i-council"/></svg>Councils <span class="mut n">{{ task_councils|length }}</span></h2>
   <ul class="rows">{% for c in task_councils %}{% set label, look = shown("council", c) %}
@@ -123,5 +125,5 @@
 </section>
 {{ files_card(files, project) }}
 <section class="slab card"><h2>More</h2>
-  <p><a href="/visuals/task/{{ task.id }}">Visuals: the task map</a> · <a href="/past/task/{{ task.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p></section>
+  <p class="acts"><a class="btn small" href="/visuals/task/{{ task.id }}">Visuals: the task map</a><a class="btn small" href="/past/task/{{ task.id }}">Past: history {{ counts.history }}, deleted {{ counts.deleted }}</a></p></section>
 </div>
