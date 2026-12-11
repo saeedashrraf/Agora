@@ -80,7 +80,7 @@ def test_whole_flow(agora):
     r = agora.post("/councils/call", data={"task_id": task["id"], "question": "Which day to launch?", "files": "docs/understanding.md"}, follow_redirects=False)
     cid = int(r.headers["location"].split("/")[2].split("?")[0])
     page = agora.get(f"/councils/{cid}").text
-    assert "Builder" in page and "Discussion" in page and "Speaking order" in page
+    assert "Builder" in page and "Open discussion" in page and "Speaking order" in page
     agora.post(f"/councils/{cid}/start"); agora.quiet()
     page = agora.get(f"/councils/{cid}?view=discussion").text
     assert "written without seeing each other" in page and "Vote cast here" in page, page[-3000:]

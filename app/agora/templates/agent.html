@@ -49,7 +49,7 @@
       <label for="ag-prompt">Its instructions</label>
       <textarea id="ag-prompt" name="prompt" rows="10">{{ prompt }}</textarea>
       {% if sent %}<p class="note">Its own instructions. Its brief from the council is always added after them.</p>
-      <details class="rawbox"><summary>The full prompt it is sent</summary><pre class="raw">{{ sent }}</pre></details>
+      <p><a class="btn small ghost" href="/councils/{{ council.id }}?view=members&seat={{ agent.id }}&tab=all">The full prompt it is sent</a></p>
       {% else %}<p class="note">A change is sent to {{ agent.name }} as a new message.</p>{% endif %}
       <p class="go"><button class="btn small">Save and send</button></p>
     </form>

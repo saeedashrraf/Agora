@@ -270,11 +270,13 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
                              "why": "Knows what it takes to build.", "votes": True},
                             {"name": "Customer", "role": "Speaks for the customer", "background": "Has run a shop.",
                              "why": "Knows what customers want.", "votes": True}],
-                  "moderator": False, "way": "Discussion", "why": "Each view is heard in turn."}
+                  "moderator": False, "way": "Open discussion", "why": "Each view is heard in turn."}
     elif mode in ("rules", "seat"):
         idea = re.search(r"Rough idea: (.*)", last)
         idea = idea.group(1).strip() if idea else ""
-        answer = ({"definition": f"A stand-in definition. {idea}".strip(), "shared_prompt": f"A stand-in shared prompt. {idea}".strip()}
+        answer = ({"rounds": [{"who": "all", "told": f"Give your view. {idea}".strip(), "sees": "earlier", "names": False},
+                              {"who": "all", "told": "Answer the others, one after the other.", "sees": "turn", "names": True}],
+                   "repeat": False, "result": "points", "shared_prompt": f"A stand-in shared prompt. {idea}".strip()}
                   if mode == "rules" else
                   {"prompt": f"You weigh the question from your own role. {idea}\nTo vote, end with VOTE: the point | for or against | your reason"})
     elif mode == "visuals":

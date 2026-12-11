@@ -24,10 +24,10 @@ function morph(old, fresh) {
     }
     else if (a.nodeType === 1) {
       if (!a.isEqualNode(b)) {
-        Array.prototype.slice.call(a.attributes).forEach(function (at) {
+        if (!a.hasAttribute("data-keep")) Array.prototype.slice.call(a.attributes).forEach(function (at) {
           if (!b.hasAttribute(at.name) && !(at.name === "open" && a.nodeName === "DETAILS")) a.removeAttribute(at.name);
         });
-        Array.prototype.forEach.call(b.attributes, function (at) {
+        if (!a.hasAttribute("data-keep")) Array.prototype.forEach.call(b.attributes, function (at) {
           if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
         });
         if (a.nodeName !== "TEXTAREA") morph(a, b);      // a text box keeps what is being typed
@@ -222,13 +222,6 @@ function modelsReady() {
 modelsReady();
 document.addEventListener("htmx:afterSwap", modelsReady);
 
-// Picking another way of discussing shows that way's meaning at once, unless you wrote your own.
-document.addEventListener("change", function (e) {
-  if (e.target.id !== "cw") return;
-  var box = document.getElementById("cwd"), means = JSON.parse(e.target.dataset.means);
-  var usual = Object.keys(means).some(function (k) { return means[k] === box.value.trim(); });
-  if (usual || box.value.trim() === e.target.dataset.was.trim()) box.value = means[e.target.value] || "";
-});
 // A form that asks a model says so while it waits.
 document.addEventListener("submit", function (e) {
   var wait = e.target.dataset && e.target.dataset.wait, b = wait && e.target.querySelector("button");
@@ -250,3 +243,11 @@ document.addEventListener("change", function (e) { if (e.target.closest && e.tar
   var win = /^#ask-\d+$/.test(location.hash) && document.querySelector("dialog" + location.hash);
   if (win && win.showModal) { document.body.appendChild(win); win.showModal(); history.replaceState(null, "", location.pathname + location.search); }
 })();
+
+// How they will discuss: Save shows once something in the rounds was changed.
+function dirtyWay(e) {
+  var form = e.target.form || (e.target.closest && e.target.closest("form"));
+  if (form && form.id === "wayform") form.classList.add("dirty");
+}
+document.addEventListener("input", dirtyWay);
+document.addEventListener("change", dirtyWay);

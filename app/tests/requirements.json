@@ -496,7 +496,7 @@
   "stories": "C7, Rule 4"
  },
  "CL-11": {
-  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and the definition of the chosen way. The owner must be able to pick another, edit its definition, or have Agora write the definition and the shared prompt from a rough idea, which may be empty. The way, its definition, the shared prompt and each member's full prompt must stay visible during and after the discussion. The ways are Discussion, Debate and Vote. Combining ways is not drawn yet.",
+  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and its rounds as a table: for each round who writes, what they are told, whether they see this round's earlier turns, and whether names are shown; and for the whole way, when it stops and what the result is. The owner must be able to pick another way from a library, change the table, have Agora fill the table from a description for the owner to confirm, and save a way for all projects. Agora's code writes the description members are given from the table. The way, its table, the shared prompt and each member's full prompt must stay visible during and after the discussion. The library has Open discussion, Debate, Vote, Blind round, Devil's advocate, A judge decides, What could go wrong? and One angle at a time, each with a line on when to use it. A view lists all members; choosing one shows everything it is sent, with its own instructions to edit. Combining ways is not drawn yet.",
   "stories": "C9"
  },
  "CL-12": {
@@ -588,7 +588,7 @@
   "stories": "C2"
  },
  "CL-35": {
-  "text": "Files must list each file with the members it is given to. A member sees only the files listed for it. The owner can add files.",
+  "text": "Files must list each file with the members it is given to. A member sees only the files listed for it. The owner can add files, from the computer or from the project, for all members or for one, change who gets a file, and take a file away.",
   "stories": "C7, D12"
  },
  "F-13": {
@@ -757,7 +757,7 @@
  },
  "CL-36": {
   "stories": "C10, C12",
-  "text": "Agora must run every round in the same order: all members think at the same time; Agora collects their questions and the owner answers; each asker thinks again until no questions are left; the messages are posted one by one, in the speaking order; everyone receives all of them; the next round starts. A member with nothing to add sits out until someone adds something new. In Discussion members respond to each other, in Debate each argues its own side and rebuts, in Vote round 2 onward is a vote and it ends when no vote changes."
+  "text": "Agora must run every round in the same order: all members think at the same time; Agora collects their questions and the owner answers; each asker thinks again until no questions are left; the messages are posted one by one, in the speaking order; everyone receives all of them; the next round starts. A member with nothing to add sits out until someone adds something new. What each round asks, who writes in it and what they see come from the way's table. Agora's code runs the table; no model decides who speaks, what a member sees or when the rounds stop."
  },
  "CL-37": {
   "stories": "C28",

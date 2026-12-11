@@ -231,6 +231,11 @@ create table if not exists questions (    -- every question a member asked the o
     answer text, mark text, why text,    -- mark: necessary or unnecessary, with the owner's reason
     asked_at text not null default (datetime('now')), answered_at text
 );
+create table if not exists ways (         -- the owner's own ways of discussing, for all projects
+    id integer primary key,
+    name text not null,
+    data text not null                   -- JSON: the table of rounds
+);
 create table if not exists saved (
     key text primary key,                -- e.g. 'models'
     value text not null,                 -- JSON
@@ -324,7 +329,8 @@ ADDED_COLUMNS = [
     ("councils", "moderator_after", "integer"),            # the member after whom the moderator speaks
     ("councils", "confirmed", "integer not null default 0"),
     ("councils", "force", "integer not null default 0"),
-    ("councils", "resting", "integer not null default 0"), # no member has more to add: it waits for the owner   # the owner asked for a round with everyone
+    ("councils", "resting", "integer not null default 0"),
+    ("councils", "way_table", "text"),         # JSON: the way's table as changed for this council; null = the library's # no member has more to add: it waits for the owner   # the owner asked for a round with everyone
     ("agents", "seat_order", "integer not null default 0"),
     ("talk", "to_members", "text"),            # JSON: the members an owner's message is for; null = all
     # slice 13: which provider a stored price or model belongs to
@@ -362,8 +368,10 @@ def setup() -> None:
         if "kind" in {row["name"] for row in con.execute("pragma table_info(tasks)")}:
             con.execute("update tasks set kind = 'understand' where kind = 'work' and name in"
                         " ('Read the material', 'Say the idea back') and step_id in (select id from steps where number = 1)")
-        con.execute("update councils set way = 'Discussion' where way in ('Round table', 'Moderated')")
-        con.execute("update councils set recommended_way = 'Discussion' where recommended_way in ('Round table', 'Moderated')")
+        from .ways import OLD_NAMES                 # ways were renamed: old councils keep working under the new names
+        for old, new in OLD_NAMES.items():
+            con.execute("update councils set way = ? where way = ?", (new, old))
+            con.execute("update councils set recommended_way = ? where recommended_way = ?", (new, old))
         for statement in INDEXES.strip().splitlines():
             try:
                 con.execute(statement)

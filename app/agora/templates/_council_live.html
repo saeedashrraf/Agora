@@ -40,34 +40,75 @@
     <p class="idrow"><span class="stamp {{ look }}">{{ label }}</span> <b>{{ spend(s, project) }}</b>
       {% if s.asks %}<span class="count" title="{{ s.asks }} wait on you">{{ s.asks }}</span>{% endif %}
       <small>{{ "Votes" if s.votes else "Does not vote" }}</small></p>
-    {% if s.id in full %}
-    <details class="addbox"><summary>Its prompt{{ ", written for it" if s.prompt }}</summary>
-      <pre class="raw">{{ full[s.id] }}</pre>
-      <form method="post" action="/councils/{{ council.id }}/seat-prompt" data-wait="Writing…"><input type="hidden" name="agent_id" value="{{ s.id }}">
-        <input name="idea" placeholder="A rough idea for its prompt, or leave empty" aria-label="A rough idea for {{ s.name }}'s prompt">
-        <button class="btn small">Generate its prompt</button></form>
-      <p class="note"><a href="/agents/{{ s.id }}">Edit it by hand</a></p>
-    </details>{% endif %}
+    {% if s.id in full %}<p><a class="btn small ghost" href="?view=members&seat={{ s.id }}">Its instructions{{ ", in your words" if s.prompt }}</a></p>{% endif %}
   </article>
   {% endfor %}
 </div>
 <div class="cards">
-<section class="slab card wide" id="way"><h2>The way of discussing</h2>
-  <p><b>{{ council.way }}.</b> {{ council.definition }}</p>
-  {% if council.why_way %}<p class="mut">{% if not council.recommended_way or council.recommended_way == council.way %}Agora recommends it: {% else %}Agora recommended {{ council.recommended_way }}, not this: {% endif %}{{ council.why_way }}</p>{% endif %}
-  <form class="form flat" method="post" action="/councils/{{ council.id }}/way">
-    <label for="cw">Pick another</label><select id="cw" name="way" data-means='{{ way_means|tojson }}' data-was="{{ council.definition }}">{% for w in ways %}<option {{ "selected" if w == council.way }}>{{ w }}</option>{% endfor %}</select>
-    <label for="cwd">What this way means here</label>
-    <textarea id="cwd" name="definition" rows="4">{{ council.definition }}</textarea>
-    <label for="csp">The shared prompt, given to every member on top of its own</label>
-    <textarea id="csp" name="shared_prompt" rows="4">{{ council.shared_prompt or "" }}</textarea>
-    <p class="note">Combining ways is not drawn yet.</p>
-    <p class="go"><button class="btn small">Save</button></p></form>
-  <form class="form flat" method="post" action="/councils/{{ council.id }}/generate" data-wait="Writing…">
-    <label for="cgi">Or have Agora write both, for {{ council.way }}</label>
-    <input id="cgi" name="idea" placeholder="A rough idea, or leave empty">
-    <p class="go"><button class="btn small">Generate the definition and the shared prompt</button></p></form>
+<section class="slab card wide" id="way"><h2>Ways of discussion</h2>
+  {% macro who_options(chosen) %}<option value="all" {{ "selected" if chosen == "all" }}>Everyone</option>
+    {% for st in council.members %}<option value="only:{{ st.name }}" {{ "selected" if chosen|lower == ("only:" ~ st.name)|lower }}>Only {{ st.name }}</option>{% endfor %}
+    {% for st in council.members %}<option value="but:{{ st.name }}" {{ "selected" if chosen|lower == ("but:" ~ st.name)|lower }}>Everyone but {{ st.name }}</option>{% endfor %}{% endmacro %}
+  {% macro round_edit(i, r) %}
+    <textarea name="told-{{ i }}" rows="2" aria-label="What we ask them in round {{ i + 1 }}" placeholder="What do we ask them in this round?">{{ r.told }}</textarea>
+    <div class="rset"><label>Who answers <select name="who-{{ i }}">{{ who_options(r.who) }}</select></label>
+      <label>How <select name="sees-{{ i }}"><option value="earlier" {{ "selected" if r.sees == "earlier" }}>All at once</option><option value="turn" {{ "selected" if r.sees == "turn" }}>One after the other</option></select></label>
+      <label>Names <select name="names-{{ i }}"><option value="shown" {{ "selected" if r.names }}>Shown</option><option value="hidden" {{ "selected" if not r.names }}>Hidden</option></select></label>
+      {% if r.told %}<label class="opt drop"><input type="checkbox" name="drop-{{ i }}"> Remove this round</label>{% endif %}</div>{% endmacro %}
+  <div class="waytwo">
+    <div class="libcol">
+      <form class="lib" method="post" action="/councils/{{ council.id }}/way"><small>Built in</small>
+        {% for name, w in library.items() if w.tag != "yours" %}<button class="{{ 'on' if name == council.way }}" name="way" value="{{ name }}" title="{{ w.about }}">{{ name }}</button>{% endfor %}
+        {% set yours = library.items()|selectattr("1.tag", "equalto", "yours")|list %}
+        {% if yours %}<small>Yours</small>{% for name, w in yours %}<button class="{{ 'on' if name == council.way }}" name="way" value="{{ name }}">{{ name }}</button>{% endfor %}{% endif %}
+      </form>
+      <form class="lib" method="post" action="/councils/{{ council.id }}/own-way"><button class="own">+ Make your own</button></form>
+    </div>
+    <div class="wayside">
+      <div class="wayhead"><h3>{{ council.way }}</h3>
+        <details class="rm"><summary aria-label="More for this way">•••</summary><div class="pop slab">
+          <button type="button" class="mi" data-open="way-words">Write my own way in plain words</button>
+          <button type="button" class="mi" data-open="way-keep">Save this as a new way</button>
+          <a class="mi" href="?view=members">See the members' instructions</a>
+          <label class="grp" for="wr">When the rounds are done</label>
+          <select id="wr" form="wayform" name="repeat"><option value="no" {{ "selected" if not council.table.repeat }}>Stop</option><option value="yes" {{ "selected" if council.table.repeat }}>Keep going until no one has more to say</option></select>
+          <label class="grp" for="we">What I get at the end</label>
+          <select id="we" form="wayform" name="result"><option value="points" {{ "selected" if council.table.result == "points" }}>A list of points</option><option value="tally" {{ "selected" if council.table.result == "tally" }}>A count of the votes</option><option value="ranking" {{ "selected" if council.table.result == "ranking" }}>A ranking</option></select>
+        </div></details></div>
+      {% if council.table.when %}<p class="when">{{ council.table.when }}</p>{% endif %}
+      {% if council.why_way %}<p class="mut">{% if not council.recommended_way or council.recommended_way == council.way %}Agora recommends it: {% else %}Agora recommended {{ council.recommended_way }}, not this: {% endif %}{{ council.why_way }}</p>{% endif %}
+      <form id="wayform" class="wayform" data-keep method="post" action="/councils/{{ council.id }}/table"><input type="hidden" name="name" value="{{ council.way }}">
+        <ol class="rnds">
+          {% for r in council.table.rounds %}<li><details><summary><b>{{ loop.index }}</b><span class="q">{{ r.told }}</span><small>{{ row_line(r) }}</small></summary>{{ round_edit(loop.index0, r) }}</details></li>{% endfor %}
+          <li class="new"><details><summary><b>{{ council.table.rounds|length + 1 }}</b><span class="q">+ Add another round</span></summary>{{ round_edit(council.table.rounds|length, {"who": "all", "told": "", "sees": "earlier", "names": true}) }}</details></li>
+        </ol>
+        <p class="plain">{{ after }}</p>
+        <p class="savebar"><button class="btn small pri">Save</button></p>
+      </form>
+      {% if proposed %}<div class="back"><p><b>Agora understood:</b> {{ proposed.definition }}</p>
+        {% if proposed.shared_prompt %}<p><b>Shared prompt:</b> {{ proposed.shared_prompt }}</p>{% endif %}
+        <p class="note">Nothing has changed yet.</p>
+        <span class="acts"><form method="post" action="/councils/{{ council.id }}/use-proposed"><input type="hidden" name="name" value="My own way"><button class="btn small pri">Use this</button></form>
+          <form method="post" action="/councils/{{ council.id }}/drop-proposed"><button class="btn small">Drop it</button></form></span></div>{% endif %}
+    </div>
+  </div>
+  <dialog id="way-words" class="slab win"><form method="post" action="/councils/{{ council.id }}/generate" data-wait="Reading…">
+    <h3>Write my own way in plain words</h3>
+    <p>Say how the discussion should run. Agora turns it into rounds and shows them to you. Nothing changes until you accept.</p>
+    <textarea id="cgi" name="idea" rows="4" placeholder="First everyone writes what they think, without names. Then two rounds of picking holes. Then the Judge decides." aria-label="How the discussion should run"></textarea>
+    <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Cancel</button><button class="btn pri">Turn it into rounds</button></p></form></dialog>
+  <dialog id="way-keep" class="slab win"><form method="post" action="/councils/{{ council.id }}/save-way">
+    <h3>Save this as a new way</h3>
+    <p>The rounds you see now are kept under this name. It then shows in the list under Yours, in every project.</p>
+    <input name="name" required placeholder="A name of its own" aria-label="Name for your own way">
+    <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Cancel</button><button class="btn pri">Save it</button></p></form></dialog>
+  <p class="note">Agora's code runs these rounds; no model decides who answers, what a member sees, or when the rounds stop. Combining ways is not drawn yet.</p>
 </section>
+<section class="slab card"><h2>Shared prompt</h2>
+  <form class="form flat" method="post" action="/councils/{{ council.id }}/shared">
+    <label for="csp">Given to every member on top of its own</label>
+    <textarea id="csp" name="shared_prompt" rows="3">{{ council.shared_prompt or "" }}</textarea>
+    <p class="go"><button class="btn small">Save</button></p></form></section>
 <section class="slab card" id="order"><h2>Speaking order</h2>
   <ol class="rows order">{% for s in council.order %}
     <li class="row"><span class="name">{{ loop.index }}. {{ s.name }}{% if s.mode == "moderator" %}<small>does not vote</small>{% endif %}</span>
@@ -80,7 +121,7 @@
     <label for="ma">The moderator speaks after</label>
     <select id="ma" name="agent_id" onchange="this.form.submit()">{% for s in council.members %}<option value="{{ s.id }}" {{ "selected" if loop.nextitem is defined and council.order[council.order.index(s) + 1].mode == "moderator" or (loop.last and council.order[-1].mode == "moderator") }}>{{ s.name }}</option>{% endfor %}</select>
     <noscript><button class="btn small">Save</button></noscript></form>{% endif %}
-  <p class="note">All members write their turn of a round at the same time. Agora then posts the turns in this order.</p>
+  <p class="note">Agora posts the turns of a round in this order. In a round where members speak in turn, they also write in this order.</p>
 </section>
 <section class="slab card"><h2>Add</h2>
   <details class="addbox"><summary>A seat</summary><form class="form flat" method="post" action="/councils/{{ council.id }}/seat">
@@ -90,25 +131,84 @@
     <label>Votes <select name="votes"><option value="yes">Yes</option><option value="no">No</option></select></label>
     <p class="go"><button class="btn small">Add the seat</button></p></form></details>
   {% if not council.moderator %}<form method="post" action="/councils/{{ council.id }}/moderator"><button class="btn small">Add a moderator</button></form>{% endif %}
-  <details class="addbox"><summary>A file</summary><form class="form flat" method="post" action="/councils/{{ council.id }}/file">
-    <label>Its path in the project <input name="path" required placeholder="docs/understanding.md"></label>
+  <details class="addbox"><summary>A file</summary><form class="form flat" method="post" action="/councils/{{ council.id }}/file" enctype="multipart/form-data">
+    <label>From your computer <input type="file" name="files" multiple></label>
+    <label>Or a file already in the project, by its path <input name="path" placeholder="docs/understanding.md"></label>
     <p class="grp">Given to</p>{% for s in council.members %}<label class="opt"><input type="checkbox" name="member" value="{{ s.id }}" checked> {{ s.name }}</label>{% endfor %}
     <p class="go"><button class="btn small">Add the file</button></p></form></details>
   <details class="addbox"><summary>A link</summary><form class="form flat" method="post" action="/councils/{{ council.id }}/link">
     <input name="link" required placeholder="https://" aria-label="The link"><p class="go"><button class="btn small">Add the link</button></p></form></details>
   {% if council.links %}<p class="grp">Links</p><ul>{% for l in council.links %}<li><a href="{{ l }}" target="_blank" rel="noopener">{{ l }}</a></li>{% endfor %}</ul>{% endif %}
 </section>
-<section class="slab card"><h2>Files <span class="mut n">{{ council.files|length }}</span></h2>
-  <ul class="rows">{% for f in council.files %}<li class="row"><span class="name">{{ f.path }}<small>Given to: {% for m in f.members %}{{ names.get(m, "") }}{{ ", " if not loop.last }}{% else %}no one{% endfor %}</small></span></li>
-  {% else %}<li class="note">No file. A member sees only the files listed for it.</li>{% endfor %}</ul></section>
+<section class="slab card" id="files"><h2>Files <span class="mut n">{{ council.files|length }}</span></h2>
+  <ul class="rows">{% for f in council.files %}<li class="filerow"><details><summary><span class="name">{{ f.path }}<small>Given to: {% for m in f.members %}{{ names.get(m, "") }}{{ ", " if not loop.last }}{% else %}no one{% endfor %}</small></span></summary>
+    <form method="post" action="/councils/{{ council.id }}/file-members"><input type="hidden" name="file_id" value="{{ f.id }}">
+      {% for s in council.members %}<label class="opt"><input type="checkbox" name="member" value="{{ s.id }}" {{ "checked" if s.id in f.members }}> {{ s.name }}</label>{% endfor %}
+      <button class="btn small">Save who gets it</button></form>
+    <form method="post" action="/councils/{{ council.id }}/file-remove"><input type="hidden" name="file_id" value="{{ f.id }}"><button class="btn small danger">Take it away from the council</button></form></details></li>
+  {% else %}<li class="note">No file. A member sees only the files listed for it.</li>{% endfor %}</ul>
+  <p class="note">Add a file under Add, or for one member under <a href="?view=members">the members' instructions</a>. The file itself stays in the project.</p></section>
 <section class="slab card"><h2>Saved setups</h2>
   <form class="inline" method="post" action="/councils/{{ council.id }}/save-setup"><input name="name" placeholder="Name of this setup" aria-label="Name of this setup"><button class="btn small">Save this setup</button></form>
   {% if setups %}<form class="inline" method="post" action="/councils/{{ council.id }}/use-setup"><select name="setup_id" aria-label="A saved setup">{% for st in setups %}<option value="{{ st.id }}">{{ st.name }} ({{ st.project or "another project" }})</option>{% endfor %}</select><button class="btn small">Use it</button></form>{% endif %}
 </section>
 </div>
 {% if council.state == "Setup" %}
-<form method="post" action="/councils/{{ council.id }}/start" class="slab card ask"><p><b>Ready?</b> Agora runs the rounds: in each one, every member writes its turn without seeing the others' turns of that round. It goes on until no member has anything to add, or until you end it.</p><button class="btn pri">Start the discussion</button></form>
+<form method="post" action="/councils/{{ council.id }}/start" class="slab card ask"><p><b>Ready?</b> Agora runs the rounds as the table under <a href="#way">Ways of discussion</a> says. When they stop, you go on or end the discussion.</p><button class="btn pri">Start the discussion</button></form>
 {% elif council.state == "Running" %}<p class="note">The council is running. A change here stops the current round and starts it again.</p>{% endif %}
+
+{% elif view == "members" %}
+<section class="slab card wide"><h2>The members' instructions</h2>
+  <p class="note"><a href="?view=setup#way">Back to the ways of discussion</a></p>
+  <div class="waytwo">
+    <nav class="lib" aria-label="Members">{% for s in council.members %}<a class="{{ 'on' if seat and s.id == seat.id }}" href="?view=members&seat={{ s.id }}&tab={{ tab }}">{{ s.name }}</a>{% endfor %}</nav>
+    {% if seat %}{% set here = "/councils/" ~ council.id ~ "?view=members&seat=" ~ seat.id %}
+    <div class="wayside">
+      <div class="memhead"><h3>{{ seat.name }}</h3><span>{{ seat.role }}{{ " · votes" if seat.votes else " · does not vote" }}</span></div>
+      <nav class="tabs" aria-label="What to look at">
+        <a class="{{ 'on' if tab == 'tell' }}" href="{{ here }}&tab=tell">Instructions</a>
+        <a class="{{ 'on' if tab == 'files' }}" href="{{ here }}&tab=files">Files <small>{{ seat.files|length }}</small></a>
+        <a class="{{ 'on' if tab == 'all' }}" href="{{ here }}&tab=all">Full prompt</a></nav>
+      <div class="tabbody">
+
+      {% if tab == "tell" %}
+      <p class="tellsay">The words that tell {{ seat.name }} how to behave. They are sent to it before anything else.</p>
+      <div class="tellnote" tabindex="0">{{ seat.prompt or member_prompt }}</div>
+      <p class="tellsay">{{ "You wrote these for " ~ seat.name ~ "." if seat.prompt else "These are the usual words every member gets." }}</p>
+      <details class="addbox"><summary>Change the words</summary>
+        <form class="form flat" method="post" action="/councils/{{ council.id }}/seat-own"><input type="hidden" name="agent_id" value="{{ seat.id }}">
+          <textarea id="sown" name="prompt" rows="8" aria-label="Instructions for {{ seat.name }}">{{ seat.prompt or member_prompt }}</textarea>
+          <p class="note">Empty it and save to go back to the usual words.</p>
+          <p class="go"><button class="btn small pri">Save</button></p></form></details>
+      <details class="addbox"><summary>Let Agora write them</summary>
+        <form class="form flat" method="post" action="/councils/{{ council.id }}/seat-prompt" data-wait="Writing…"><input type="hidden" name="agent_id" value="{{ seat.id }}"><input type="hidden" name="back" value="{{ here }}&tab=tell">
+          <input name="idea" placeholder="A rough idea, or leave empty" aria-label="A rough idea for its instructions">
+          <p class="go"><button class="btn small">Write them</button></p></form></details>
+
+      {% elif tab == "files" %}
+      <p class="tellsay">The files {{ seat.name }} can read during the discussion. Other members see a file only if they get it too.</p>
+      <ul class="rows">{% for f in council.files if seat.id in f.members %}<li class="row"><span class="name">{{ f.path }}{% if f.members|length > 1 %}<small>{{ f.members|length - 1 }} other member{{ "s" if f.members|length > 2 }} also get{{ "s" if f.members|length == 2 }} it</small>{% endif %}</span>
+        <form method="post" action="/councils/{{ council.id }}/file-remove"><input type="hidden" name="file_id" value="{{ f.id }}"><input type="hidden" name="member" value="{{ seat.id }}"><input type="hidden" name="back" value="{{ here }}&tab=files"><button class="btn small">Take it away</button></form></li>
+      {% else %}<li class="note">{{ seat.name }} gets no file yet.</li>{% endfor %}</ul>
+      <details class="addbox"><summary>Give {{ seat.name }} another file</summary>
+        <form class="form flat" method="post" action="/councils/{{ council.id }}/file" enctype="multipart/form-data"><input type="hidden" name="member" value="{{ seat.id }}"><input type="hidden" name="back" value="{{ here }}&tab=files">
+          <label>From your computer <input type="file" name="files" multiple></label>
+          <label>Or one already in the project, by its path <input name="path" placeholder="docs/understanding.md"></label>
+          <p class="note">Only {{ seat.name }} gets it. Text files are read whole; other kinds are only named.</p>
+          <p class="go"><button class="btn small">Give the file</button></p></form></details>
+
+      {% else %}
+      <p class="tellsay">Everything {{ seat.name }} receives when the discussion starts: its instructions, then what Agora adds.</p>
+      <ul class="parts">
+        {% macro part_row(label, text) %}<li><details><summary><b>{{ label }}</b><small>{{ text|replace("\n", " ")|truncate(110, true, "…") }}</small></summary><div class="clip">{{ text }}</div></details></li>{% endmacro %}
+        {{ part_row("Instructions", seat.prompt or member_prompt) }}
+        {% for pt in parts(council, seat) %}{{ part_row(("The file " ~ pt.label) if pt.long else pt.label, pt.text) }}{% endfor %}
+      </ul>
+      <details class="addbox"><summary>Copy it as one piece</summary><pre class="raw sentraw">{{ full[seat.id] }}</pre></details>
+      {% endif %}
+      </div>
+    </div>{% endif %}
+  </div></section>
 
 {% elif view == "discussion" %}
 <div class="chat">
@@ -126,7 +226,7 @@
     <p class="note phase">{{ phase }}</p>
     {% set round = namespace(n=-1) %}
     {% for t in talk %}
-    {% if t.round != round.n %}{% set round.n = t.round %}<p class="roundmark">Round {{ t.round }}{% if t.round %}: turns written without seeing each other{% endif %}</p>{% endif %}
+    {% if t.round != round.n %}{% set round.n = t.round %}<p class="roundmark">Round {{ t.round }}{% if t.round %}: {{ round_note[t.round] }}{% endif %}</p>{% endif %}
     {% if t.sender == "agora" %}<p class="modline" id="t{{ t.id }}"><b>Agora:</b> {{ t.text }}</p>
     {% elif t.passed %}<p class="modline" id="t{{ t.id }}"><b>{{ t.speaker }}:</b> {{ t.text }}</p>
     {% else %}

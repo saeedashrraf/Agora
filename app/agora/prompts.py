@@ -7,48 +7,25 @@ Answers are stored exactly as returned; these readers only read them for showing
 import json
 import re
 
-WAYS = ["Discussion", "Debate", "Vote"]   # ways of discussing in a council
+from . import ways as _ways
+
+WAYS = list(_ways.LIBRARY)                      # the library of ways of discussing; each is a table in ways.py
 PASS = "I HAVE NO MORE CONTRIBUTIONS TO MAKE"   # a member's whole answer when it has nothing to add
 MAX_ASKS = 2                                    # questions a member may ask the person in one round
 
-# What each way of discussing means, unless the owner or Agora writes it otherwise for a council.
-WAY_MEANS = {
-    "Discussion": "Each round, every member gives its view, then answers what the others said. No one leads. "
-                  "It ends when no member has anything to add, or when the person ends it.",
-    "Debate": "Each member picks its own side of the question and argues it. Each round, every member answers the "
-              "strongest point made against its side. A member may change sides, and says why. It ends when no "
-              "member has anything to add, or when the person ends it.",
-    "Vote": "In the first round each member gives its view, briefly. In the second, each casts a vote with its "
-            "reason. A further round is only for members who change their vote. It ends when no vote changes, "
-            "or when the person ends it.",
-}
-
-# What a member is asked to do in a round: the first round, the second, and every later one.
-ROUNDS = {
-    "Discussion": ("Give your view on the question.", "Answer what the others said.", "Answer what the others said."),
-    "Debate": ("Say which side of the question you take, and argue it.",
-               "Answer the strongest point made against your side.", "Answer the strongest point made against your side."),
-    "Vote": ("Give your view on the question, briefly. Do not vote yet.",
-             "Cast your vote, with your reason, on a VOTE line.",
-             "Only if you change your vote, cast it again with your reason, on a VOTE line."),
-}
-
-
 # How every council runs; each member is given this with its rules, whatever its own prompt says.
-MEMBER_RULES = ("Agora runs the rounds. In each round every member writes its turn at the same time, without seeing the "
-                "other turns of that round; then all turns are posted and the next round starts. To vote on a point, "
+MEMBER_RULES = ("Agora runs the rounds and tells you at each turn what the round asks. To vote on a point, "
                 "end with a line: VOTE: the point | for or against | your reason. Avoid asking the person: ask only "
                 f"when you cannot go on without the answer, at most {MAX_ASKS} questions in a round, each on its own "
                 "line: ASK: your question | an option | another option. When you ask, write nothing else; you write "
                 f"your turn after the answer. When you have nothing to add, answer with only: {PASS}")
 
 
-def turn_prompt(way: str, round_number: int, conversation: str, asks_left: int) -> str:
-    """What Agora tells a member at the start of its turn."""
-    task = ROUNDS.get(way, ROUNDS["Discussion"])[min(round_number, 3) - 1]
+def turn_prompt(told: str, round_number: int, conversation: str, asks_left: int) -> str:
+    """What Agora tells a member at the start of its turn: the round's sentence from the way's table."""
     ask = (f"You may ask the person at most {asks_left} question{'s' if asks_left != 1 else ''} in this round, and only "
            "if you cannot go on without the answer." if asks_left else "You may not ask the person anything more in this round.")
-    return (f"Round {round_number}, in the conversation {conversation}. {task} {ask} "
+    return (f"Round {round_number}, in the conversation {conversation}. {told} {ask} "
             f"If you have nothing to add, answer with only: {PASS}")
 
 
@@ -144,15 +121,20 @@ with a name, a role, a background of three to five sentences, why it sits, and \
 whether it votes), whether it needs a moderator, and a way of discussing, one of: \
 """ + ", ".join(WAYS) + """, with the reason. Answer with one JSON object:
 {"seats": [{"name": "...", "role": "...", "background": "...", "why": "...", "votes": true}],
- "moderator": false, "way": "Discussion", "why": "why this way"}""",
+ "moderator": false, "way": "Open discussion", "why": "why this way"}""",
 
-    "rules": """Write two things for the council below. First, the definition of its \
-way of discussing: how turns pass, what happens in a round, and how it ends, in \
-three to six sentences. Second, a shared prompt given to every member: what the \
-council is for and what a useful contribution looks like. Do not tell the \
-members what to conclude. If the person gave a rough idea, follow it. \
+    "rules": """Turn the person's description of how a council should discuss into a \
+table of rounds, and write a shared prompt for every member: what the council \
+is for and what a useful contribution looks like. Do not tell the members what \
+to conclude. Each round says who writes ("all", "only:a seat's name" or \
+"but:a seat's name"), the one sentence they are told, whether they see only \
+earlier rounds ("earlier") or also this round's earlier turns ("turn"), and \
+whether names are shown. "repeat" says whether the last round repeats until no \
+member has anything to add. "result" is "points", "tally" or "ranking". If the \
+description is empty, keep the council's present way. \
 Answer with one JSON object and nothing else:
-{"definition": "...", "shared_prompt": "..."}""",
+{"rounds": [{"who": "all", "told": "...", "sees": "earlier", "names": true}], "repeat": true,
+ "result": "points", "shared_prompt": "..."}""",
 
     "seat": """Write the instructions for one member of the council below, in the \
 second person, in five to ten sentences: how it should think and contribute, \
@@ -228,4 +210,4 @@ START_WORK = "Start the work."
 AGAIN = ("Agora could not read your last answer. Send it again as one valid JSON object, "
          "exactly in the form you were given, and nothing else.")
 EXPECTS = {"plan": "plan", "options": "options", "setup": "seats", "outcome": "points", "visuals": "diagrams",
-           "ways": "way", "rules": "shared_prompt", "seat": "prompt"}
+           "ways": "way", "rules": "rounds", "seat": "prompt"}

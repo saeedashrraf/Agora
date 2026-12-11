@@ -6,7 +6,7 @@
 <h1>{{ council.name }}</h1>
 <p class="lead">{{ council.question }}</p>
 <p class="wayline">Way of discussing: <a class="stamp go" href="/councils/{{ council.id }}?view=setup#way" title="{{ council.definition }}">{{ council.way }}</a></p>
-<div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?view={{ view }}&conv={{ conv }}&part=live">
+<div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?view={{ view }}&conv={{ conv }}{% if seat %}&seat={{ seat.id }}&tab={{ tab }}{% endif %}&part=live">
   {% include "_council_live.html" %}
 </div>
 {% endblock %}

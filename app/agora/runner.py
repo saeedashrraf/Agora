@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 
 from . import config, councils, prompts, providers, repo, say_back, steps, store, work
+from . import ways as discussing
 
 _turns: dict[int, asyncio.Task] = {}
 _jobs: set[asyncio.Task] = set()
@@ -325,6 +326,9 @@ async def _run(council_id: int) -> None:
             if not councils.begin_round(council_id):                         # it waits for the owner
                 councils.rest(council_id, "No member has anything more to add. End the discussion, or write to the council to go on.")
                 return tell(found["project_id"])
+        elif discussing.row_for(found["table"], found["round"])["sees"] == "turn":
+            if not await _in_turn(found, turns):
+                return tell(found["project_id"])                              # waits on the owner, or was paused
         elif any(t["status"] == "none" for t in turns):
             await asyncio.gather(*[_think(found, t) for t in turns if t["status"] == "none"])
         elif any(t["status"] == "asking" for t in turns):
@@ -342,14 +346,17 @@ async def _think(found: dict, turn: dict) -> None:
         return councils.save_draft(found, seat["id"], conv["id"], "")
     before = councils.asked(found, seat["id"])
     left = max(prompts.MAX_ASKS - len(before), 0)
-    told = prompts.turn_prompt(found["way"], found["round"], conv["name"], left)
+    told = prompts.turn_prompt(discussing.row_for(found["table"], found["round"])["told"], found["round"], conv["name"], left)
     answers = [f"- You asked: {q['question']} The person answered: {q['answer']}" for q in before
                if q["conversation_id"] == conv["id"] and q["answer"]]
     if answers:
         told += "\nThe person answered you:\n" + "\n".join(answers) + "\nNow write your turn."
+    def name(t):                                         # a round whose row hides names shows "A member"
+        hidden = t["sender"] == "agent" and not discussing.row_for(found["table"], t["round"])["names"]
+        return "A member" if hidden else t["speaker"] or t["as_name"] or "The person"
     messages = [{"sender": "agent" if t["agent_id"] == seat["id"] and t["sender"] == "agent" else "owner",
                  "text": t["text"] if t["agent_id"] == seat["id"] and t["sender"] == "agent" else
-                 f"{t['speaker'] or t['as_name'] or 'The person'} ({t['conv']}): {t['text']}"}
+                 f"{name(t)} ({t['conv']}): {t['text']}"}
                 for t in councils.seen_by(found["id"], seat["id"])]
     messages.append({"sender": "owner", "text": told})
     store.set_agent(seat["id"], "Thinking")
@@ -373,6 +380,33 @@ async def _think(found: dict, turn: dict) -> None:
     tell(found["project_id"])
 
 
+async def _in_turn(found: dict, turns: list[dict]) -> bool:
+    """A round where members speak one after the other: each writes having
+    seen the turns before it, and its turn is posted at once. False when it
+    must wait: a member asked the owner, or the council was paused."""
+    by = {(t["seat"]["id"], t["conv"]["id"]): t for t in turns}
+    for conv in found["conversations"]:
+        for seat in found["order"]:
+            now = councils.get(found["id"])
+            if now["run"] != "Running" or now["epoch"] != found["epoch"]:
+                return False
+            if seat["mode"] == "moderator":
+                await _moderate(now, conv)
+                continue
+            turn = by.get((seat["id"], conv["id"]))
+            if not turn or turn["status"] in ("spoken", "failed"):
+                continue
+            if turn["status"] == "none":
+                await _think(now, turn)
+                turn = next(t for t in councils.turn_states(councils.get(found["id"]))
+                            if (t["seat"]["id"], t["conv"]["id"]) == (seat["id"], conv["id"]))
+            if turn["status"] == "asking":
+                return False
+            if turn["status"] == "drafted":
+                await _post(now, [turn])
+    return True
+
+
 async def _post(found: dict, turns: list[dict]) -> None:
     """Every turn of the round is in: post them one by one, in the speaking
     order. The moderator, where there is one, speaks at the place the owner chose."""
@@ -381,7 +415,8 @@ async def _post(found: dict, turns: list[dict]) -> None:
         for seat in found["order"]:
             text = written.get((seat["id"], conv["id"]))
             if seat["mode"] == "moderator":
-                await _moderate(found, conv)
+                if len(turns) != 1:
+                    await _moderate(found, conv)
             elif text:
                 councils.add_turn(found["id"], conv["id"], seat["id"], text)
                 store.set_agent(seat["id"], "Nothing to add" if prompts.passed(text) else "Spoke")
@@ -421,8 +456,11 @@ async def end_discussion(council_id: int, why: str = "You ended the discussion."
     words = "\n\n".join(f"{t['speaker'] or 'The person'} ({t['conv']}, round {t['round']}): {t['text']}"
                          for t in councils.talk(council_id) if t["sender"] != "agora" and not t["passed"])
     speaker = found["moderator"] or (found["members"][0] if found["members"] else None)
+    counted = discussing.tally(councils.talk(council_id)) if found["table"]["result"] == "tally" else []
+    extra = "List the options as points, ordered from the most supported to the least." if found["table"]["result"] == "ranking" else ""
     try:
-        text = await call(found["project_id"], "outcome", words or found["question"], speaker["id"] if speaker else None)
+        text = json.dumps({"points": counted}) if counted else \
+            await call(found["project_id"], "outcome", words or found["question"], speaker["id"] if speaker else None, extra)
     except providers.ProviderError as error:
         text = json.dumps({"points": [{"text": f"No outcome: {error}", "state": "open", "raised_by": "Agora", "votes": []}]})
     councils.end(council_id, text)

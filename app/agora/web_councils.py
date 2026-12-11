@@ -1,9 +1,11 @@
 """Screens and actions for councils: setup, discussion and outcome (slices 8 and 9)."""
 
+from pathlib import Path
+
 from fastapi import Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import councils, past, prompts, providers, runner, store
+from . import councils, past, prompts, providers, runner, store, ways
 from fastapi import APIRouter
 
 from .web import _frame, _framed, page
@@ -35,7 +37,7 @@ async def call(task_id: int = Form(...), question: str = Form(...), files: str =
 
 
 @router.get("/councils/{council_id}", response_class=HTMLResponse)
-async def council_view(request: Request, council_id: int, view: str = "setup", conv: int = 0, part: str = ""):
+async def council_view(request: Request, council_id: int, view: str = "setup", conv: int = 0, part: str = "", seat: int = 0, tab: str = "tell"):
     found = _get(council_id)
     context = _frame(found["project_id"], "council", council_id, found["step_id"])
     talk = councils.talk(council_id, conv or None)
@@ -46,7 +48,10 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
     context.update(phase=_phase(found), council=found, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
-                   full={s["id"]: councils.full_prompt(found, s) for s in found["members"]}, way_means=prompts.WAY_MEANS,
+                   full={s["id"]: councils.full_prompt(found, s) for s in found["members"]}, library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
+                   who_words=ways.who_words, after=ways.after(found["table"]), parts=councils.brief_parts, tab=tab if tab in ("tell", "files", "all") else "tell", member_prompt=prompts.PROMPTS["member"],
+                   seat=next((s for s in found["members"] if s["id"] == seat), found["members"][0] if found["members"] else None),
+                   round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
     return _framed(request, "council.html", "_council_live.html", part, context)
 
@@ -99,18 +104,53 @@ async def council_action(request: Request, council_id: int, action: str):
         elif action == "moderator-after":
             councils.moderator_after(council_id, int(get("agent_id")))
         elif action == "file":
-            councils.add_file(council_id, get("path"), ids("member") or None)
+            sent = [(u.filename, await u.read()) for u in form.getlist("files") if getattr(u, "filename", "")]
+            paths = store.add_material(found["project_id"], sent, [], "Add files for a council") + ([get("path")] if get("path") else [])
+            if not paths:
+                raise ValueError("Pick a file from your computer, or give a file's path in the project.")
+            for path in paths:
+                if not (store.inside(found["project_id"], path) or Path()).is_file():
+                    raise ValueError(f"There is no file {path} in the project.")
+                councils.add_file(council_id, path, ids("member") or None)
+        elif action == "file-remove":
+            councils.remove_file(int(get("file_id")), int(get("member")) if get("member") else None)
         elif action == "file-members":
             councils.set_file_members(int(get("file_id")), ids("member"))
         elif action == "link":
             councils.add_link(council_id, get("link"))
         elif action == "way":
-            councils.set_way(council_id, get("way"), form.get("shared_prompt"), form.get("definition"))
+            councils.set_way(council_id, get("way"))
+        elif action == "table":
+            rows, i = [], 0
+            while f"told-{i}" in form:
+                if form.get(f"drop-{i}"):
+                    i += 1
+                    continue
+                rows.append({"who": get(f"who-{i}", "all"), "told": get(f"told-{i}"), "sees": get(f"sees-{i}"),
+                             "names": get(f"names-{i}", "shown") == "shown"})
+                i += 1
+            councils.set_table(council_id, {"rounds": rows, "repeat": get("repeat", "yes") == "yes", "result": get("result")},
+                               get("name"), form.get("shared_prompt"))
+        elif action == "own-way":
+            councils.set_table(council_id, {"rounds": [{"told": "What do you think, and why?"}]}, "My own way")
+        elif action == "shared":
+            councils.set_table(council_id, found["table"], shared_prompt=get("shared_prompt"))
+        elif action == "seat-own":
+            councils.set_seat_prompt(int(get("agent_id")), "" if get("prompt") == prompts.PROMPTS["member"] else get("prompt"))
+            runner.tell(found["project_id"])
+            return RedirectResponse(f"/councils/{council_id}?view=members&seat={get('agent_id')}&tab=tell", status_code=303)
+        elif action == "save-way":
+            ways.save(get("name"), found["table"])
         elif action == "generate":
             wrote = prompts.parse(await runner.call(found["project_id"], "rules", councils.about(found, idea=get("idea"))))
-            if not wrote.get("shared_prompt"):
-                raise ValueError("Agora could not write it this time. Try again.")
-            councils.set_rules(council_id, str(wrote.get("definition") or ""), str(wrote["shared_prompt"]))
+            if not wrote.get("rounds"):
+                raise ValueError("Agora could not turn that into rounds this time. Try again.")
+            councils.propose(council_id, wrote)
+        elif action in ("use-proposed", "drop-proposed"):
+            found_p = councils.proposed(council_id)
+            if found_p and action == "use-proposed":
+                councils.set_table(council_id, found_p, get("name"), found_p["shared_prompt"] or None)
+            councils.propose(council_id, None)
         elif action == "seat-prompt":
             seat = next((s for s in found["seats"] if str(s["id"]) == get("agent_id")), None)
             if not seat:
@@ -120,6 +160,9 @@ async def council_action(request: Request, council_id: int, action: str):
             if not wrote.get("prompt"):
                 raise ValueError("Agora could not write it this time. Try again.")
             councils.set_seat_prompt(seat["id"], str(wrote["prompt"]))
+            if get("back").startswith("/councils/"):
+                runner.tell(found["project_id"])
+                return RedirectResponse(get("back"), status_code=303)
         elif action == "conversation":
             councils.start_conversation(council_id, get("name"), ids("member"))
             view = "discussion"
@@ -188,10 +231,15 @@ async def council_action(request: Request, council_id: int, action: str):
             raise HTTPException(404, "There is no such action.")
     except (ValueError, providers.ProviderError) as error:
         raise HTTPException(409, str(error))
-    changes_setup = action in ("seat", "moderator", "order", "moderator-after", "file", "file-members", "link", "way", "generate", "seat-prompt", "conversation", "members",
+    if get("back").startswith("/councils/"):
+        view = None
+    changes_setup = action in ("file-remove", "seat", "moderator", "order", "moderator-after", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "use-proposed", "seat-prompt", "conversation", "members",
                                "use-setup")
     if changes_setup and councils.get(council_id)["state"] == "Running":
         runner.run_round(council_id, restart=True)      # the round starts again
+    if view is None:
+        runner.tell(found["project_id"])
+        return RedirectResponse(get("back"), status_code=303)
     return _back(council_id, view, found["project_id"])
 
 
