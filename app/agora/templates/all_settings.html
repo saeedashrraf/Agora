@@ -26,6 +26,10 @@
       <button class="btn small">Save</button></form>
     <p class="note"><a href="/questions">Every question council members asked, with your marks</a></p></section>
 
+  <section class="slab card" id="sound"><h2>Sound</h2>
+    <label class="opt"><input type="checkbox" id="sound-switch" checked> Play a short sound when a message arrives, and another when something waits for you</label>
+    <p class="note">Kept for this device. A browser plays sound only after you have clicked somewhere on the page.</p></section>
+
   <section class="slab card" id="providers"><h2>Providers</h2>
     <ul class="rows">{% for pr in providers %}
     <li class="row"><span class="name">{{ pr.name }}<small>{{ pr.how }}</small></span>

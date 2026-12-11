@@ -323,7 +323,8 @@ ADDED_COLUMNS = [
     ("councils", "epoch", "integer not null default 0"),   # grows when the setup changes mid-round
     ("councils", "moderator_after", "integer"),            # the member after whom the moderator speaks
     ("councils", "confirmed", "integer not null default 0"),
-    ("councils", "force", "integer not null default 0"),   # the owner asked for a round with everyone
+    ("councils", "force", "integer not null default 0"),
+    ("councils", "resting", "integer not null default 0"), # no member has more to add: it waits for the owner   # the owner asked for a round with everyone
     ("agents", "seat_order", "integer not null default 0"),
     ("talk", "to_members", "text"),            # JSON: the members an owner's message is for; null = all
     # slice 13: which provider a stored price or model belongs to

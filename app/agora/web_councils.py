@@ -45,7 +45,7 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
             t["lonely"] = not [m for m in members_of.get(t["conversation_id"], []) if m != t["as_agent"]]
     context.update(phase=_phase(found), council=found, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
-                   spoke=_spent(found), paths=councils.discussion_paths(council_id), ask_now=found["questions"][0] if found["questions"] else None,
+                   spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
                    full={s["id"]: councils.full_prompt(found, s) for s in found["members"]}, way_means=prompts.WAY_MEANS,
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
     return _framed(request, "council.html", "_council_live.html", part, context)
@@ -59,6 +59,8 @@ def _phase(found: dict) -> str:
         return "Ended. The result is confirmed." if found["confirmed"] else "Ended. The result waits for you to confirm it."
     if found["run"] != "Running":
         return found["run"] + "."
+    if found["resting"]:
+        return "No member has anything more to add. It waits for you: go on, or end the discussion."
     if found["questions"]:
         n = len(found["questions"])
         return f"Agora waits for your answer to {n} question{'s' if n != 1 else ''}. The members write on once all are answered."
@@ -151,13 +153,13 @@ async def council_action(request: Request, council_id: int, action: str):
                 runner.run_round(council_id)        # the members it is for take part in the next round
             return RedirectResponse(f"/councils/{council_id}?view=discussion&conv={get('conversation_id')}", status_code=303)
         elif action == "answer":
-            councils.answer(int(get("question_id")), get("text") or get("own"), get("mark"), get("why"))
-            if not councils.get(council_id)["questions"]:
+            asked = councils.answer(int(get("question_id")), get("text") or get("own"), get("mark"), get("why"))
+            left = councils.get(council_id)["questions"]
+            if not left:
                 runner.run_round(council_id)        # every question is answered: the askers write their turns
-            if get("back"):
-                runner.tell(found["project_id"])
-                return RedirectResponse(get("back"), status_code=303)
-            view = "discussion"
+            runner.tell(found["project_id"])
+            more = f"#ask-{asked['agent_id']}" if any(q["agent_id"] == asked["agent_id"] for q in left) else ""
+            return RedirectResponse((get("back") or f"/councils/{council_id}?view=discussion") + more, status_code=303)
         elif action == "point-add":
             councils.add_point(council_id, get("text"))
             view = "outcome"

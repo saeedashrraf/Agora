@@ -276,3 +276,16 @@ def test_a_restored_item_comes_back_as_it_was_not_stopped(agora):
     agora.post(f"/trash/{past.deleted(1)[0]['id']}/restore", data={"how": "override"})
     assert store._level_row("task", task)["run"] == "Running"
     assert {store.get_agent(a)["run"] for a in store.agents_in("task", task)} == {"Running"}
+
+
+@req("N-31")
+def test_N31_live_pages_update_in_place_and_a_sound_can_be_switched_off(agora):
+    from pathlib import Path
+    import agora as package
+    js = (Path(package.__file__).parent / "static" / "agora.js").read_text(encoding="utf-8")
+    assert "function morph(" in js and "morph(p, fresh.content)" in js and "p.innerHTML = html" not in js   # in place
+    assert 'a.nodeName !== "TEXTAREA"' in js                                 # text being typed is kept
+    assert "after.waits > before.waits" in js and "after.said > before.said" in js    # two sounds
+    assert 'localStorage.getItem("agora-sound") === "off"' in js
+    page = agora.get("/settings").text
+    assert 'id="sound-switch" checked' in page and "Play a short sound when a message arrives" in page

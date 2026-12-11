@@ -573,10 +573,6 @@ svg.setup { max-width: 560px; margin: 0 auto; }
 .order .row .name { flex: 1; min-width: 0; }
 .order .inline { display: flex; gap: 6px; margin: 0; }
 .order button[disabled] { opacity: .35; cursor: default; }
-.askq { align-items: stretch; flex-direction: column; gap: 8px; }
-.askq p { flex: none; min-width: 0; }
-.askq .compose { display: flex; gap: 8px; }
-.askq .compose input { flex: 1; min-width: 0; }
 .markq { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border: 1px dashed var(--line); border-radius: var(--brad); padding: 8px 12px; margin: 0; min-width: 0; }
 .markq legend { font-size: 12px; font-weight: 800; color: var(--quiet); padding: 0 6px; }
 .markq input[name=why] { flex: 1; min-width: min(220px, 100%); }
@@ -584,9 +580,39 @@ svg.setup { max-width: 560px; margin: 0 auto; }
 .members .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .qlist { list-style: none; padding: 0; display: grid; gap: var(--gap); }
 .qlist .inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.askq input[name=own], .markq input[name=why], .qlist input[name=why] { padding: 6px 10px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; }
-.askq .compose { margin-top: 0; align-items: stretch; }
-.askq .options { margin: 0; }
+.markq input[name=why], .qlist input[name=why] { padding: 6px 10px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; }
 .members .rows { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; }
 .members .rows li > a { flex: 1 1 120px; min-width: 0; }
 .members .rows .stamp.sm { margin-left: 0; }
+
+/* the council's message box: one box, its choices as small labels inside it */
+.onebox { border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; margin-top: 14px; }
+.onebox textarea { display: block; width: 100%; border: 0; background: transparent; padding: 12px 14px; resize: vertical; outline-offset: -3px; }
+.obar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px dashed var(--line); }
+.obar .btn { margin-left: auto; }
+.pill { position: relative; display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 10px 2px 12px; background: var(--bone); font-size: 13.5px; font-weight: 600; min-width: 0; max-width: 100%; }
+.pill i { font-style: normal; font-weight: 400; color: var(--quiet); }
+.pill select { width: auto; max-width: 150px; border: 0; background: transparent; padding: 2px 0; font-weight: 600; box-shadow: none; }
+.pill summary { list-style: none; cursor: pointer; padding: 2px 0; display: flex; gap: 6px; } .pill summary::-webkit-details-marker { display: none; }
+.pill summary::after { content: "\25BE"; }
+.pill summary b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.topick .pop { position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 30; min-width: 220px; padding: 10px 12px; --under: var(--ink); font-weight: 400; }
+.obar { position: relative; }
+.pill.topick { position: static; }
+.pill, .pill summary, .pill summary b, .topick .pop, .topick .pop label, .pill select { color: var(--ink); -webkit-text-fill-color: var(--ink); }
+.topick .pop { left: 10px; bottom: calc(100% + 6px); max-width: calc(100% - 20px); background: var(--bone); }
+.topick .pop .note { color: var(--quiet); -webkit-text-fill-color: var(--quiet); }
+
+/* a member's questions: one row with a button; the question opens in a small window. The card where the rounds stop. */
+.qrow, .endcard { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; border: var(--bw) solid var(--ink); border-radius: var(--brad); padding: 8px 12px; margin-top: 10px; }
+.qrow { background: color-mix(in srgb, var(--gold) 28%, var(--bone)); }
+.endcard { background: #FFFAF0; padding: 12px 14px; }
+.qrow p, .endcard p { margin: 0; flex: 1 1 220px; min-width: 0; }
+.endcard small { color: var(--quiet); }
+.askwin { width: min(520px, 92vw); }
+.askwin .q { font-size: 18px; margin: 8px 0 10px; }
+.askwin input[name=own] { width: 100%; padding: 7px 10px; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; margin: 8px 0 12px; }
+.markq .tick { display: inline-flex; align-items: center; border: 2px solid var(--ink); border-radius: 99px; padding: 2px 12px; font-size: 13.5px; cursor: pointer; background: var(--bone); }
+.markq .tick input { position: absolute; opacity: 0; pointer-events: none; }
+.markq .tick:has(input:checked) { background: var(--gold); font-weight: 800; }
+.markq .tick:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }

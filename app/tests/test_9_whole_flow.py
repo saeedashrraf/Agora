@@ -84,9 +84,10 @@ def test_whole_flow(agora):
     agora.post(f"/councils/{cid}/start"); agora.quiet()
     page = agora.get(f"/councils/{cid}?view=discussion").text
     assert "written without seeing each other" in page and "Vote cast here" in page, page[-3000:]
-    assert "the discussion ended" in page                         # it ran until no member had more to add
+    assert "No member has anything more to add" in page          # it ran until no member had more to add, and waits
     agora.post(f"/councils/{cid}/say", data={"conversation_id": "1", "text": "What about Mondays?"}); agora.quiet()
     agora.post(f"/councils/{cid}/round"); agora.quiet()
+    agora.post(f"/councils/{cid}/end")
     page = agora.get(f"/councils/{cid}?view=outcome").text
     assert "Start small" in page
     agora.post(f"/councils/{cid}/point", data={"index": "0", "decision": "accept"})

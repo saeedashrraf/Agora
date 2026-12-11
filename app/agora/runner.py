@@ -308,7 +308,7 @@ def run_round(council_id: int, restart: bool = False) -> None:
 async def _run(council_id: int) -> None:
     """One loop: all members think at once; Agora collects their questions and
     waits for the owner; the turns are posted one by one; the next round starts.
-    It ends by itself when no member has anything to add."""
+    When no member has anything to add, the rounds stop and wait for the owner."""
     while True:
         found = councils.get(council_id)
         if not found or found["state"] != "Running" or found["run"] != "Running":
@@ -320,10 +320,11 @@ async def _run(council_id: int) -> None:
             return tell(found["project_id"])
         if all(t["status"] in ("spoken", "failed") for t in turns):          # the round is over, or none has begun
             if found["round"] >= store.setting("council_rounds", config.COUNCIL_ROUNDS) and not found["force"]:
-                return await end_discussion(council_id, f"Agora ended the discussion after {found['round']} rounds. "
-                                                        "Ask for a new round to go on.")
-            if not councils.begin_round(council_id):
-                return await end_discussion(council_id, "No member has anything more to add, so the discussion ended.")
+                councils.rest(council_id, f"Agora stopped after {found['round']} rounds. End the discussion, or ask for a new round.")
+                return tell(found["project_id"])
+            if not councils.begin_round(council_id):                         # it waits for the owner
+                councils.rest(council_id, "No member has anything more to add. End the discussion, or write to the council to go on.")
+                return tell(found["project_id"])
         elif any(t["status"] == "none" for t in turns):
             await asyncio.gather(*[_think(found, t) for t in turns if t["status"] == "none"])
         elif any(t["status"] == "asking" for t in turns):

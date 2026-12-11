@@ -61,18 +61,25 @@
 </div></details>
 {% endmacro %}
 
-{% macro ask_card(q, waiting, back="") %}
-<form class="ask slab askq" method="post" action="/councils/{{ q.council_id }}/answer"><input type="hidden" name="question_id" value="{{ q.id }}">
-  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
-  <p class="mut">Agora collected {{ waiting }} question{{ "s" if waiting != 1 }} for you. This one is from {{ q.member }}; your answer goes only to {{ q.member }}.</p>
-  <p><b>{{ q.member }} asks you:</b> {{ q.question }}</p>
-  <div class="options">{% for o in q.options %}<button class="btn small" name="text" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
-  <div class="compose"><input name="own" placeholder="Or your own answer" aria-label="Your own answer"><button class="btn small">Answer</button></div>
-  <fieldset class="markq"><legend>Was this question necessary? Members learn from your mark.</legend>
-    <label class="opt"><input type="radio" name="mark" value="necessary"> Necessary</label>
-    <label class="opt"><input type="radio" name="mark" value="unnecessary"> Unnecessary</label>
-    <input name="why" placeholder="Why, in a few words" aria-label="Why it was or was not necessary"></fieldset>
-</form>
+{% macro ask_row(qs, back="") %}{% set q = qs[0] %}{% set n = qs|length %}
+<div class="qrow"><p><b>{{ q.member }}</b> has {{ n }} question{{ "s" if n != 1 }} for you</p>
+  <button type="button" class="btn small pri" data-open="ask-{{ q.agent_id }}">Answer</button></div>
+<dialog id="ask-{{ q.agent_id }}" class="slab win askwin" aria-labelledby="ask-{{ q.agent_id }}-t">
+  <form method="post" action="/councils/{{ q.council_id }}/answer"><input type="hidden" name="question_id" value="{{ q.id }}">
+    {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <h3 id="ask-{{ q.agent_id }}-t">{{ q.member }} asks you{% if n > 1 %} <small class="mut">1 of {{ n }}</small>{% endif %}</h3>
+    <p class="q">{{ q.question }}</p>
+    <div class="options">{% for o in q.options %}<button class="btn small" name="text" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
+    <input name="own" placeholder="Or your own answer" aria-label="Your own answer">
+    <fieldset class="markq"><legend>Was it necessary to ask? Members learn from your mark.</legend>
+      <label class="tick"><input type="radio" name="mark" value="necessary"> Necessary</label>
+      <label class="tick"><input type="radio" name="mark" value="unnecessary"> Unnecessary</label>
+      <input name="why" placeholder="Why, in a few words" aria-label="Why it was or was not necessary"></fieldset>
+    <p class="note">Your answer goes only to {{ q.member }}. Pick an option to answer with it at once.</p>
+    <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Later</button>
+      <button class="btn pri">{{ "Answer and next" if n > 1 else "Answer" }}</button></p>
+  </form>
+</dialog>
 {% endmacro %}
 
 {% macro conv_boxes(council) %}

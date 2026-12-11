@@ -7,12 +7,81 @@
 // looking at holds no line open: Chrome allows only six per site, so idle tabs
 // must not make the next page wait. It catches up when you come back to it.
 var lines = {};
+
+// Bring a live part up to date without rebuilding it: what is unchanged stays
+// as it is (so text being typed, focus, and open menus are kept), what is new
+// is added, what changed is replaced, and what is gone is removed.
+function morph(old, fresh) {
+  var a = old.firstChild, b = fresh.firstChild;
+  while (b) {
+    var nextB = b.nextSibling;
+    if (!a) { old.appendChild(b); }
+    else if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName || (a.id || "") !== (b.id || "")) {
+      var later = b.id ? a.nextSibling : null;            // is it further down? then what lies between is gone
+      while (later && !(later.nodeType === 1 && later.nodeName === b.nodeName && later.id === b.id)) later = later.nextSibling;
+      if (later) { while (a !== later) { var drop = a; a = a.nextSibling; old.removeChild(drop); } continue; }
+      old.insertBefore(b, a); b = nextB; continue;        // else it is new here
+    }
+    else if (a.nodeType === 1) {
+      if (!a.isEqualNode(b)) {
+        Array.prototype.slice.call(a.attributes).forEach(function (at) {
+          if (!b.hasAttribute(at.name) && !(at.name === "open" && a.nodeName === "DETAILS")) a.removeAttribute(at.name);
+        });
+        Array.prototype.forEach.call(b.attributes, function (at) {
+          if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
+        });
+        if (a.nodeName !== "TEXTAREA") morph(a, b);      // a text box keeps what is being typed
+      }
+      a = a.nextSibling;
+    }
+    else { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; a = a.nextSibling; }
+    b = nextB;
+  }
+  while (a) { var gone = a; a = a.nextSibling; old.removeChild(gone); }
+}
+
+// A short sound when a message arrives, another when something waits for you.
+// It is on unless switched off in Settings for all projects (kept per device).
+function counts(p) { return {said: p.querySelectorAll(".talkbox [id^=t], .turn").length, waits: p.querySelectorAll(".qrow, .endcard, .ask").length}; }
+var sounder = null;
+function tone(notes) {
+  try {
+    if (localStorage.getItem("agora-sound") === "off") return;
+    sounder = sounder || new (window.AudioContext || window.webkitAudioContext)();
+    notes.forEach(function (hz, i) {
+      var osc = sounder.createOscillator(), vol = sounder.createGain(), at = sounder.currentTime + i * 0.13;
+      osc.frequency.value = hz; osc.connect(vol); vol.connect(sounder.destination);
+      vol.gain.setValueAtTime(0.0001, at); vol.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
+      vol.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+      osc.start(at); osc.stop(at + 0.13);
+    });
+  } catch (e) { /* no sound on this device */ }
+}
+function chime(before, after) {
+  if (after.waits > before.waits) tone([523, 784]);
+  else if (after.said > before.said) tone([660]);
+}
+document.addEventListener("change", function (e) {
+  if (e.target.id !== "sound-switch") return;
+  try { localStorage.setItem("agora-sound", e.target.checked ? "on" : "off"); } catch (x) {}
+  if (e.target.checked) tone([660]);
+});
+document.addEventListener("DOMContentLoaded", function () {
+  var box = document.getElementById("sound-switch");
+  try { if (box) box.checked = localStorage.getItem("agora-sound") !== "off"; } catch (x) {}
+});
+
 function refresh(url) {
   lines[url].parts.forEach(function (p) {
     if (p.querySelector("details.rm[open]")) return;  // a menu is open: leave it be
     fetch(p.dataset.refresh).then(function (r) { return r.ok ? r.text() : null; }).then(function (html) {
       if (html === null) return;
-      p.innerHTML = html;
+      var before = counts(p);
+      var fresh = document.createElement("template");
+      fresh.innerHTML = html;
+      morph(p, fresh.content);
+      chime(before, counts(p));
+      toLabels();
       htmx.process(p);  // buttons in the fresh copy that post with HTMX
       if (p.matches("header.bar")) copyRunButtons();
       if (typeof calmTitles === "function") calmTitles();
@@ -165,3 +234,19 @@ document.addEventListener("submit", function (e) {
   var wait = e.target.dataset && e.target.dataset.wait, b = wait && e.target.querySelector("button");
   if (b) { b.textContent = wait; setTimeout(function () { b.disabled = true; }, 0); }
 });
+
+// The council's message box: the To label names the members ticked.
+function toLabels() {
+  document.querySelectorAll(".topick").forEach(function (box) {
+    var names = Array.prototype.map.call(box.querySelectorAll("input:checked"), function (i) { return i.dataset.name; });
+    var label = box.querySelector("summary b");
+    label.textContent = names.length ? names.join(", ") : label.dataset.all;
+  });
+}
+document.addEventListener("change", function (e) { if (e.target.closest && e.target.closest(".topick")) toLabels(); });
+
+// After an answer, the same member's next question opens by itself.
+(function () {
+  var win = /^#ask-\d+$/.test(location.hash) && document.querySelector("dialog" + location.hash);
+  if (win && win.showModal) { document.body.appendChild(win); win.showModal(); history.replaceState(null, "", location.pathname + location.search); }
+})();

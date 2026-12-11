@@ -1,4 +1,4 @@
-{% from "_ui.html" import confirm, ask_card, conv_boxes %}
+{% from "_ui.html" import confirm, ask_row, conv_boxes %}
 <nav class="threecards" aria-label="Council views">
   <a class="slab card {{ 'on' if view == 'setup' }}" href="?view=setup"><h2>Setup</h2>
     <p>{{ council.members|length }} members{{ ", a moderator" if council.moderator }}. {{ council.way }}.</p>
@@ -124,7 +124,6 @@
     {% if paths|length > 1 %}<form class="pathmenu" method="post" action="/councils/{{ council.id }}/path"><label>Path
       <select name="path_id" onchange="this.form.submit()">{% for p in paths %}<option value="{{ p.id }}" {{ "selected" if p.id == council.path_id }}>{{ p.name }}</option>{% endfor %}</select></label></form>{% endif %}
     <p class="note phase">{{ phase }}</p>
-    {% if ask_now %}{{ ask_card(ask_now, council.questions|length) }}{% endif %}
     {% set round = namespace(n=-1) %}
     {% for t in talk %}
     {% if t.round != round.n %}{% set round.n = t.round %}<p class="roundmark">Round {{ t.round }}{% if t.round %}: turns written without seeing each other{% endif %}</p>{% endif %}
@@ -145,24 +144,33 @@
       {% if t.lonely %}<p class="fail">No one else is in this conversation, so no one received this.</p>{% endif %}
     </div>
     {% endif %}
-    {% else %}<p class="note">No message yet.</p>{% endfor %}
+    {% else %}{% if not asks_by %}<p class="note">No message yet.</p>{% endif %}{% endfor %}
+    {% for qs in asks_by %}{{ ask_row(qs) }}{% endfor %}
+    {% if council.resting %}
+    <div class="endcard"><p><b>No member has anything more to add.</b><br><small>End the discussion and Agora suggests the result. Or go on: write to the council, or ask for a new round.</small></p>
+      <form method="post" action="/councils/{{ council.id }}/round"><button class="btn small">New round with everyone</button></form>
+      <form method="post" action="/councils/{{ council.id }}/end" data-wait="Ending…"><button class="btn small pri">End the discussion</button></form></div>
+    {% elif council.state == "Ended" %}{% set pts = council.outcome or [] %}
+    <div class="endcard"><p><b>{% if council.confirmed %}You confirmed the result: {{ pts|length }} point{{ "s" if pts|length != 1 }}.{% else %}Agora suggests {{ pts|length }} point{{ "s" if pts|length != 1 }} as the result.{% endif %}</b><br>
+      <small>{{ pts|selectattr("state", "equalto", "agree")|list|length }} agreed, {{ pts|selectattr("state", "equalto", "differ")|list|length }} where members differ, {{ pts|selectattr("state", "equalto", "open")|list|length }} left undecided</small></p>
+      <form method="post" action="/councils/{{ council.id }}/round"><button class="btn small">New round with everyone</button></form>
+      <a class="btn small pri" href="?view=outcome">{{ "See the result" if council.confirmed else "Review the result" }}</a></div>
+    {% endif %}
     {% if council.conversations %}
-    <form class="compose-box" method="post" action="/councils/{{ council.id }}/say">
-      <div class="pair">
-        <label>In <select name="conversation_id">{% for c in council.conversations %}<option value="{{ c.id }}" {{ "selected" if c.id == (draft.conversation or conv) }}>{{ c.name }}</option>{% endfor %}</select></label>
-        <label>Write as <select name="as_agent"><option value="">You</option>{% for s in council.members %}<option value="{{ s.id }}" {{ "selected" if s.id == draft.as }}>{{ s.name }}</option>{% endfor %}</select></label>
+    <form id="say" class="compose-box onebox" method="post" action="/councils/{{ council.id }}/say">
+      <textarea name="text" rows="2" required placeholder="Write to the council. The members it is for answer in the next round." aria-label="Your message">{{ draft.text or "" }}</textarea>
+      <div class="obar">
+        <label class="pill"><i>In</i><select name="conversation_id" aria-label="The conversation">{% for c in council.conversations %}<option value="{{ c.id }}" {{ "selected" if c.id == (draft.conversation or conv) }}>{{ c.name }}</option>{% endfor %}</select></label>
+        <details class="pill topick"><summary><i>To</i> <b data-all="All members">All members</b></summary>
+          <div class="pop slab">{% for s in council.members %}<label class="opt"><input type="checkbox" name="to" value="{{ s.id }}" data-name="{{ s.name }}"> {{ s.name }}</label>{% endfor %}
+            <p class="note">Tick none to reach every member of the conversation.</p></div></details>
+        <label class="pill"><i>As</i><select name="as_agent" aria-label="Write as"><option value="">You</option>{% for s in council.members %}<option value="{{ s.id }}" {{ "selected" if s.id == draft.as }}>{{ s.name }}</option>{% endfor %}</select></label>
+        <button class="btn pri">Send</button>
       </div>
-      <details class="addbox"><summary>Only for some members</summary>
-        {% for s in council.members %}<label class="opt"><input type="checkbox" name="to" value="{{ s.id }}"> {{ s.name }}</label>{% endfor %}
-        <p class="note">Tick none to reach every member of the conversation.</p></details>
-      <div class="compose"><textarea name="text" rows="2" required placeholder="Write to the council. The members it is for answer in the next round." aria-label="Your message">{{ draft.text or "" }}</textarea><button class="btn pri">Send</button></div>
     </form>{% endif %}
     {% if council.state == "Setup" %}<form method="post" action="/councils/{{ council.id }}/start"><button class="btn pri">Start the discussion</button></form>
-    {% else %}
-    <span class="acts">
-      <form method="post" action="/councils/{{ council.id }}/round"><button class="btn">New round with everyone</button></form>
-      {% if council.state == "Running" %}<form method="post" action="/councils/{{ council.id }}/end"><button class="btn">End the discussion early</button></form>
-      {% else %}<a class="btn pri" href="?view=outcome">See the result</a>{% endif %}</span>
+    {% elif council.state == "Running" and not council.resting %}
+    <form method="post" action="/councils/{{ council.id }}/end" data-wait="Ending…"><button class="btn small ghost">End the discussion early</button></form>
     {% endif %}
     <p class="note"><a href="/questions">Every question members asked, with your marks</a></p>
   </section>
@@ -188,7 +196,7 @@
 <ul class="points">
 {% for p in council.outcome %}
 <li><details class="slab"><summary><span class="name">{{ p.text }} <small>Raised by {{ p.raised_by }}</small></span>
-  <span class="stamp {{ {'agree': 'done', 'differ': 'bad', 'open': 'you'}[p.state] if p.state in ('agree','differ','open') else 'off' }}">{{ {"agree": "Agree", "differ": "Differ", "open": "Open question", "yours": "Your point"}.get(p.state, p.state) }}</span>
+  <span class="stamp {{ {'agree': 'done', 'differ': 'bad', 'open': 'you'}[p.state] if p.state in ('agree','differ','open') else 'off' }}">{{ {"agree": "Agree", "differ": "Differ", "open": "Left undecided", "yours": "Your point"}.get(p.state, p.state) }}</span>
   <span class="stamp {{ 'done' if p.decided else 'off' }}">{{ p.decided or "Not decided" }}</span></summary>
   <ul>{% for v in p.votes %}<li>{{ v.member }}: <b>{{ v.vote }}</b>. {{ v.reason }}</li>{% else %}<li class="mut">No vote.</li>{% endfor %}</ul>
   <p><a href="?view=discussion">The members' own words</a></p>

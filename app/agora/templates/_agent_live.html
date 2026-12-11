@@ -13,7 +13,7 @@
 {% endmacro %}
 
 {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
-{% if member_asks %}{% from "_ui.html" import ask_card %}{% for q in member_asks %}{{ ask_card(q, member_asks|length, "/agents/" ~ agent.id) }}{% endfor %}{% endif %}
+{% if member_asks %}{% from "_ui.html" import ask_row %}{{ ask_row(member_asks, "/agents/" ~ agent.id) }}{% endif %}
 {% if council_talk %}
 <details class="slab intalk"><summary>In {{ council.name }}: {{ council_talk|length }} messages from the council</summary>
   {% for t in council_talk %}<p class="said"><b>{{ t.speaker or t.as_name or "You" }}</b> <small class="mut">{{ t.conv }}, round {{ t.round }}</small><br>{{ t.text }}</p>{% endfor %}

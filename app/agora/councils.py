@@ -53,7 +53,8 @@ def get(council_id: int) -> dict | None:
                        if not out["hears"].get(s["id"])]
     out["asks"] = len(out["questions"])
     undecided = sum(1 for p in (out["outcome"] or []) if not p.get("decided"))
-    out["waiting"] = out["asks"] + (0 if out["confirmed"] else undecided or int(out["state"] == "Ended"))
+    out["resting"] = bool(out["resting"]) and out["state"] == "Running"
+    out["waiting"] = out["asks"] + int(out["resting"]) + (0 if out["confirmed"] else undecided or int(out["state"] == "Ended"))
     return out
 
 
@@ -361,6 +362,15 @@ def add_turn(council_id: int, conversation_id: int, seat_id: int, text: str, mod
 
 # ---------- the round Agora runs
 
+def rest(council_id: int, why: str) -> None:
+    """The rounds stop and wait for the owner, who goes on or ends the discussion."""
+    with connect() as con:
+        resting = con.execute("select resting from councils where id = ?", (council_id,)).fetchone()[0]
+        con.execute("update councils set resting = 1 where id = ?", (council_id,))
+    if not resting:
+        agora_line(council_id, why)
+
+
 def under_way() -> list[int]:
     with connect() as con:
         return [r[0] for r in con.execute("select id from councils where state = 'Running' and run = 'Running' and round > 0")]
@@ -397,7 +407,8 @@ def begin_round(council_id: int) -> bool:
         return False
     with connect() as con:
         con.execute("delete from drafts where council_id = ?", (council_id,))
-        con.execute("update councils set round = round + 1, turns = ?, force = 0 where id = ?", (json.dumps(turns), council_id))
+        con.execute("update councils set round = round + 1, turns = ?, force = 0, resting = 0 where id = ?",
+                    (json.dumps(turns), council_id))
     return True
 
 
@@ -516,7 +527,7 @@ def new_round(council_id: int) -> None:
 def end(council_id: int, outcome_text: str) -> None:
     points = prompts.parse(outcome_text).get("points", [])
     with connect() as con:
-        con.execute("update councils set state = 'Ended', ended_at = datetime('now'), outcome = ?, confirmed = 0"
+        con.execute("update councils set state = 'Ended', ended_at = datetime('now'), outcome = ?, confirmed = 0, resting = 0"
                     " where id = ?", (json.dumps(points), council_id))
         _clear(con, council_id, 0)
         con.execute("update agents set state = 'Done' where council_id = ?", (council_id,))
