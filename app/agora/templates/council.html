@@ -7,7 +7,7 @@
 <p class="lead">{{ council.ask }}</p>
 {% if council.ask_rest %}<details class="addbox askmore"><summary>The whole question</summary><div class="clip">{{ council.ask_rest }}</div></details>{% endif %}
 <p class="wayline">Way of discussing: <a class="stamp go" href="/councils/{{ council.id }}?view=setup&sub=way" title="{{ council.definition }}">{{ council.way }}</a></p>
-<div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?view={{ view }}&conv={{ conv }}{% if seat %}&seat={{ seat.id }}&tab={{ tab }}{% endif %}&part=live">
+<div data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?view={{ view }}&sub={{ sub }}&conv={{ conv }}{% if seat %}&seat={{ seat.id }}&tab={{ tab }}{% endif %}&part=live">
   {% include "_council_live.html" %}
 </div>
 {% endblock %}

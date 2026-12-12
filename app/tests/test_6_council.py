@@ -98,6 +98,7 @@ def test_CL01_CL02_three_tabs_setup_discussion_outcome_and_setup_shows_one_part_
     assert 'id="canvas"' in page and 'id="way"' not in page and 'id="files"' not in page          # it opens on Members, alone
     way = agora.get(f"/councils/{council}?view=setup&sub=way").text
     assert 'id="way"' in way and 'id="canvas"' not in way
+    assert "view=setup&sub=way&" in way.split('data-refresh="')[-1].split('"')[0].replace("&amp;", "&")     # a live update stays on this part
     assert 'id="files"' in agora.get(f"/councils/{council}?view=setup&sub=files").text
     state = agora.get(f"/councils/{council}?view=discussion").text.split('id="state"')[1].split("</section>")[0]
     assert "round 1" in state and "Has a question" in state                             # the conversation's round and state
