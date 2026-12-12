@@ -26,6 +26,8 @@ class Reply:
     cache_write: int = 0      # tokens put in the prompt cache
     cache_read: int = 0       # tokens read back from the prompt cache
     looked_up: list[dict] = field(default_factory=list)  # {kind, label, target}
+    form: dict | None = None  # the filled-in form, when one was asked for and the provider held the model to it
+    session: str | None = None  # the provider's id to continue this conversation from, when a session was asked for
 
     @property
     def tokens(self) -> int:
@@ -243,9 +245,11 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
         name = re.search(r"You are (\w+)", system)
         who = name.group(1) if name else "A member"
         point = re.search(r"Question: (.+)", system)
-        mine = [n for n, m in enumerate(messages) if m["sender"] == "agent"]
+        mine = [n for n, m in enumerate(messages) if m["sender"] == "agent" and not m["text"].startswith("ASK:")]
         since = [m["text"] for m in messages[mine[-1] + 1:-1]] if mine else []
-        if f"[ask {who}]" in system and "Round 1," in last and "The person answered you" not in last:
+        if f"[chatty {who}]" in system and mine:             # a member that forgets the first word
+            text = "Yes, nothing to share anymore."
+        elif f"[ask {who}]" in system and "Round 1," in last and "The person answered you" not in last:
             text = "ASK: Open on Sundays? | Yes | No"
         elif not mine:
             text = f"{who} here. I think we should start small."
@@ -256,7 +260,9 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
         elif any(t.startswith("The person") for t in since):
             text = f"{who} again. Noted: " + next(t for t in reversed(since) if t.startswith("The person")).split(": ", 1)[-1]
         else:
-            text = prompts.PASS
+            text = "PASS"
+        if not text.startswith(("ASK:", "PASS", "Yes, nothing")):
+            text = "ADD\n" + text
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
     elif mode == "moderator":
         text = "Let us hear where you differ."
@@ -293,10 +299,38 @@ class StandIn:
     model, so what it says is canned and not a real understanding."""
 
     name = "stand-in"
+    sessions = True
+    kept: dict[str, list[dict]] = {}       # its sessions, by id
+    sent: list[int] = []                   # how many messages each session call carried, for the tests
 
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
-                       look: bool = False, work: bool = False) -> Reply:
+                       look: bool = False, work: bool = False, form: dict | None = None,
+                       session: dict | None = None) -> Reply:
+        if session is not None:                             # a session of its own: it keeps what it was sent, as a provider would
+            if "[no session]" in system:
+                raise ProviderError("The stand-in was asked to refuse sessions.")
+            if session.get("id") and session["id"] not in self.kept:
+                raise ProviderError("The stand-in has no such session.")
+            held = self.kept.get(session.get("id"), []) + messages
+            self.sent.append(len(messages))
+            reply = await self._plain(system, held, model, effort, folder, look, work, form)
+            before = _count(system, held[:-len(messages)]) if session.get("id") else 0
+            # as a provider would count it: what it already held is read from its cache, only the rest is new input
+            reply.cache_read, reply.tokens_in = before, reply.tokens_in - before
+            reply.session = f"stand-in-{len(self.kept) + 1}"
+            self.kept[reply.session] = held + [{"sender": "agent", "text": reply.text}]
+            return reply
+        return await self._plain(system, messages, model, effort, folder, look, work, form)
+
+    async def _plain(self, system, messages, model, effort=None, folder=None, look=False, work=False, form=None) -> Reply:
+        if form and "[no form]" not in system:              # held to the form: the kind is one of its three
+            reply = await self._plain(system, messages, model, effort, folder, look, work)
+            asks = prompts.asks(reply.text)
+            kind, text = prompts.marked(reply.text)
+            reply.form = {"kind": "ask" if asks else kind or "add", "text": "" if asks or kind == "pass" else text,
+                          "questions": re.findall(r"^ASK:\s*(.+)$", reply.text, re.M)}
+            return reply
         # AGORA_STANDIN_DELAY holds each answer back, so Pause and Stop can be tried on a call in flight.
         await asyncio.sleep(float(os.environ.get("AGORA_STANDIN_DELAY", "0")))
         last = messages[-1]["text"] if messages else ""
@@ -353,10 +387,12 @@ class ClaudePlan:
     it can never change anything."""
 
     name = "claude-plan"
+    sessions = True                        # it can continue a conversation it already has
 
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
-                       look: bool = False, work: bool = False) -> Reply:
+                       look: bool = False, work: bool = False, form: dict | None = None,
+                       session: dict | None = None) -> Reply:
         try:
             from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, HookMatcher,
                                           ResultMessage, TextBlock, ToolUseBlock, query)
@@ -370,7 +406,10 @@ class ClaudePlan:
             system_prompt=system,
             model=model,
             effort=effort or None,
-            max_turns=40 if work else 12 if look else 1,
+            # with a form, Claude hands its answer in through a tool call of its own, which takes turns
+            max_turns=40 if work else 12 if look else 4 if form else 1,
+            output_format={"type": "json_schema", "schema": form} if form else None,
+            resume=session["id"] if session and session.get("id") else None,     # its session, kept on this computer
             allowed_tools=WORK_TOOLS if work else LOOK_TOOLS if look else [],
             disallowed_tools=[t for t in NO_TOOLS if not (work and t in WORK_TOOLS)],
             cwd=folder if look and folder else None,
@@ -379,7 +418,8 @@ class ClaudePlan:
         )
         texts, looked_up, reply = [], [], Reply(text="")
         try:
-            async for message in query(prompt=_as_one_prompt(messages), options=options):
+            async for message in query(prompt=_news(messages) if options.resume else
+                                       _as_one_prompt(messages, prompts.mode_of(system) not in ("member", "moderator")), options=options):
                 if isinstance(message, AssistantMessage):
                     said = [b.text for b in message.content if isinstance(b, TextBlock)]
                     if said:
@@ -397,13 +437,24 @@ class ClaudePlan:
                     reply.cache_read = int(usage.get("cache_read_input_tokens", 0))
                     if getattr(message, "result", None):
                         texts.append(message.result)
+                    reply.session = message.session_id if session is not None else None
+                    if form and not message.is_error and isinstance(message.structured_output, dict):
+                        reply.form = message.structured_output
         except Exception as error:  # the SDK raises several kinds; all mean "no answer"
             raise ProviderError(f"Claude did not answer: {error}") from error
-        if not texts:
+        if not texts and not reply.form:
             raise ProviderError("Claude returned no text.")
-        reply.text = texts[-1]          # its last words; earlier ones were said while looking
+        reply.text = texts[-1] if texts else json.dumps(reply.form)          # its last words; earlier ones were said while looking
         reply.looked_up = looked_up
         return reply
+
+
+def _news(messages: list[dict]) -> str:
+    """What reached an agent since its last turn, as one text for its session."""
+    if len(messages) == 1:
+        return messages[0]["text"]
+    return "Since your last turn:\n\n" + "\n\n".join(m["text"] for m in messages[:-1]) + \
+        f"\n\nThe person now says:\n{messages[-1]['text']}"
 
 
 def _inside(folder: str):
@@ -444,16 +495,17 @@ def _looked_up(tool: str, given: dict, folder: str | None) -> dict | None:
     return None
 
 
-def _as_one_prompt(messages: list[dict]) -> str:
+def _as_one_prompt(messages: list[dict], json_only: bool = True) -> str:
     """The SDK takes one prompt, so earlier turns are written out above the
-    latest one, each marked with who said it."""
+    latest one, each marked with who said it. A council's member is not told
+    to write JSON: its turn is a form the provider holds it to, or plain words."""
     if len(messages) == 1:
         return messages[0]["text"]
     who = {"owner": "The person", "agent": "You"}
     earlier = "\n\n".join(f"{who[m['sender']]} said:\n{m['text']}" for m in messages[:-1])
     return (f"The conversation so far:\n\n{earlier}\n\n"
-            f"The person now says:\n{messages[-1]['text']}\n\n"
-            "Answer as your instructions say, in JSON only.")
+            f"The person now says:\n{messages[-1]['text']}" +
+            ("\n\nAnswer as your instructions say, in JSON only." if json_only else ""))
 
 
 def get(model: str | None = None):
@@ -523,28 +575,101 @@ class KeyProvider:
     """OpenAI or Gemini through its API, with the owner's key. These agents talk;
     they do not read or write files."""
 
+    sessions = True
+
     def __init__(self, provider: str, key: str):
         self.name, self._key = provider, key
 
     async def complete(self, system: str, messages: list[dict], model: str, effort: str | None = None,
-                       folder: str | None = None, look: bool = False, work: bool = False) -> Reply:
+                       folder: str | None = None, look: bool = False, work: bool = False, form: dict | None = None,
+                       session: dict | None = None) -> Reply:
         model_id = model.split("/", 1)[1]
+        if session is not None:
+            return await (self._openai_session if self.name == "openai" else self._gemini_session)(
+                system, messages, model_id, effort, form, session.get("id"))
+        def filled(text):                                    # the form the provider held the model to
+            try:
+                found = json.loads(text) if form else None
+            except ValueError:
+                found = None
+            return found if isinstance(found, dict) else None
         turns = [{"role": "assistant" if m["sender"] == "agent" else "user", "content": m["text"]} for m in messages]
         if self.name == "openai":
             body = {"model": model_id, "messages": [{"role": "system", "content": system}] + turns}
             if effort:
                 body["reasoning_effort"] = effort
+            if form:                                         # OpenAI's structured outputs
+                body["response_format"] = {"type": "json_schema", "json_schema": {"name": "turn", "strict": True, "schema": form}}
             found = await asyncio.to_thread(_http, "https://api.openai.com/v1/chat/completions", body,
                                             {"Authorization": f"Bearer {self._key}"})
             usage = found.get("usage", {})
             text = found["choices"][0]["message"]["content"] or ""
-            return Reply(text=text, tokens_in=usage.get("prompt_tokens", 0), tokens_out=usage.get("completion_tokens", 0))
+            return Reply(text=text, tokens_in=usage.get("prompt_tokens", 0), tokens_out=usage.get("completion_tokens", 0),
+                         form=filled(text))
         body = {"system_instruction": {"parts": [{"text": system}]},
                 "contents": [{"role": "model" if t["role"] == "assistant" else "user", "parts": [{"text": t["content"]}]}
                              for t in turns]}
+        if form:                                             # Gemini's structured output
+            body["generationConfig"] = {"responseMimeType": "application/json", "responseSchema": _gemini_schema(form)}
         found = await asyncio.to_thread(_http, f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent",
                                         body, {"x-goog-api-key": self._key})
         usage = found.get("usageMetadata", {})
         parts = (found.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
-        return Reply(text="".join(p.get("text", "") for p in parts), tokens_in=usage.get("promptTokenCount", 0),
-                     tokens_out=usage.get("candidatesTokenCount", 0))
+        text = "".join(p.get("text", "") for p in parts)
+        return Reply(text=text, tokens_in=usage.get("promptTokenCount", 0),
+                     tokens_out=usage.get("candidatesTokenCount", 0), form=filled(text))
+
+
+    async def _openai_session(self, system, messages, model_id, effort, form, previous) -> Reply:
+        """OpenAI's Responses API: the call names the response before it, and OpenAI,
+        which keeps them for 30 days, continues from there. Instructions are sent each time."""
+        turns = [{"role": "assistant" if m["sender"] == "agent" else "user", "content": m["text"]} for m in messages]
+        body = {"model": model_id, "instructions": system, "store": True,
+                "input": [{"role": "user", "content": _news(messages)}] if previous else turns}
+        if previous:
+            body["previous_response_id"] = previous
+        if effort:
+            body["reasoning"] = {"effort": effort}
+        if form:
+            body["text"] = {"format": {"type": "json_schema", "name": "turn", "strict": True, "schema": form}}
+        found = await asyncio.to_thread(_http, "https://api.openai.com/v1/responses", body,
+                                        {"Authorization": f"Bearer {self._key}"})
+        text = "".join(part.get("text", "") for item in found.get("output", []) if item.get("type") == "message"
+                       for part in item.get("content", []) if part.get("type") == "output_text")
+        usage = found.get("usage", {})
+        cached = (usage.get("input_tokens_details") or {}).get("cached_tokens", 0)
+        try:
+            filled = json.loads(text) if form else None
+        except ValueError:
+            filled = None
+        return Reply(text=text, tokens_in=max(usage.get("input_tokens", 0) - cached, 0), cache_read=cached,
+                     tokens_out=usage.get("output_tokens", 0), session=found.get("id"),
+                     form=filled if isinstance(filled, dict) else None)
+
+    async def _gemini_session(self, system, messages, model_id, effort, form, previous) -> Reply:
+        """Gemini's Interactions API: the call names the interaction before it, and Google,
+        which keeps them (a day on the free tier, up to 55 days when paid), continues from there.
+        The turn's form is not asked for here: the turn is read from its first word."""
+        body = {"model": model_id, "system_instruction": system,
+                "input": _news(messages) if previous else _as_one_prompt(messages, False)}
+        if previous:
+            body["previous_interaction_id"] = previous
+        found = await asyncio.to_thread(_http, "https://generativelanguage.googleapis.com/v1beta/interactions", body,
+                                        {"x-goog-api-key": self._key})
+        text = "".join(part.get("text", "") for step in found.get("steps", []) if step.get("type") == "model_output"
+                       for part in step.get("content", []) if part.get("type") == "text")
+        usage = found.get("usage", {})
+        cached = usage.get("total_cached_tokens", 0)
+        return Reply(text=text, tokens_in=max(usage.get("total_input_tokens", 0) - cached, 0), cache_read=cached,
+                     tokens_out=usage.get("total_output_tokens", 0), session=found.get("id"))
+
+
+def _gemini_schema(form):
+    """A JSON schema in Gemini's own spelling: type names in capitals, and no field it does not know."""
+    if isinstance(form, list):
+        return [_gemini_schema(x) for x in form]
+    if not isinstance(form, dict):
+        return form
+    return {k: v.upper() if k == "type" and isinstance(v, str) else
+            {name: _gemini_schema(x) for name, x in v.items()} if k == "properties" else _gemini_schema(v)
+            for k, v in form.items() if k != "additionalProperties"}

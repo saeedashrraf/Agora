@@ -355,7 +355,7 @@ def _agent_context(agent_id: int) -> dict:
     council = councils.get(found["council_id"]) if found["council_id"] else None
     sub = work.subtask(found["subtask_id"]) if found["subtask_id"] and found["mode"] == "work" else None
     mine = {c["id"] for c in council["conversations"] if agent_id in c["members"]} if council else set()
-    context.update(agent=found, messages=store.messages(agent_id), talk_open=talk_open(found),
+    context.update(agent=found, messages=store.messages(agent_id), costs=store.costs(agent_id=agent_id), talk_open=talk_open(found),
                    held=(held, store.level_name(*held)) if held else None,
                    requests=store.requests_for(agent_id), models=store.saved_models()[0],
                    member_asks=[q for q in council["questions"] if q["agent_id"] == agent_id] if council else [],

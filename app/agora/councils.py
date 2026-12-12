@@ -536,10 +536,12 @@ def add_turn(council_id: int, conversation_id: int, seat_id: int, text: str, mod
                           (conversation_id,)).fetchone()
         con.execute("delete from drafts where council_id = ? and agent_id = ? and conversation_id = ?",
                     (council_id, seat_id, conversation_id))
-        return con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, text, alone, path_id)"
+        made = con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, text, alone, path_id)"
                            " values (?, ?, ?, ?, ?, ?, ?, ?)",
                            (council_id, conversation_id, row["round"], seat_id, "moderator" if moderator else "agent",
                             text, int(not moderator), row["path_id"])).lastrowid
+    store.link_calls(seat_id, conversation_id, talk_id=made)       # the calls that led to this turn
+    return made
 
 
 # ---------- the round Agora runs

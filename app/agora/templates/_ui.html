@@ -97,3 +97,15 @@
       <ul class="chips">{% for s in loose %}<li class="chip"><a href="/agents/{{ s.id }}">{{ s.name }}</a></li>{% endfor %}</ul></div>{% endif %}
   </div>
 {% endmacro %}
+
+{% macro cost_box(c) %}{% if c %}
+<details class="rm cost"><summary title="What this turn cost">{% if c.turn.money %}${{ "%.4f"|format(c.turn.money) }}{% else %}{{ "{:,}".format(c.turn.tokens) }} tokens{% endif %}</summary><div class="pop slab">
+  <table class="costt"><caption>What this turn cost</caption>
+    <tr><th scope="col"></th><th scope="col">This turn</th><th scope="col">So far</th></tr>
+    {% for label, tokens, money in (("New input", "tokens_in", "money_in"), ("Cache written", "cache_write", "money_write"), ("Cache read", "cache_read", "money_read"), ("Output", "tokens_out", "money_out")) %}
+    <tr><th scope="row">{{ label }}</th>{% for part in (c.turn, c.so_far) %}<td>{{ "{:,}".format(part[tokens]) }}<small>${{ "%.4f"|format(part[money]) }}</small></td>{% endfor %}</tr>{% endfor %}
+    <tr class="sum"><th scope="row">Total</th>{% for part in (c.turn, c.so_far) %}<td>{{ "{:,}".format(part.tokens) }}<small>${{ "%.4f"|format(part.money) }}</small></td>{% endfor %}</tr>
+  </table>
+  <p class="note">Tokens, with their price under them. So far: this agent, in this conversation, up to this turn.{% if c.calls > 1 %} This turn took {{ c.calls }} calls.{% endif %}
+    {% if c.session == "continued" %}Session continued: only {{ c.sent }} new message{{ "s" if c.sent != 1 }} sent.{% elif c.session == "fresh" %}Session started fresh: all {{ c.sent }} message{{ "s" if c.sent != 1 }} sent.{% else %}No session: everything was sent.{% endif %}</p>
+</div></details>{% endif %}{% endmacro %}

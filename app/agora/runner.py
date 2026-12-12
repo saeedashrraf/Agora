@@ -13,7 +13,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from . import config, councils, prompts, providers, repo, say_back, steps, store, work
+from . import config, councils, prompts, providers, repo, say_back, sessions, steps, store, work
 from . import ways as discussing
 
 _turns: dict[int, asyncio.Task] = {}
@@ -109,12 +109,51 @@ def _tools(agent: dict) -> dict:
     return {"look": mode in ("work", "check", "whole")}
 
 
+async def say(agent: dict, system: str, messages: list[dict], conversation_id: int = 0, epoch: int = 0,
+              tail: int = 0, form: dict | None = None, **more):
+    """One turn of an agent. An agent that keeps a session continues it and is
+    sent only what is new; when the session no longer matches Agora's record, or
+    the provider cannot continue it, a fresh one starts from the record. Where a
+    provider's sessions fail, its agents are sent everything, as before.
+    tail: how many of the last messages are of this turn only, not of the record."""
+    provider, model = providers.get(agent["model"]), agent["model"]
+    async def ask(given, **how):                         # the turn as a form where the provider can; else plain words
+        if form:
+            try:
+                return await provider.complete(system, given, model, agent["effort"], form=form, **how, **more)
+            except providers.ProviderError:
+                pass
+        return await provider.complete(system, given, model, agent["effort"], **how, **more)
+    if agent["mode"] not in sessions.KEEP or not getattr(provider, "sessions", False) or provider.name in sessions.OFF:
+        return await ask(messages)
+    record = len(messages) - tail
+    where = (agent["id"], conversation_id, provider.name)
+    session, new = sessions.plan(*where, system, model, messages[:record], epoch, need_new=not tail)
+    continued = bool(session)
+    try:
+        try:
+            reply = await ask(new + messages[record:] if session else messages, session={"id": session})
+        except providers.ProviderError:
+            if not session:
+                raise
+            sessions.drop(agent["id"], conversation_id)    # it could not be continued: a fresh one, from the record
+            continued = False
+            reply = await ask(messages, session={"id": None})
+    except providers.ProviderError as error:              # no session at all with this provider: as before, and not tried again
+        reply = await ask(messages)
+        sessions.OFF[provider.name] = str(error)
+        return reply
+    sessions.keep(*where, reply.session, system, model, messages[:record], record, epoch)
+    reply.kept = "continued" if session and continued else "fresh"      # shown with what the turn cost
+    reply.carried = len(new) + tail if session and continued else len(messages)
+    return reply
+
+
 async def _work(agent_id: int) -> None:
     agent = store.get_agent(agent_id)
     try:
-        reply = await providers.get(agent["model"]).complete(
-            _instructions(agent), store.messages(agent_id), agent["model"], agent["effort"],
-            folder=agent["project_folder"], **_tools(agent))
+        reply = await say(agent, _instructions(agent), store.messages(agent_id),
+                          folder=agent["project_folder"], **_tools(agent))
     except asyncio.CancelledError:
         raise  # Stop: nothing is kept; stop() puts the message back in the send box
     except providers.ProviderError as error:
@@ -133,6 +172,7 @@ async def _answered(agent: dict, reply) -> None:
     message_id = store.add_message(agent_id, "agent", reply.text, kind=kind,   # stored unchanged
                                    looked_up=reply.looked_up)
     store.add_spend(agent_id, reply)
+    store.link_calls(agent_id, message_id=message_id)
     if any(item["kind"] in ("wrote", "ran") for item in reply.looked_up):
         repo.commit(agent["project_id"], f"{agent['name']}: {agent['task_name']}", agent["name"],
                     agent_id=agent_id, message_id=message_id)
@@ -379,12 +419,14 @@ async def _think(found: dict, turn: dict) -> None:
     tell(found["project_id"])
     try:
         async with _places():
-            reply = await providers.get(seat["model"]).complete(councils.full_prompt(found, seat, conv), messages,
-                                                               seat["model"], seat["effort"])
+            reply = await say(seat, councils.full_prompt(found, seat, conv), messages, conv["id"], found["epoch"],
+                              tail=1, form=prompts.TURN)
     except providers.ProviderError as error:
         store.set_agent(seat["id"], "Failed", str(error))
         return councils.save_draft(found, seat["id"], conv["id"], "")
-    store.add_spend(seat["id"], reply)
+    store.add_spend(seat["id"], reply, conv["id"])
+    if reply.form:
+        reply.text = prompts.from_form(reply.form)
     now = councils.at(found["id"], conv["id"])
     if not now or now["epoch"] != found["epoch"]:
         return                                                               # the setup changed meanwhile
@@ -392,7 +434,10 @@ async def _think(found: dict, turn: dict) -> None:
     if questions:
         councils.ask(found, seat, conv["id"], told, reply.text, questions)
     else:
-        councils.save_draft(found, seat["id"], conv["id"], reply.text)
+        kind, text = prompts.marked(reply.text)
+        if not kind:                                     # neither ADD nor PASS: it goes idle, as with a pass
+            text = prompts.PASS
+        councils.save_draft(found, seat["id"], conv["id"], text)
     store.set_agent(seat["id"], "Asks you" if questions else "Ready")
     tell(found["project_id"])
 
@@ -449,18 +494,18 @@ async def _moderate(found: dict, conv: dict) -> None:
         return
     store.set_agent(mod["id"], "Thinking")
     tell(found["project_id"])
-    messages = [{"sender": "owner", "text": f"{t['speaker'] or t['as_name'] or 'The person'}: {t['text']}"}
+    messages = [{"sender": "agent", "text": t["text"]} if t["sender"] == "moderator" else
+                {"sender": "owner", "text": f"{t['speaker'] or t['as_name'] or 'The person'}: {t['text']}"}
                 for t in said if t["sender"] != "agora" and not t["passed"]]
     messages.append({"sender": "owner", "text": f"Your turn, round {found['round']}, in the conversation {conv['name']}."})
     try:
         async with _places():
-            reply = await providers.get(mod["model"]).complete(
-                (mod.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {found['question']}",
-                messages, mod["model"], mod["effort"])
+            reply = await say(mod, (mod.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {found['question']}",
+                              messages, conv["id"], found["epoch"], tail=1)
     except providers.ProviderError as error:
         return store.set_agent(mod["id"], "Failed", str(error))
+    store.add_spend(mod["id"], reply, conv["id"])
     councils.add_turn(found["id"], conv["id"], mod["id"], reply.text, moderator=True)
-    store.add_spend(mod["id"], reply)
     store.set_agent(mod["id"], "Spoke")
 
 

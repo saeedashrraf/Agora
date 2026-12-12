@@ -608,6 +608,36 @@ def test_CL37_marked_questions_are_kept_for_good_and_shown_to_members_as_example
     assert councils.question_record()[0]["mark"] == "necessary"
 
 
+@req("CL-24", "CL-36")
+def test_CL24_CL36_a_turn_starts_with_ADD_or_PASS_and_one_with_neither_is_a_pass(agora):
+    from agora import councils, prompts
+    assert prompts.marked("ADD\nStart on Monday.") == ("add", "Start on Monday.")
+    assert prompts.marked("add: Start on Monday.") == ("add", "Start on Monday.")
+    assert prompts.marked("PASS") == ("pass", prompts.PASS) and prompts.marked("Pass. Thanks all!") == ("pass", prompts.PASS)
+    assert prompts.marked("ADD") == ("pass", prompts.PASS)                              # nothing under it
+    assert prompts.marked("Ok I have nothing more to add") == (None, "Ok I have nothing more to add")
+    assert prompts.marked("Adding to that: no.")[0] is None and prompts.marked("Passing thought: yes.")[0] is None
+    assert prompts.from_form({"kind": "add", "text": "Start on Monday.", "questions": []}) == "ADD\nStart on Monday."
+    assert prompts.from_form({"kind": "pass", "text": "Nothing, thanks!", "questions": []}) == "PASS"       # the kind decides
+    assert prompts.from_form({"kind": "ask", "text": "", "questions": ["Open on Sundays? | Yes | No"]}) == "ASK: Open on Sundays? | Yes | No"
+    assert prompts.marked('{"kind": "pass", "text": "", "questions": []}') == ("pass", prompts.PASS)       # the form written as text
+    assert prompts.TURN["properties"]["kind"]["enum"] == ["add", "pass", "ask"]
+    from agora import providers
+    assert providers._gemini_schema(prompts.TURN)["properties"]["kind"] == {"type": "STRING", "enum": ["add", "pass", "ask"],
+                                                                           "description": prompts.TURN["properties"]["kind"]["description"]}
+    assert "additionalProperties" not in providers._gemini_schema(prompts.TURN)
+    step = planned(agora)
+    council = a_council(agora, step["tasks"][1]["id"], question="When do we launch? [chatty Builder] [no form]")
+    agora.post(f"/councils/{council}/start", data={})
+    agora.quiet()
+    found = councils.get(council)
+    said = [t for t in councils.talk(council) if t["sender"] == "agent"]
+    assert said[0]["text"].startswith("Builder here.") and "ADD" not in said[0]["text"]              # the word is not kept
+    assert not any("nothing to share" in t["text"] for t in said)       # the chatter is not posted: it is a pass
+    assert all(t["passed"] for t in said if t["round"] == 2)
+    assert found["round"] == 2 and found["resting"]                     # so it woke no one: the rounds stopped
+
+
 @req("CL-14", "CL-24", "CL-36")
 def test_CL14_CL24_CL36_each_conversation_is_its_own_discussion_with_its_own_rounds_and_result(agora):
     from agora import councils
@@ -755,3 +785,57 @@ def test_a_long_question_gets_a_short_title_and_the_rest_folds(agora):
     assert '<p class="lead">Which next step should we take?</p>' in page and "The whole question" in page
     assert "<h1>Council: Which next step should we take?</h1>" in page
     assert councils.short("Which day to launch?") == ("Which day to launch?", "")
+
+
+@req("N-33")
+def test_N33_an_agent_continues_its_session_is_sent_only_what_is_new_and_starts_fresh_when_the_record_changed(agora, monkeypatch):
+    from agora import councils, sessions, store
+    council = running(agora)                                                  # two rounds, then it waits
+    found = councils.get(council)
+    builder, conv = found["members"][0], found["conversations"][0]
+    kept = sessions.of(builder["id"])
+    assert len(kept) == 1 and (kept[0]["conversation_id"], kept[0]["provider"], kept[0]["busy"]) == (conv["id"], "stand-in", 0)
+    mine = [t["id"] for t in councils.talk(council) if t["agent_id"] == builder["id"]]
+    cost = store.costs(council_id=council)
+    assert cost[mine[0]]["session"] == "fresh" and cost[mine[1]]["session"] == "continued"
+    assert cost[mine[1]]["sent"] == 2                                         # the other member's turn and the round's question
+    agora.post(f"/councils/{council}/conversation", data={"name": "Side", "member": [str(builder["id"])], "from": "canvas"})
+    agora.quiet()
+    assert {s["conversation_id"] for s in sessions.of(builder["id"])} == {c["id"] for c in councils.get(council)["conversations"]}
+    agora.post(f"/councils/{council}/say", data={"conversation_id": str(conv["id"]), "text": "Think of Sundays."})
+    agora.quiet()
+    said = councils.talk(council, conv["id"])
+    noted = next(t for t in said if t["agent_id"] == builder["id"] and "Sundays" in t["text"])
+    assert store.costs(council_id=council)[noted["id"]]["session"] == "continued"
+    yours = next(t for t in said if t["sender"] == "owner")
+    agora.post(f"/councils/{council}/edit", data={"talk_id": str(yours["id"]), "text": "Think of Mondays."})
+    agora.quiet()                                                             # the record changed: a fresh session, from the record
+    again = next(t for t in councils.talk(council, conv["id"]) if t["agent_id"] == builder["id"] and "Mondays" in t["text"])
+    assert store.costs(council_id=council)[again["id"]]["session"] == "fresh"
+    monkeypatch.setattr(sessions, "OFF", {})
+    other = a_council(agora, 2, question="When do we launch? [no session]")  # a provider that cannot keep sessions
+    agora.post(f"/councils/{other}/start", data={})
+    agora.quiet()
+    assert "stand-in" in sessions.OFF and councils.get(other)["round"] == 2  # everything is sent, as before, and it runs
+    assert all(c["session"] == "" for c in store.costs(council_id=other).values())
+
+
+@req("N-34")
+def test_N34_each_turn_shows_what_it_cost_in_four_parts_for_the_turn_and_so_far(agora):
+    from agora import councils, store
+    council = running(agora)
+    found = councils.get(council)
+    builder = found["members"][0]
+    mine = [t["id"] for t in councils.talk(council) if t["agent_id"] == builder["id"]]
+    cost = store.costs(council_id=council)
+    first, second = cost[mine[0]], cost[mine[1]]
+    assert first["turn"]["tokens"] == sum(first["turn"][p] for p in store.PARTS[:4]) > 0
+    for part in store.PARTS:
+        assert second["so_far"][part] == first["turn"][part] + second["turn"][part]       # so far: this member, this conversation
+    page = agora.get(f"/councils/{council}?view=discussion").text
+    assert page.count('class="rm cost"') == len(cost)
+    for label in ("What this turn cost", "New input", "Cache written", "Cache read", "Output", "This turn", "So far"):
+        assert label in page
+    assert "Session continued: only 2 new messages sent." in page
+    first_agent = store.costs(agent_id=1)                                     # an agent you work with shows it on its messages
+    assert first_agent and 'class="rm cost"' in agora.get("/agents/1").text

@@ -333,18 +333,66 @@ def set_agent(agent_id: int, state: str, failure: str | None = None) -> None:
                     (state, failure, agent_id))
 
 
-def add_spend(agent_id: int, reply: "providers.Reply") -> None:
-    """Count a call: its tokens, and its money at the price table's prices."""
+def add_spend(agent_id: int, reply: "providers.Reply", conversation_id: int = 0) -> None:
+    """Count a call: its tokens, and its money at the price table's prices.
+    Each call is also kept by itself, in its four parts, so the owner can see
+    what a turn cost. Without the model's own cache prices, the cache is priced
+    at 1.25 times the input price to write and 0.1 times to read."""
     agent = get_agent(agent_id)
     found = prices_for(agent["model"]) or {}
-    money = reply.money(found.get("input_per_m", 0.0), found.get("output_per_m", 0.0),
-                        found.get("cache_write_per_m"), found.get("cache_read_per_m"))
-    tokens = reply.tokens
+    per_in, per_out = found.get("input_per_m", 0.0), found.get("output_per_m", 0.0)
+    write = found.get("cache_write_per_m")
+    read = found.get("cache_read_per_m")
+    parts = (reply.tokens_in * per_in / 1e6, reply.cache_write * (per_in * 1.25 if write is None else write) / 1e6,
+             reply.cache_read * (per_in * 0.1 if read is None else read) / 1e6, reply.tokens_out * per_out / 1e6)
+    money, tokens = sum(parts), reply.tokens
     with connect() as con:
         con.execute("update agents set spent_tokens = spent_tokens + ?, spent_money = spent_money + ?"
                     " where id = ?", (tokens, money, agent_id))
         con.execute("update projects set spent_tokens = spent_tokens + ?, spent_money = spent_money + ?"
                     " where id = ?", (tokens, money, agent["project_id"]))
+        con.execute("insert into calls (agent_id, project_id, conversation_id, model, session, sent, tokens_in, cache_write,"
+                    " cache_read, tokens_out, money_in, money_write, money_read, money_out)"
+                    " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (agent_id, agent["project_id"], conversation_id, agent["model"], getattr(reply, "kept", "") or "",
+                     getattr(reply, "carried", 0), reply.tokens_in, reply.cache_write, reply.cache_read, reply.tokens_out, *parts))
+
+
+def link_calls(agent_id: int, conversation_id: int = 0, message_id: int | None = None, talk_id: int | None = None) -> None:
+    """The agent's calls not yet tied to a message belong to this one."""
+    with connect() as con:
+        con.execute("update calls set message_id = ?, talk_id = ? where agent_id = ? and conversation_id = ?"
+                    " and message_id is null and talk_id is null", (message_id, talk_id, agent_id, conversation_id))
+
+
+PARTS = ("tokens_in", "cache_write", "cache_read", "tokens_out", "money_in", "money_write", "money_read", "money_out")
+
+
+def costs(agent_id: int | None = None, council_id: int | None = None) -> dict[int, dict]:
+    """What each message cost, by message id (an agent's) or turn id (a council's):
+    the calls of that turn and the agent's calls so far in that conversation, each
+    in four parts: new input, cache written, cache read, output."""
+    with connect() as con:
+        rows = con.execute("select * from calls where agent_id = ? order by id", (agent_id,)).fetchall() if agent_id else \
+            con.execute("select c.* from calls c join agents a on a.id = c.agent_id where a.council_id = ? order by c.id",
+                        (council_id,)).fetchall()
+    out, running = {}, {}
+    for row in rows:
+        so_far = running.setdefault((row["agent_id"], row["conversation_id"]), dict.fromkeys(PARTS, 0))
+        for part in PARTS:
+            so_far[part] += row[part]
+        key = row["message_id"] if agent_id else row["talk_id"]
+        if key is None:
+            continue
+        mine = out.setdefault(key, {"turn": dict.fromkeys(PARTS, 0), "calls": 0})
+        for part in PARTS:
+            mine["turn"][part] += row[part]
+        mine.update(so_far=dict(so_far), calls=mine["calls"] + 1, session=row["session"], sent=row["sent"])
+    for cost in out.values():
+        for which in ("turn", "so_far"):
+            cost[which]["money"] = sum(cost[which][p] for p in PARTS[4:])
+            cost[which]["tokens"] = sum(cost[which][p] for p in PARTS[:4])
+    return out
 
 
 def thinking_agents() -> list[int]:

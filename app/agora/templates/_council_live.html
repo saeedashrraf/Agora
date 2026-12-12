@@ -1,4 +1,4 @@
-{% from "_ui.html" import confirm, ask_row, conv_boxes %}
+{% from "_ui.html" import confirm, ask_row, conv_boxes, cost_box %}
 <nav class="ctabs" aria-label="Council views">
   <a class="{{ 'on' if view in ('setup', 'members') }}" href="?view=setup">Setup</a>
   <a class="{{ 'on' if view == 'discussion' }}" href="?view=discussion">Discussion{% if council.asks + council.conversations|selectattr("resting")|list|length %}<span class="count" title="{{ council.asks + council.conversations|selectattr("resting")|list|length }} wait on you">{{ council.asks + council.conversations|selectattr("resting")|list|length }}</span>{% endif %}</a>
@@ -260,7 +260,7 @@
     {% for t in talk %}
     {% if t.round != round.n or (not conv and t.conversation_id != round.c) %}{% set round.n = t.round %}{% set round.c = t.conversation_id %}<p class="roundmark">{% if not conv and council.conversations|length > 1 %}{{ t.conv }}, round{% else %}Round{% endif %} {{ t.round }}{% if t.round %}: {{ round_note[t.round] }}{% endif %}</p>{% endif %}
     {% if t.sender == "agora" %}<p class="modline" id="t{{ t.id }}"><b>Agora:</b> {{ t.text }}</p>
-    {% elif t.passed %}<p class="modline" id="t{{ t.id }}"><b>{{ t.speaker }}:</b> {{ t.text }}</p>
+    {% elif t.passed %}<div class="modline" id="t{{ t.id }}">{{ cost_box(costs.get(t.id)) }}<b>{{ t.speaker }}:</b> {{ t.text }}</div>
     {% else %}
     <div class="turn {{ 'me' if t.sender == 'owner' }} {{ 'mod' if t.sender == 'moderator' }}" id="t{{ t.id }}">
       <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">
@@ -269,6 +269,7 @@
         <form method="post" action="/councils/{{ council.id }}/restore"><input type="hidden" name="talk_id" value="{{ t.id }}"><button class="mi">Go back to before this</button></form>
         <form method="post" action="/councils/{{ council.id }}/fork"><input type="hidden" name="talk_id" value="{{ t.id }}"><input name="name" placeholder="Name of the new path" aria-label="Name of the new path"><button class="mi">Fork from here</button></form>
       </div></details>
+      {{ cost_box(costs.get(t.id)) }}
       <p class="who"><b>{{ t.speaker or ("You as " ~ t.as_name if t.as_name else "You") }}</b>
         <span>{% if t.sender == "moderator" %}moderator, {% endif %}{% if not conv %}in {{ t.conv }}, {% endif %}{{ t.created_at }}{% if t.to %}, only for {% for m in t.to %}{{ names.get(m, "a member") }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</span></p>
       <p class="said">{{ t.text }}</p>

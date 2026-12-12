@@ -10,7 +10,18 @@ import re
 from . import ways as _ways
 
 WAYS = list(_ways.LIBRARY)                      # the library of ways of discussing; each is a table in ways.py
-PASS = "I HAVE NO MORE CONTRIBUTIONS TO MAKE"   # a member's whole answer when it has nothing to add
+PASS = "I HAVE NO MORE CONTRIBUTIONS TO MAKE"   # how a turn with nothing to add is kept in the record
+MARKS = ("Every turn is one of three kinds. add: your turn says something the others have not heard. pass: you have "
+         "nothing to add; agreeing, thanking or repeating is a pass. ask: you cannot go on without an answer from the "
+         "person. Where you are given a form, fill in its kind. Where you answer in plain words, start with ADD or PASS "
+         "on a line of its own, and write nothing after PASS. A turn of no kind is not posted and counts as a pass.")
+# The form a member fills in for its turn, where the provider can hold it to one: the kind cannot be anything else.
+TURN = {"type": "object", "additionalProperties": False, "required": ["kind", "text", "questions"], "properties": {
+    "kind": {"type": "string", "enum": ["add", "pass", "ask"],
+             "description": "add: you say something new. pass: nothing to add. ask: you need an answer from the person first."},
+    "text": {"type": "string", "description": "Your turn, with any VOTE lines. Empty for pass and ask."},
+    "questions": {"type": "array", "items": {"type": "string"},
+                  "description": "For ask only, each as: your question | an option | another option. Else empty."}}}
 MAX_ASKS = 2                                    # questions a member may ask the person in one round
 
 # How every council runs; each member is given this with its rules, whatever its own prompt says.
@@ -18,7 +29,7 @@ MEMBER_RULES = ("Agora runs the rounds and tells you at each turn what the round
                 "end with a line: VOTE: the point | for or against | your reason. Avoid asking the person: ask only "
                 f"when you cannot go on without the answer, at most {MAX_ASKS} questions in a round, each on its own "
                 "line: ASK: your question | an option | another option. When you ask, write nothing else; you write "
-                f"your turn after the answer. When you have nothing to add, answer with only: {PASS}")
+                f"your turn after the answer. {MARKS}")
 
 
 def turn_prompt(told: str, round_number: int, conversation: str, asks_left: int) -> str:
@@ -26,11 +37,34 @@ def turn_prompt(told: str, round_number: int, conversation: str, asks_left: int)
     ask = (f"You may ask the person at most {asks_left} question{'s' if asks_left != 1 else ''} in this round, and only "
            "if you cannot go on without the answer." if asks_left else "You may not ask the person anything more in this round.")
     return (f"Round {round_number}, in the conversation {conversation}. {told} {ask} "
-            f"If you have nothing to add, answer with only: {PASS}")
+            f"{MARKS}")
 
 
 def passed(text: str) -> bool:
-    return PASS in " ".join((text or "").upper().split())
+    return " ".join((text or "").upper().split()).startswith(PASS)
+
+
+def from_form(form: dict) -> str:
+    """A filled-in turn form, as the plain words Agora reads everywhere else."""
+    kind = str(form.get("kind", "")).lower()
+    if kind == "ask" and form.get("questions"):
+        return "\n".join(f"ASK: {q}" for q in form["questions"] if str(q).strip())
+    return "ADD\n" + str(form.get("text") or "") if kind == "add" else "PASS"
+
+
+def marked(text: str) -> tuple[str | None, str]:
+    """A member's turn by its first line: ("add", the turn without that line),
+    ("pass", the record's sentence), or (None, the text) when it chose neither."""
+    body = (text or "").strip()
+    if body.startswith("{") and "kind" in (form := parse(body)):      # the form, written out as text
+        body = from_form(form)
+    found = re.match(r"(ADD|PASS)\b\s*[:.!]?[ \t]*", body, re.I)
+    if passed(body) or (found and found.group(1).upper() == "PASS"):
+        return "pass", PASS
+    if not found:
+        return None, body
+    rest = body[found.end():].strip()
+    return ("add", rest) if rest else ("pass", PASS)      # ADD with nothing under it adds nothing
 
 
 def asks(text: str) -> list[dict]:

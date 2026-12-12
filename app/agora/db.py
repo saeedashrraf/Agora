@@ -211,6 +211,33 @@ create table if not exists keys (
     last4 text not null,
     added_at text not null default (datetime('now'))
 );
+create table if not exists calls (        -- one call to a model: what it read, wrote and cost, kept for good
+    id integer primary key,
+    agent_id integer not null,
+    project_id integer,
+    conversation_id integer not null default 0,
+    message_id integer,                  -- the agent's message this call led to
+    talk_id integer,                     -- or its turn in a council
+    model text,
+    session text not null default '',    -- continued, fresh, or '' when no session was used
+    sent integer not null default 0,     -- how many messages the call carried
+    tokens_in integer not null default 0, cache_write integer not null default 0,
+    cache_read integer not null default 0, tokens_out integer not null default 0,
+    money_in real not null default 0, money_write real not null default 0,
+    money_read real not null default 0, money_out real not null default 0,
+    at text not null default (datetime('now'))
+);
+create table if not exists sessions (     -- the provider's own session of an agent, continued while it matches the record
+    id integer primary key,
+    agent_id integer not null,
+    conversation_id integer not null default 0,   -- a council's conversation; 0 for an agent's own
+    provider text not null,
+    session text not null,               -- the provider's id to continue from
+    sent integer not null,               -- how many of the record's messages it has seen
+    mark text not null,                  -- of the instructions, the model and those messages: any change starts a fresh session
+    epoch integer not null default 0,    -- the run of the round it was last used in
+    busy integer not null default 0      -- a call is under way, or was cut off: not continued
+);
 create table if not exists drafts (       -- a member's turn of a round, written but not yet posted
     id integer primary key,
     council_id integer not null,

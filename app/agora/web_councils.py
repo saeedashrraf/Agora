@@ -64,7 +64,7 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                    for s in seats]
     seat_now = next((s for s in found["members"] if s["id"] == seat), found["members"][0] if found["members"] else None)
     pconv = councils.conversation(found, conv, seat_now["id"]) if seat_now else None
-    context.update(sub=sub if view == 'setup' and sub in SUBS else 'members', one=one, member_rows=member_rows, phase=_phase(found, sel if conv else None), shown_convs=[c for c in found['conversations'] if not conv or c['id'] == conv], council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
+    context.update(costs=store.costs(council_id=council_id), sub=sub if view == 'setup' and sub in SUBS else 'members', one=one, member_rows=member_rows, phase=_phase(found, sel if conv else None), shown_convs=[c for c in found['conversations'] if not conv or c['id'] == conv], council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
                    full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) for s in found["members"]}, library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,

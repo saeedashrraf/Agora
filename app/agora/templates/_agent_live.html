@@ -25,6 +25,7 @@
 {% endif %}
 {% for message in messages %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}" id="m{{ message.id }}">
+  {% if message.sender == "agent" %}{% from "_ui.html" import cost_box %}{{ cost_box(costs.get(message.id)) }}{% endif %}
   <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">
     <form method="post" action="/messages/{{ message.id }}/edit" hx-get="/messages/{{ message.id }}/box" hx-trigger="toggle from:closest details once" hx-target="find .slot" hx-swap="innerHTML">
       <span class="slot"></span><button class="mi">Edit and send</button></form>
