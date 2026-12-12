@@ -231,7 +231,7 @@
   </nav>
   <section class="slab card talkbox">
     {% if paths|length > 1 %}<form class="pathmenu" method="post" action="/councils/{{ council.id }}/path"><label>Path
-      <select name="path_id" onchange="this.form.submit()">{% for p in paths %}<option value="{{ p.id }}" {{ "selected" if p.id == council.path_id }}>{{ p.name }}</option>{% endfor %}</select></label></form>{% endif %}
+      <select name="path_id" onchange="this.form.requestSubmit()">{% for p in paths %}<option value="{{ p.id }}" {{ "selected" if p.id == council.path_id }}>{{ p.name }}</option>{% endfor %}</select></label></form>{% endif %}
     <p class="note phase">{{ phase }}</p>
     {% set round = namespace(n=-1) %}
     {% for t in talk %}

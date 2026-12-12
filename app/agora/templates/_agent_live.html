@@ -21,7 +21,7 @@
 {% endif %}
 {% if paths|length > 1 %}
 <form class="pathmenu" method="post" action="/agents/{{ agent.id }}/path"><label>Path
-  <select name="path_id" onchange="this.form.submit()">{% for pth in paths %}<option value="{{ pth.id }}" {{ "selected" if pth.id == agent.path_id }}>{{ pth.name }}</option>{% endfor %}</select></label></form>
+  <select name="path_id" onchange="this.form.requestSubmit()">{% for pth in paths %}<option value="{{ pth.id }}" {{ "selected" if pth.id == agent.path_id }}>{{ pth.name }}</option>{% endfor %}</select></label></form>
 {% endif %}
 {% for message in messages %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}" id="m{{ message.id }}">

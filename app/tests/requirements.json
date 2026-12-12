@@ -764,7 +764,7 @@
   "text": "The owner must be able to mark each question necessary or unnecessary, with a reason. Each marked question must be stored with its project, council, role, turn prompt and answer, and kept when the council or member is deleted. Members must be told to ask only when they cannot go on, and be shown recent marked questions from all projects as examples. The owner can see and export the list."
  },
  "N-31": {
-  "text": "A live page must update in place: what is new is added, what changed is replaced, what is gone is removed, and text being typed is kept. A short sound must play when a message arrives and another when something waits for the owner. The owner can switch the sound off.",
+  "text": "A live page must update in place: what is new is added, what changed is replaced, what is gone is removed, and text being typed is kept. A click on the page must change only the part it concerns, without loading the whole page or moving the reader; an action that leads to another page still goes there, and a failure shows in a small window. A short sound must play when a message arrives and another when something waits for the owner. The owner can switch the sound off.",
   "stories": "C11, U12"
  },
  "N-32": {

@@ -11,7 +11,7 @@ var lines = {};
 // Bring a live part up to date without rebuilding it: what is unchanged stays
 // as it is (so text being typed, focus, and open menus are kept), what is new
 // is added, what changed is replaced, and what is gone is removed.
-function morph(old, fresh) {
+function morph(old, fresh, all) {
   var a = old.firstChild, b = fresh.firstChild;
   while (b) {
     var nextB = b.nextSibling;
@@ -24,13 +24,13 @@ function morph(old, fresh) {
     }
     else if (a.nodeType === 1) {
       if (!a.isEqualNode(b)) {
-        if (!a.hasAttribute("data-keep")) Array.prototype.slice.call(a.attributes).forEach(function (at) {
+        if (all || !a.hasAttribute("data-keep")) Array.prototype.slice.call(a.attributes).forEach(function (at) {
           if (!b.hasAttribute(at.name) && !(at.name === "open" && a.nodeName === "DETAILS")) a.removeAttribute(at.name);
         });
-        if (!a.hasAttribute("data-keep")) Array.prototype.forEach.call(b.attributes, function (at) {
+        if (all || !a.hasAttribute("data-keep")) Array.prototype.forEach.call(b.attributes, function (at) {
           if (a.getAttribute(at.name) !== at.value) a.setAttribute(at.name, at.value);
         });
-        if (a.nodeName !== "TEXTAREA") morph(a, b);      // a text box keeps what is being typed
+        if (all || a.nodeName !== "TEXTAREA") morph(a, b, all);      // a text box keeps what is being typed
       }
       a = a.nextSibling;
     }
@@ -225,7 +225,7 @@ document.addEventListener("htmx:afterSwap", modelsReady);
 // A form that asks a model says so while it waits.
 document.addEventListener("submit", function (e) {
   var wait = e.target.dataset && e.target.dataset.wait, b = wait && e.target.querySelector("button");
-  if (b) { b.textContent = wait; setTimeout(function () { b.disabled = true; }, 0); }
+  if (b) { b.dataset.was = b.textContent; b.textContent = wait; setTimeout(function () { b.disabled = true; }, 0); }
 });
 
 // The council's message box: the To label names the members ticked.
@@ -303,4 +303,89 @@ document.addEventListener("change", dirtyWay);
     b.insertBefore(r, e.key === "ArrowUp" ? all[to] : all[to].nextSibling);
     save(b); grab.focus();
   });
+})();
+
+// Clicks answered in place. A form, or a link that stays on this page, no
+// longer loads the whole page: Agora fetches the result and changes only what
+// is different, so you stay where you were reading. Anything that leads to
+// another page still goes there.
+(function () {
+  var PARTS = ["main#main", "header.bar", "nav.tree"];
+  function samePage(url) { return url.origin === location.origin && url.pathname === location.pathname; }
+  function tell(message) {
+    var win = document.createElement("dialog");
+    win.className = "slab win";
+    win.innerHTML = "<h3>That did not work</h3><p></p><p class='note'>Nothing else was changed.</p>" +
+      "<form method='dialog'><p class='acts'><button class='btn pri'>Close</button></p></form>";
+    win.querySelector("p").textContent = message;
+    document.body.appendChild(win);
+    win.addEventListener("close", function () { win.remove(); });
+    win.showModal();
+  }
+  function show(html, url, push) {
+    var fresh = new DOMParser().parseFromString(html, "text/html");
+    document.querySelectorAll("body > dialog").forEach(function (d) { if (d.open) d.close(); d.remove(); });
+    PARTS.forEach(function (sel) {
+      var a = document.querySelector(sel), b = fresh.querySelector(sel);
+      if (a && b) {
+        morph(a, b, true);
+        Array.prototype.forEach.call(b.attributes, function (at) { a.setAttribute(at.name, at.value); });
+        a.querySelectorAll("form").forEach(function (f) { f.reset(); });      // fields show what Agora now holds
+      }
+    });
+    document.title = fresh.title || document.title;
+    if (window.htmx) htmx.process(document.body);
+    if (typeof copyRunButtons === "function") copyRunButtons();
+    if (typeof calmTitles === "function") calmTitles();
+    if (typeof toLabels === "function") toLabels();
+    history[push ? "pushState" : "replaceState"](null, "", url.pathname + url.search);
+    var target = url.hash && document.querySelector(url.hash);
+    if (target && target.nodeName === "DIALOG") { document.body.appendChild(target); target.showModal(); }
+    else if (target) { target.scrollIntoView({block: "nearest"}); }
+  }
+  function load(url, push) {
+    return fetch(url.pathname + url.search, {headers: {"X-Agora-In-Place": "1"}}).then(function (r) {
+      return r.text().then(function (html) { if (r.ok) show(html, url, push); else location.href = url.href; });
+    });
+  }
+  function failed(html) {
+    var page = new DOMParser().parseFromString(html, "text/html"), said = page.querySelector("main b");
+    tell(said ? said.textContent : (page.body.textContent || "Something went wrong.").trim().slice(0, 400));
+  }
+  document.addEventListener("submit", function (e) {
+    var form = e.target, by = e.submitter;
+    if (e.defaultPrevented || !window.fetch || !window.DOMParser) return;
+    if ((by && by.getAttribute("formmethod") === "dialog") || form.getAttribute("method") === "dialog") return;
+    if (form.target === "_blank" || form.hasAttribute("data-full") || form.closest("[hx-post],[hx-get]") || form.hasAttribute("hx-post")) return;
+    if ((form.method || "get").toLowerCase() !== "post") return;
+    e.preventDefault();
+    var action = (by && by.getAttribute("formaction")) || form.getAttribute("action") || location.href;
+    var data = new FormData(form, by && by.name ? by : undefined);
+    var body = form.enctype === "multipart/form-data" ? data : new URLSearchParams(data);
+    fetch(action, {method: "POST", body: body, headers: {"X-Agora-In-Place": "1"}}).then(function (r) {
+      var kind = r.headers.get("content-type") || "";
+      if (r.ok && kind.indexOf("json") !== -1) {
+        return r.json().then(function (where) {
+          var url = new URL(where.go, location.href);
+          if (samePage(url)) return load(url, false);
+          location.href = url.href;
+        });
+      }
+      return r.text().then(function (html) {
+        if (!r.ok) {
+          failed(html);
+          form.querySelectorAll("button[data-was]").forEach(function (b) { b.disabled = false; b.textContent = b.dataset.was; b.removeAttribute("data-was"); });
+        } else { document.open(); document.write(html); document.close(); }
+      });
+    }).catch(function () { form.setAttribute("data-full", ""); form.submit(); });
+  });
+  document.addEventListener("click", function (e) {
+    var link = e.target.closest && e.target.closest("a[href]");
+    if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || link.target || link.hasAttribute("download")) return;
+    var url = new URL(link.href, location.href);
+    if (!samePage(url) || (url.search === location.search && url.hash)) return;     // a jump within the page stays a jump
+    e.preventDefault();
+    load(url, true);
+  });
+  window.addEventListener("popstate", function () { load(new URL(location.href), false); });
 })();

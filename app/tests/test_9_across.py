@@ -289,6 +289,14 @@ def test_N31_live_pages_update_in_place_and_a_sound_can_be_switched_off(agora):
     assert 'localStorage.getItem("agora-sound") === "off"' in js
     page = agora.get("/settings").text
     assert 'id="sound-switch" checked' in page and "Play a short sound when a message arrives" in page
+    assert 'headers: {"X-Agora-In-Place": "1"}' in js and "function show(html, url, push)" in js    # a click is answered in place
+    from helpers import a_council, planned
+    step = planned(agora)
+    council = a_council(agora, step["tasks"][1]["id"])
+    r = agora.post(f"/councils/{council}/way", data={"way": "Debate"}, headers={"X-Agora-In-Place": "1"}, follow_redirects=False)
+    assert r.status_code == 200 and r.json() == {"go": f"/councils/{council}?view=setup"}        # told where it leads, not sent there
+    r = agora.post(f"/councils/{council}/way", data={"way": "Debate"}, follow_redirects=False)
+    assert r.status_code == 303                                                                # without the script: as before
 
 
 @req("N-32")

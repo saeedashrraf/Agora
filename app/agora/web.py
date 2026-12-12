@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
@@ -111,6 +111,17 @@ async def problem(request: Request, error: HTTPException):
     return templates.TemplateResponse(request, "problem.html", {"detail": error.detail, "provider": config.provider_name(),
                                                                 "back": request.headers.get("referer") or "/"},
                                       status_code=error.status_code)
+
+
+@app.middleware("http")
+async def in_place(request: Request, call_next):
+    """A click answered in place: the page's own script asks with this header,
+    and is told where the action leads instead of being sent there, so it can
+    update the part of the page that changed without loading the whole page."""
+    response = await call_next(request)
+    if request.headers.get("x-agora-in-place") and response.status_code in (302, 303, 307):
+        return JSONResponse({"go": response.headers.get("location", "/")})
+    return response
 
 
 @app.middleware("http")
