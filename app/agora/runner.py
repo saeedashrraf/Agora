@@ -380,6 +380,7 @@ async def _run(council_id: int, conversation_id: int) -> None:
                               f"Agora stopped after {found['round']} rounds. End the conversation, or ask for a new round.")
                 return tell(found["project_id"])
             if not councils.begin_round(found):                              # it waits for the owner
+                await _moderate(found, conv=found["conv"], whole=True)
                 councils.rest(council_id, conversation_id,
                               "No member has anything more to add. End the conversation, or write in it to go on.")
                 return tell(found["project_id"])
@@ -484,20 +485,30 @@ async def _post(found: dict, turns: list[dict]) -> None:
                 tell(found["project_id"])
 
 
-async def _moderate(found: dict, conv: dict) -> None:
-    """The moderator's turn in a round, if a member added something in it."""
+async def _moderate(found: dict, conv: dict, whole: bool = False) -> None:
+    """The summarizer's turn: after a round, if a member added something in it;
+    or, whole, once every member has nothing more to add: the conversation so
+    far, if something was said since its last such summary."""
     mod = found["moderator"]
     said = councils.talk(found["id"], conv["id"])
     now = [t for t in said if t["round"] == found["round"]]
-    if mod["run"] != "Running" or any(t["sender"] == "moderator" for t in now) or \
-            not any(t["sender"] == "agent" and not t["passed"] for t in now):
+    if whole:
+        since = said[max([n for n, t in enumerate(said) if t["whole"]], default=-1) + 1:]
+        skip = not mod or mod not in councils.order_in(found, conv) or \
+            not any(t["sender"] in ("agent", "owner") and not t["passed"] for t in since)
+    else:
+        skip = any(t["sender"] == "moderator" for t in now) or not any(t["sender"] == "agent" and not t["passed"] for t in now)
+    if skip or mod["run"] != "Running":
         return
     store.set_agent(mod["id"], "Thinking")
     tell(found["project_id"])
     messages = [{"sender": "agent", "text": t["text"]} if t["sender"] == "moderator" else
                 {"sender": "owner", "text": f"{t['speaker'] or t['as_name'] or 'The person'}: {t['text']}"}
                 for t in said if t["sender"] != "agora" and not t["passed"]]
-    messages.append({"sender": "owner", "text": f"Your turn, round {found['round']}, in the conversation {conv['name']}."})
+    messages.append({"sender": "owner", "text":
+                     f"Every member has nothing more to add. Sum up the whole conversation {conv['name']}: what is agreed, "
+                     "where the members differ, and what is undecided." if whole else
+                     f"Your turn, round {found['round']}, in the conversation {conv['name']}."})
     try:
         async with _places():
             reply = await say(mod, (mod.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {found['question']}",
@@ -505,7 +516,7 @@ async def _moderate(found: dict, conv: dict) -> None:
     except providers.ProviderError as error:
         return store.set_agent(mod["id"], "Failed", str(error))
     store.add_spend(mod["id"], reply, conv["id"])
-    councils.add_turn(found["id"], conv["id"], mod["id"], reply.text, moderator=True)
+    councils.add_turn(found["id"], conv["id"], mod["id"], reply.text, moderator=True, whole=whole)
     store.set_agent(mod["id"], "Spoke")
 
 

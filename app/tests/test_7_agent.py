@@ -13,8 +13,10 @@ def test_G01_an_agent_opens_on_its_full_conversation_with_what_others_sent_it(ag
     agora.post(f"/councils/{council}/start")
     agora.quiet()
     builder, customer = councils.get(council)["members"]
+    r = agora.get(f"/agents/{customer['id']}", follow_redirects=False)          # a council's member opens in its council
+    assert r.headers["location"] == f"/councils/{council}?view=members&seat={customer['id']}"
     page = agora.get(f"/agents/{customer['id']}").text
-    assert "messages from the council" in page and "Builder here." in page
+    assert "Full prompt" in page and ">Model</a>" in page and "Customer" in page
 
 
 @req("G-02")

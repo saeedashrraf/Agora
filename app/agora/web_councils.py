@@ -21,7 +21,8 @@ def _get(council_id: int) -> dict:
 
 
 SUBS = {"way": ("way", "table", "own-way", "save-way", "generate", "use-proposed", "drop-proposed"),
-        "files": ("file", "file-remove", "file-members", "link"), "shared": ("shared",), "saved": ("save-setup", "use-setup")}
+        "files": ("file", "file-remove", "file-members", "link"), "shared": ("shared", "shared-write", "shared-drop"),
+        "saved": ("save-setup", "use-setup")}
 
 
 def _back(council_id: int, view: str = "setup", project_id: int | None = None, action: str = ""):
@@ -62,13 +63,23 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
     member_rows = [(s, *shown("agent", dict(s, state=here.get(s["id"], s["state"]))),
                     sum(1 for q in found["questions"] if q["agent_id"] == s["id"] and (not one or q["conversation_id"] == one["id"])))
                    for s in seats]
-    seat_now = next((s for s in found["members"] if s["id"] == seat), found["members"][0] if found["members"] else None)
+    seat_now = next((s for s in found["seats"] if s["id"] == seat), found["members"][0] if found["members"] else None)
+    is_mod = bool(seat_now) and seat_now["mode"] == "moderator"
+    usual = prompts.PROMPTS["moderator" if is_mod else "member"]
+    for c in found["conversations"]:                    # the summarizer's last summary of the whole conversation
+        c["summary"] = next((t["text"] for t in reversed(talk if not conv else councils.talk(council_id, c["id"]))
+                             if t["conversation_id"] == c["id"] and t["whole"]), "") if (c["resting"] or c["ended"]) else ""
+    tree = store.project_tree(found["project_id"]) if view == "setup" and sub == "shared" else None
     pconv = councils.conversation(found, conv, seat_now["id"]) if seat_now else None
     context.update(costs=store.costs(council_id=council_id), sub=sub if view == 'setup' and sub in SUBS else 'members', one=one, member_rows=member_rows, phase=_phase(found, sel if conv else None), shown_convs=[c for c in found['conversations'] if not conv or c['id'] == conv], council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
-                   full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) for s in found["members"]}, library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
-                   who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: councils.brief_parts(c, st, pconv), tab=tab if tab in ("tell", "files", "all") else "tell", member_prompt=prompts.PROMPTS["member"],
+                   full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) if s["mode"] != "moderator" else
+                         (s.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {found['question']}" for s in found["seats"]},
+                   earlier=[(step, task) for step in tree["steps"] for task in step["tasks"]] if tree else [], library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
+                   who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: [{"label": "Question", "text": f"Question: {c['question']}", "long": False}] if st["mode"] == "moderator"
+                   else councils.brief_parts(c, st, pconv),
+                   tab=tab if tab in ("tell", "all", "model") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
                    seat=seat_now,
                    round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
@@ -211,10 +222,25 @@ async def council_action(request: Request, council_id: int, action: str):
             councils.set_table(council_id, {"rounds": [{"told": "What do you think, and why?"}]}, "My own way")
         elif action == "shared":
             councils.set_table(council_id, found["table"], shared_prompt=get("shared_prompt"))
+            councils.set_shared_draft(council_id, None)
         elif action == "seat-own":
-            councils.set_seat_prompt(int(get("agent_id")), "" if get("prompt") == prompts.PROMPTS["member"] else get("prompt"))
+            councils.set_seat_prompt(int(get("agent_id")), "" if get("prompt") in (prompts.PROMPTS["member"], prompts.PROMPTS["moderator"])
+                                     else get("prompt"))
             runner.tell(found["project_id"])
             return RedirectResponse(f"/councils/{council_id}?view=members&seat={get('agent_id')}&tab=tell", status_code=303)
+        elif action == "shared-write":                   # Agora writes a shared prompt; the owner edits it before saving
+            tree = store.project_tree(found["project_id"])
+            picked = [(step, task) for step in tree["steps"] for task in step["tasks"] if task["id"] in ids("task")]
+            work = "\n\n".join(f"Step {step['number']} {step['name']}, task {task['name']}:\n{councils.task_output(task) or 'nothing written yet'}"
+                               for step, task in picked)
+            wrote = prompts.parse(await runner.call(found["project_id"], "shared", councils.about(found) +
+                                                    f"\nThe person's ideas: {' '.join(get('idea').split())}" +
+                                                    (f"\nEarlier work:\n{work}" if work else "")))
+            if not wrote.get("shared_prompt"):
+                raise ValueError("Agora could not write it this time. Try again.")
+            councils.set_shared_draft(council_id, wrote["shared_prompt"])
+        elif action == "shared-drop":
+            councils.set_shared_draft(council_id, None)
         elif action == "save-way":
             ways.save(get("name"), found["table"])
         elif action == "generate":

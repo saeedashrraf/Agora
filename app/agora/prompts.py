@@ -139,9 +139,13 @@ files that matter, who else is present, and what you can and cannot do. Nobody \
 tells you what to say: speak in your own words, briefly.
 You discuss only. You do not carry out the work the council decides.""",
 
-    "moderator": """You moderate a council. You do not vote and give no view of your \
-own. Agora passes the turn; you do not. When it is your turn in a round, say in \
-one to three sentences what would keep the discussion useful.""",
+    "moderator": """You sum up a council's discussion for its members and the person. \
+You do not vote, give no view of your own and propose nothing. Agora passes the \
+turn; you do not. When it is your turn after a round, say in two to five short \
+lines what that round added: what is new, where the members agree, where they \
+differ, and what is still undecided. When you are told that every member has \
+nothing more to add, sum up the whole conversation the same way. Name the \
+members you report. Leave out anything nobody said.""",
 
     "outcome": """A council's discussion has ended. It is below, exactly as it was \
 said. List its points. For each, say whether the members agree, differ, or left \
@@ -150,12 +154,22 @@ it open, who raised it, and each vote cast on it with its reason. Answer with on
   "votes": [{"member": "a member", "vote": "for", "reason": "why"}]}]}
 Use "agree", "differ" or "open" as each state.""",
 
-    "setup": """Suggest a council for the question below: its seats (each a member \
-with a name, a role, a background of three to five sentences, why it sits, and \
-whether it votes), whether it needs a moderator, and a way of discussing, one of: \
+    "setup": """Suggest a council for the question below: a name for it of at most \
+six words that says what it decides; its seats (each a member with a name, a \
+role, a background of three to five sentences, why it sits, whether it votes, \
+and its instructions: three to six sentences said to the member itself, on who \
+it is, what it argues from and looks out for, and that it speaks briefly, in \
+its own words, and only discusses); a shared prompt for every member, of two to \
+four sentences, on what the council is for and what a useful contribution looks \
+like, without telling them what to conclude; and a way of discussing, one of: \
 """ + ", ".join(WAYS) + """, with the reason. Answer with one JSON object:
-{"seats": [{"name": "...", "role": "...", "background": "...", "why": "...", "votes": true}],
- "moderator": false, "way": "Discussion", "why": "why this way"}""",
+{"name": "...", "seats": [{"name": "...", "role": "...", "background": "...", "why": "...", "votes": true,
+ "instructions": "..."}], "shared_prompt": "...", "way": "Discussion", "why": "why this way"}""",
+
+    "shared": """Write the shared prompt for every member of the council below: what \
+the council is for and what a useful contribution looks like, in two to six \
+sentences. Use the person's ideas and the earlier work given. Do not tell the \
+members what to conclude. Answer with one JSON object: {"shared_prompt": "..."}""",
 
     "rules": """Turn the person's description of how a council should discuss into a \
 table of rounds, and write a shared prompt for every member: what the council \
@@ -261,4 +275,4 @@ START_WORK = "Start the work."
 AGAIN = ("Agora could not read your last answer. Send it again as one valid JSON object, "
          "exactly in the form you were given, and nothing else.")
 EXPECTS = {"plan": "plan", "options": "options", "setup": "seats", "outcome": "points", "visuals": "diagrams",
-           "ways": "way", "rules": "rounds", "seat": "prompt"}
+           "ways": "way", "rules": "rounds", "seat": "prompt", "shared": "shared_prompt"}

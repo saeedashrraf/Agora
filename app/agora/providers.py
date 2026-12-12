@@ -265,7 +265,7 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
             text = "ADD\n" + text
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
     elif mode == "moderator":
-        text = "Let us hear where you differ."
+        text = "All in all: start small." if "Sum up the whole conversation" in messages[-1]["text"] else "Let us hear where you differ."
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
     elif mode == "outcome":
         answer = {"points": [{"text": "Start small", "state": "agree", "raised_by": "the members",
@@ -277,6 +277,10 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
                             {"name": "Customer", "role": "Speaks for the customer", "background": "Has run a shop.",
                              "why": "Knows what customers want.", "votes": True}],
                   "moderator": False, "way": "Discussion", "why": "Each view is heard in turn."}
+    elif mode == "shared":
+        idea = re.search(r"The person's ideas: (.*)", last)
+        answer = {"shared_prompt": f"A stand-in shared prompt from: {idea.group(1).strip() if idea else ''}"
+                                   + (" With earlier work." if "Earlier work:" in last else "")}
     elif mode in ("rules", "seat"):
         idea = re.search(r"Rough idea: (.*)", last)
         idea = idea.group(1).strip() if idea else ""

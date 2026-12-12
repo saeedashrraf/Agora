@@ -132,11 +132,16 @@ def create(task_id: int, question: str, suggested: dict, files: list[str] = (), 
     with connect() as con:
         council_id = con.execute(
             "insert into councils (task_id, name, question, way, why_way, recommended_way, state) values (?, ?, ?, ?, ?, ?, 'Setup')",
-            (task_id, name or "Council: " + short(question)[0], question.strip(), way, suggested.get("why", ""), way)).lastrowid
+            (task_id, name or "Council: " + (" ".join(str(suggested.get("name") or "").split()[:8]) or short(question)[0]),
+             question.strip(), way, suggested.get("why", ""), way)).lastrowid
+        con.execute("update councils set shared_prompt = ? where id = ?", ((suggested.get("shared_prompt") or "").strip() or None, council_id))
     for seat in suggested.get("seats", [])[:8]:
-        add_seat(council_id, seat.get("name") or "Member", seat.get("role", ""), seat.get("background", ""),
-                 seat.get("why", ""), bool(seat.get("votes", True)), project["model"], project["effort"])
-    if suggested.get("moderator"):
+        made = add_seat(council_id, seat.get("name") or "Member", seat.get("role", ""), seat.get("background", ""),
+                        seat.get("why", ""), bool(seat.get("votes", True)), project["model"], project["effort"])
+        if (seat.get("instructions") or "").strip():      # its instructions, written with the setup
+            with connect() as con:
+                con.execute("update agents set prompt = ? where id = ?", (seat["instructions"].strip(), made))
+    if suggested.get("moderator", True):                  # the summarizer is there unless the owner removes it
         add_moderator(council_id)
     for path in files:
         add_file(council_id, path)
@@ -177,7 +182,7 @@ def add_moderator(council_id: int) -> int:
                           (council_id,)).fetchone()
         agent_id = con.execute(
             "insert into agents (task_id, name, role, model, effort, mode, council_id, votes, state, prompt)"
-            " values (?, 'Moderator', 'Speaks once a round where it has a dot, after the member you choose; does not vote', ?, ?, 'moderator', ?, 0, 'Idle', ?)",
+            " values (?, 'Summarizer', 'Sums up each round and the conversation where it has a dot; does not vote', ?, ?, 'moderator', ?, 0, 'Idle', ?)",
             (row["task_id"], row["model"], row["effort"], council_id, prompts.system("moderator"))).lastrowid
         con.execute("update councils set moderator_id = ? where id = ?", (agent_id, council_id))
     changed(council_id)
@@ -324,6 +329,27 @@ def propose(council_id: int, wrote: dict | None) -> None:
 def proposed(council_id: int) -> dict | None:
     found = store.setting(f"council-proposed-{council_id}", None)
     return dict(found, definition=ways.describe(found)) if found else None
+
+
+def set_shared_draft(council_id: int, text: str | None) -> None:
+    with connect() as con:
+        con.execute("update councils set shared_draft = ? where id = ?", ((text or "").strip() or None, council_id))
+
+
+def task_output(task: dict) -> str:
+    """What a task came to, for a helper that writes from earlier work: each
+    agent's last message, and each council's result."""
+    lines = []
+    for agent in task["agents"]:
+        if agent["mode"] in ("member", "moderator"):
+            continue
+        last = [m["text"] for m in store.messages(agent["id"]) if m["sender"] == "agent"][-1:]
+        said = say_back.read(last[0]) if last else None
+        lines += [f"{agent['name']}: {(said.understood if said and said.readable and said.understood else last[0])[:1500]}"] if last else []
+    for council in task["councils"]:
+        points = get(council["id"])["outcome"] or []
+        lines += [f"Council {council['name']}: " + "; ".join(f"{p['text']} ({p['state']})" for p in points)] if points else []
+    return "\n".join(lines)
 
 
 def set_seat_prompt(agent_id: int, prompt: str) -> None:
@@ -529,17 +555,17 @@ def seen_by(council_id: int, seat_id: int, conversation_id: int) -> list[dict]:
             (not m["to"] or seat_id in m["to"] or seat_id == m["as_agent"])]
 
 
-def add_turn(council_id: int, conversation_id: int, seat_id: int, text: str, moderator: bool = False) -> int:
+def add_turn(council_id: int, conversation_id: int, seat_id: int, text: str, moderator: bool = False, whole: bool = False) -> int:
     """Post a turn; it was written without seeing the other turns of its round."""
     with connect() as con:
         row = con.execute("select v.round, k.path_id from conversations v join councils k on k.id = v.council_id where v.id = ?",
                           (conversation_id,)).fetchone()
         con.execute("delete from drafts where council_id = ? and agent_id = ? and conversation_id = ?",
                     (council_id, seat_id, conversation_id))
-        made = con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, text, alone, path_id)"
-                           " values (?, ?, ?, ?, ?, ?, ?, ?)",
+        made = con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, text, alone, path_id, whole)"
+                           " values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                            (council_id, conversation_id, row["round"], seat_id, "moderator" if moderator else "agent",
-                            text, int(not moderator), row["path_id"])).lastrowid
+                            text, int(not moderator), row["path_id"], int(whole))).lastrowid
     store.link_calls(seat_id, conversation_id, talk_id=made)       # the calls that led to this turn
     return made
 

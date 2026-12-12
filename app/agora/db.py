@@ -366,6 +366,8 @@ ADDED_COLUMNS = [
     ("conversations", "resting", "integer not null default 0"), # no member has more to add: it waits for the owner
     ("conversations", "ended", "integer not null default 0"),
     ("conversations", "outcome", "text"),              # JSON: its own result, once it ended
+    ("talk", "whole", "integer not null default 0"),           # 1: the summarizer's summary of the whole conversation
+    ("councils", "shared_draft", "text"),                       # a shared prompt Agora wrote, not saved yet
     ("conversations", "moderator_off", "integer not null default 0"),   # 1: the moderator does not speak in this conversation
     ("conversations", "moderator_after", "integer"),   # the member after whom the moderator speaks in this conversation
     ("council_files", "conversation_id", "integer"),   # the conversation a file is given in         # JSON: the way's table as changed for this council; null = the library's # no member has more to add: it waits for the owner   # the owner asked for a round with everyone

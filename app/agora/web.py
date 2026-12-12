@@ -374,6 +374,9 @@ def _agent_context(agent_id: int) -> dict:
 
 @app.get("/agents/{agent_id}", response_class=HTMLResponse)
 def agent(request: Request, agent_id: int, part: str = ""):
+    found = store.get_agent(agent_id)
+    if found and found["mode"] in ("member", "moderator") and not part:     # a council's member is looked at in its council
+        return RedirectResponse(f"/councils/{found['council_id']}?view=members&seat={agent_id}", status_code=303)
     return _framed(request, "agent.html", "_agent_live.html", part, _agent_context(agent_id))
 
 
@@ -644,6 +647,8 @@ async def save_agent_settings(agent_id: int, limit_amount: str = Form(""), limit
         raise HTTPException(400, "An agent keeps a model.")
     store.save_settings("agent", agent_id, value, unit, chosen, chosen_effort)
     runner.tell(agent["project_id"])
+    if agent["mode"] in ("member", "moderator"):
+        return RedirectResponse(f"/councils/{agent['council_id']}?view=members&seat={agent_id}&tab=model", status_code=303)
     return RedirectResponse(f"/agents/{agent_id}", status_code=303)
 
 

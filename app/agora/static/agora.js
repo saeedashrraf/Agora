@@ -229,7 +229,22 @@ document.addEventListener("submit", function (e) {
 });
 
 // The council's message box: the To label names the members ticked.
+// A long card: its coloured underlay is tilted, and a tilt that suits a small card
+// drifts far out on a tall one. So the tilt shrinks with the height, and a very
+// tall card is drawn without the torn-edge filter, which some screens cannot
+// draw over so large an area.
+function settle() {
+  document.querySelectorAll(".slab").forEach(function (card) {
+    var h = card.offsetHeight;
+    card.style.setProperty("--rot", h > 500 ? (0.6 * 500 / h).toFixed(3) + "deg" : "0.6deg");
+    card.classList.toggle("tall", h > 1600);
+  });
+}
+window.addEventListener("load", settle);
+window.addEventListener("resize", settle);
+
 function toLabels() {
+  settle();
   document.querySelectorAll(".topick").forEach(function (box) {
     var names = Array.prototype.map.call(box.querySelectorAll("input:checked"), function (i) { return i.dataset.name; });
     var label = box.querySelector("summary b");

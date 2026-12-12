@@ -336,7 +336,7 @@
   "stories": "D28, D55"
  },
  "G-01": {
-  "text": "An agent must open on its full conversation, including what other agents sent it.",
+  "text": "An agent must open on its full conversation, including what other agents sent it. A council's member or summarizer opens on its page in the council instead.",
   "stories": "D19"
  },
  "G-02": {
@@ -468,15 +468,15 @@
   "stories": "D11"
  },
  "CL-04": {
-  "text": "Setup must be a canvas of seats, files, a shared prompt, and links. It must open on the setup Agora recommends.",
+  "text": "Setup must be a canvas of seats, files, a shared prompt, and links. It must open on the setup Agora recommends, which includes a short name for the council, each member's instructions, and a shared prompt.",
   "stories": "C3, C23"
  },
  "CL-05": {
-  "text": "Each seat must be the member's ID card. It shows the member's name, role, background, and why it sits, its model and effort, its state (one of Thinking, Has a question, Ready, Spoke, Nothing to add, Paused or Stopped), its spend, its count of items that wait on the owner, and whether it votes.",
+  "text": "Each seat must be the member's ID card. It shows the member's name, role, background, and why it sits, its model and effort, its state (one of Thinking, Has a question, Ready, Spoke, Nothing to add, Paused or Stopped), its spend, its count of items that wait on the owner, and whether it votes. Opening a seat must lead to the member's page in the council, which holds its instructions, its files, its full prompt, and its model, effort and limit, and shows any question it has for the owner. The summarizer has the same page, without files.",
   "stories": "C3, C23"
  },
  "CL-06": {
-  "text": "A moderator must be an optional seat that does not vote. It speaks once in each round of a conversation where it has a dot, after the member the owner picks for that conversation, and follows its own prompt. It has a dot in every conversation until the owner removes it. It does not pass the turn; Agora does.",
+  "text": "A council must have a summarizer by default: a seat that does not vote, that the owner can remove, and whose instructions, model, effort and limit the owner can see and change like any member's. It speaks once in each round of a conversation where it has a dot, after the member the owner picks for that conversation, and follows its instructions: by default it sums up the round, and once every member has passed it sums up the whole conversation, which is shown beside the chat. Members read what it says; it never wakes a member that passed. It has a dot in every conversation until the owner removes it. It does not pass the turn; Agora does.",
   "stories": "C8"
  },
  "CL-07": {
@@ -488,7 +488,7 @@
   "stories": "C7, C24"
  },
  "CL-09": {
-  "text": "The shared prompt must reach every member on top of its own prompt. Agora passes the turn in every council, so the shared prompt does not need to.",
+  "text": "The shared prompt must reach every member on top of its own prompt. The owner must be able to have Agora write it from ideas the owner enters and from earlier tasks the owner ticks, and to edit it before saving. Agora passes the turn in every council, so the shared prompt does not need to.",
   "stories": "C27"
  },
  "CL-10": {
