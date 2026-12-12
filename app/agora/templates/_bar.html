@@ -24,7 +24,7 @@
   <div class="pop slab">
     {% if level == "project" %}<a class="mi" href="/projects/{{ project.id }}/repo"><svg class="ic"><use href="#i-source"/></svg>Repo</a>
     {% elif level in ("step", "task") %}<a class="mi" href="/files/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-source"/></svg>Files</a>
-    {% elif level == "council" %}<a class="mi" href="/councils/{{ level_id }}?view=setup#files"><svg class="ic"><use href="#i-source"/></svg>Files</a>{% endif %}
+    {% elif level == "council" %}<a class="mi" href="/councils/{{ level_id }}?view=setup&sub=files"><svg class="ic"><use href="#i-source"/></svg>Files</a>{% endif %}
     <a class="mi" href="/visuals/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-chip"/></svg>Visuals</a>
     <a class="mi" href="/past/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-up"/></svg>Past</a>
     {% if level != "agent" %}<a class="mi" href="/settings/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>{% endif %}

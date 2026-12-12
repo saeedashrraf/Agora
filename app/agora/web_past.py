@@ -32,6 +32,8 @@ def _above(kind: str, item_id: int) -> str:
         return f"/projects/{row['project_id']}"
     if kind == "task":
         return _where("step", row["step_id"])
+    if kind == "agent" and row["council_id"] and row["mode"] in ("member", "moderator"):
+        return f"/councils/{row['council_id']}?view=setup#canvas"     # a council's seat: back to its council
     return _where("task", row["task_id"])
 
 

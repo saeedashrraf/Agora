@@ -294,7 +294,7 @@ def test_N31_live_pages_update_in_place_and_a_sound_can_be_switched_off(agora):
     step = planned(agora)
     council = a_council(agora, step["tasks"][1]["id"])
     r = agora.post(f"/councils/{council}/way", data={"way": "Debate"}, headers={"X-Agora-In-Place": "1"}, follow_redirects=False)
-    assert r.status_code == 200 and r.json() == {"go": f"/councils/{council}?view=setup"}        # told where it leads, not sent there
+    assert r.status_code == 200 and r.json() == {"go": f"/councils/{council}?view=setup&sub=way"}        # told where it leads, not sent there
     r = agora.post(f"/councils/{council}/way", data={"way": "Debate"}, follow_redirects=False)
     assert r.status_code == 303                                                                # without the script: as before
 

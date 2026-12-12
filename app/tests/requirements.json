@@ -456,11 +456,11 @@
   "stories": "P5, P6"
  },
  "CL-01": {
-  "text": "A council must open on three cards, Setup, Discussion, and Outcome, each leading to its own view.",
+  "text": "A council must open on three tabs, Setup, Discussion, and Outcome, each leading to its own view. Setup must show one part at a time: Members, Way of discussion, Files, Shared prompt, or Saved setups.",
   "stories": "C23"
  },
  "CL-02": {
-  "text": "Setup must show the members and the moderator, who hears whom, and the way of discussing. Discussion must show the round, the number of messages, and the count of items that wait on the owner. Outcome must say that it is not there yet until the discussion has ended.",
+  "text": "The Members part of Setup must show the members and the moderator and who hears whom; the Way of discussion part must show the way of discussing. The Discussion tab must show the count of items that wait on the owner, and the Discussion view each conversation's round and state. Outcome must say that it is not there yet until the discussion has ended.",
   "stories": "C23, D23"
  },
  "CL-03": {
@@ -476,7 +476,7 @@
   "stories": "C3, C23"
  },
  "CL-06": {
-  "text": "A moderator must be an optional seat that does not vote. It speaks once in each round of a conversation, after the member the owner picks for that conversation, and follows its own prompt. It does not pass the turn; Agora does.",
+  "text": "A moderator must be an optional seat that does not vote. It speaks once in each round of a conversation where it has a dot, after the member the owner picks for that conversation, and follows its own prompt. It has a dot in every conversation until the owner removes it. It does not pass the turn; Agora does.",
   "stories": "C8"
  },
  "CL-07": {
@@ -508,7 +508,7 @@
   "stories": "C26"
  },
  "CL-14": {
-  "text": "A change to the setup while the council runs must stop the current round and start it again.",
+  "text": "A change to one conversation (its members, order, files or the moderator's dot) while the council runs must stop that conversation's current round and start it again, and leave the other conversations alone. A change to the whole council (the way of discussing, the shared prompt, a member's instructions, a seat) does so in every conversation that runs. Adding a conversation restarts none.",
   "stories": "C4, Rule"
  },
  "CL-15": {
@@ -528,11 +528,11 @@
   "stories": "C10, C11, C19"
  },
  "CL-19": {
-  "text": "The owner must be able to write in any conversation, to all or some of its members, and choose whom to write as. The message starts a new round for those members.",
+  "text": "The owner must be able to write in any conversation, to all or some of its members, and choose whom to write as. The message starts a new round for those members, in that conversation only.",
   "stories": "C13, D20"
  },
  "CL-20": {
-  "text": "The owner must be able to start a conversation and to add and remove its members. A conversation's members and the links on the canvas must always be the same.",
+  "text": "The owner must be able to start, rename and delete a conversation and to add and remove its members. A deleted conversation moves to Deleted with its messages and files and can be brought back; a council keeps at least one conversation. A conversation's members and the links on the canvas must always be the same.",
   "stories": "C13, C24"
  },
  "CL-21": {
@@ -544,7 +544,7 @@
   "stories": "U12, C28"
  },
  "CL-24": {
-  "text": "When every member answers \"I HAVE NO MORE CONTRIBUTIONS TO MAKE\", the rounds must stop and wait for the owner. The owner must be able to go on, by writing to the council or asking for a new round, or to end the discussion; only then does Agora suggest the result. The owner must be able to end it early.",
+  "text": "When every member of a conversation answers \"I HAVE NO MORE CONTRIBUTIONS TO MAKE\", that conversation's rounds must stop and wait for the owner. The owner must be able to go on, by writing in it or asking for a new round, or to end it; only then does Agora suggest that conversation's own result. The owner must be able to end it early. Once every conversation has ended, Agora suggests the council's result from all of them; a council with one conversation takes that conversation's result.",
   "stories": "C12"
  },
  "CL-26": {
@@ -576,7 +576,7 @@
   "stories": "C16, C19"
  },
  "CL-29": {
-  "text": "The points are suggested by Agora. The owner must be able to accept a point, reject it, or edit it before deciding it, to add points, and must confirm the whole as the result before going on.",
+  "text": "The points are suggested by Agora. The owner must be able to accept a point, reject it, or edit it before deciding it, to add points, and must confirm the whole as the result before going on. Outcome must also show each conversation's own result once it has ended.",
   "stories": "C17, C18"
  },
  "CL-30": {
@@ -757,7 +757,7 @@
  },
  "CL-36": {
   "stories": "C10, C12",
-  "text": "Agora must run every round in the same order: all members think at the same time; Agora collects their questions and the owner answers; each asker thinks again until no questions are left; the messages are posted one by one, in the speaking order; everyone receives all of them; the next round starts. A member with nothing to add sits out until someone adds something new. What each round asks, who writes in it and what they see come from the way's table. Agora's code runs the table; no model decides who speaks, what a member sees or when the rounds stop."
+  "text": "Agora must run every round in the same order: all members think at the same time; Agora collects their questions and the owner answers; each asker thinks again until no questions are left; the messages are posted one by one, in the speaking order; everyone receives all of them; the next round starts. A member with nothing to add sits out until someone adds something new. What each round asks, who writes in it and what they see come from the way's table. Agora's code runs the table; no model decides who speaks, what a member sees or when the rounds stop. Each conversation runs its own rounds, with its own round number, side by side with the others. A member that sits in two conversations writes in each as a separate instance that reads only that conversation and its files."
  },
  "CL-37": {
   "stories": "C28",

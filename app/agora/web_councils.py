@@ -20,9 +20,15 @@ def _get(council_id: int) -> dict:
     return found
 
 
-def _back(council_id: int, view: str = "setup", project_id: int | None = None):
+SUBS = {"way": ("way", "table", "own-way", "save-way", "generate", "use-proposed", "drop-proposed"),
+        "files": ("file", "file-remove", "file-members", "link"), "shared": ("shared",), "saved": ("save-setup", "use-setup")}
+
+
+def _back(council_id: int, view: str = "setup", project_id: int | None = None, action: str = ""):
+    """Back to the council, on the part of the setup the action belongs to."""
     runner.tell(project_id or store.project_of("council", council_id))
-    return RedirectResponse(f"/councils/{council_id}?view={view}", status_code=303)
+    part = next((key for key, actions in SUBS.items() if action in actions), "")
+    return RedirectResponse(f"/councils/{council_id}?view={view}" + (f"&sub={part}" if part and view == "setup" else ""), status_code=303)
 
 
 @router.post("/councils/call")
@@ -37,7 +43,7 @@ async def call(task_id: int = Form(...), question: str = Form(...), files: str =
 
 
 @router.get("/councils/{council_id}", response_class=HTMLResponse)
-async def council_view(request: Request, council_id: int, view: str = "setup", conv: int = 0, part: str = "", seat: int = 0, tab: str = "tell"):
+async def council_view(request: Request, council_id: int, view: str = "setup", conv: int = 0, part: str = "", seat: int = 0, tab: str = "tell", sub: str = "members"):
     found = _get(council_id)
     context = _frame(found["project_id"], "council", council_id, found["step_id"])
     talk = councils.talk(council_id, conv or None)
@@ -46,9 +52,19 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
         if t["sender"] == "owner":
             t["lonely"] = not [m for m in members_of.get(t["conversation_id"], []) if m != t["as_agent"]]
     sel = councils.conversation(found, conv)
+    for c in found["conversations"]:                    # each conversation's own state, for the panel and the cards
+        c["label"], c["look"] = _state(found, c)
+        c["note"] = _phase(found, c)
+    one = sel if sel and (conv or len(found["conversations"]) == 1) else None       # the conversation the panel is about
+    from .web import shown
+    here = councils.states_in(found, one) if one else {}
+    seats = [s for s in found["seats"] if not one or s["id"] in one["members"] or (s["mode"] == "moderator" and not one.get("moderator_off"))]
+    member_rows = [(s, *shown("agent", dict(s, state=here.get(s["id"], s["state"]))),
+                    sum(1 for q in found["questions"] if q["agent_id"] == s["id"] and (not one or q["conversation_id"] == one["id"])))
+                   for s in seats]
     seat_now = next((s for s in found["members"] if s["id"] == seat), found["members"][0] if found["members"] else None)
     pconv = councils.conversation(found, conv, seat_now["id"]) if seat_now else None
-    context.update(phase=_phase(found), council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
+    context.update(sub=sub if view == 'setup' and sub in SUBS else 'members', one=one, member_rows=member_rows, phase=_phase(found, sel if conv else None), shown_convs=[c for c in found['conversations'] if not conv or c['id'] == conv], council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
                    full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) for s in found["members"]}, library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
@@ -69,36 +85,59 @@ def _grid(found: dict, sel: dict) -> list[dict]:
     inside = [s for s in order if s["mode"] != "moderator"]
     rows, n = [], 0
     before = {b["id"]: a["id"] for a, b in zip(order, order[1:])}        # who speaks just before whom
-    for s in order + rest:
-        mod, here = s["mode"] == "moderator", s["id"] in sel["members"]
-        n += 1 if here else 0
+    away = [found["moderator"]] if found["moderator"] and sel.get("moderator_off") else []
+    for s in order + rest + away:
+        mod = s["mode"] == "moderator"
+        here = s["id"] in sel["members"] or (mod and not away)
+        n += 1 if here and not mod else 0
         state = dict(s, state=states.get(s["id"], s["state"])) if here else None
-        rows.append({"seat": s, "here": here or mod, "after": before.get(s["id"]) if mod else None, "moderator": mod, "number": "M" if mod else n if here else "",
+        rows.append({"seat": s, "here": here, "after": before.get(s["id"]) if mod else None, "moderator": mod, "number": "M" if mod and here else n if here and not mod else "",
                      "first": here and s["id"] == inside[0]["id"], "last": here and s["id"] == inside[-1]["id"],
-                     "dots": {c["id"]: mod or s["id"] in c["members"] for c in found["conversations"]},
+                     "dots": {c["id"]: not c.get("moderator_off") if mod else s["id"] in c["members"] for c in found["conversations"]},
                      "files": "" if mod or not here else sum(1 for f in found["files"] if f["conversation_id"] == sel["id"] and s["id"] in f["members"]),
-                     "state": shown("agent", state) if state else shown("agent", s) if mod else None})
+                     "state": shown("agent", state) if state and not mod else shown("agent", s) if mod and here else None})
     return rows
 
 
-def _phase(found: dict) -> str:
-    """One line on where the discussion stands."""
+def _phase(found: dict, conv: dict | None = None) -> str:
+    """One line on where the discussion stands: one conversation's, or each one's."""
     if found["state"] == "Setup":
         return "Not started."
     if found["state"] == "Ended":
         return "Ended. The result is confirmed." if found["confirmed"] else "Ended. The result waits for you to confirm it."
     if found["run"] != "Running":
         return found["run"] + "."
-    if found["resting"]:
-        return "No member has anything more to add. It waits for you: go on, or end the discussion."
-    if found["questions"]:
-        n = len(found["questions"])
+    if not conv:
+        each = [(c["name"], _phase(found, c)) for c in found["conversations"]]
+        return each[0][1] if len(each) == 1 else " ".join(f"{name}: {line}" for name, line in each)
+    if conv["ended"]:
+        return "Ended, with its own result."
+    if conv["resting"]:
+        return "No member has anything more to add. Go on, or end it."
+    mine = councils.view(found, conv)
+    if mine["questions"]:
+        n = len(mine["questions"])
         return f"Agora waits for your answer to {n} question{'s' if n != 1 else ''}. The members write on once all are answered."
-    turns = councils.turn_states(found)
+    turns = councils.turn_states(mine)
     left = sum(1 for t in turns if t["status"] == "none")
     if left:
-        return f"Round {found['round']}: {len(turns) - left} of {len(turns)} turns are written. Nothing is posted until all are in."
-    return f"Round {found['round']}: Agora is posting the turns."
+        return f"Round {conv['round']}: {len(turns) - left} of {len(turns)} turns are written. Nothing is posted until all are in."
+    return f"Round {conv['round']}: Agora is posting the turns."
+
+
+def _state(found: dict, conv: dict) -> tuple[str, str]:
+    """A conversation's state as a short label and its look."""
+    if found["state"] == "Setup":
+        return "Not started", "off"
+    if conv["ended"]:
+        return "Ended", "end"
+    if found["run"] != "Running":
+        return found["run"], "pause" if found["run"] == "Paused" else "stop"
+    if conv["resting"]:
+        return "Waits for you", "you"
+    if any(q["conversation_id"] == conv["id"] for q in found["questions"]):
+        return "Has a question", "you"
+    return "Running", "go"
 
 
 def _spent(found: dict) -> list[tuple[str, float, int]]:
@@ -208,6 +247,18 @@ async def council_action(request: Request, council_id: int, action: str):
                 runner.tell(found["project_id"])
                 return RedirectResponse(f"/councils/{council_id}?view=setup&conv={made}#canvas", status_code=303)
             view = "discussion"
+        elif action in ("conversation-rename", "conversation-delete"):
+            conv_id = int(get("conversation_id"))
+            if conv_id not in [c["id"] for c in found["conversations"]]:
+                raise ValueError("There is no such conversation.")
+            if action == "conversation-rename":
+                councils.rename_conversation(conv_id, get("name"))
+            else:
+                runner._drop(council_id, conv_id)
+                councils.delete_conversation(conv_id)
+            runner.tell(found["project_id"])
+            keep = f"&conv={conv_id}" if action == "conversation-rename" else ""
+            return RedirectResponse(f"/councils/{council_id}?view=setup{keep}#canvas", status_code=303)
         elif action == "members":
             councils.set_members(int(get("conversation_id")), ids("member"))
             view = "discussion"
@@ -221,14 +272,19 @@ async def council_action(request: Request, council_id: int, action: str):
             councils.start(council_id)
             runner.run_round(council_id)
             view = "discussion"
-        elif action == "round":
-            councils.new_round(council_id)
-            runner.run_round(council_id)
-            view = "discussion"
-        elif action == "end":
-            if found["state"] != "Running":
+        elif action in ("round", "end"):                 # for one conversation, or for all when none is named
+            conv_id = int(get("conversation_id") or 0) or None
+            if conv_id and conv_id not in [c["id"] for c in found["conversations"]]:
+                raise ValueError("There is no such conversation.")
+            if action == "round":
+                councils.new_round(council_id, conv_id)
+                runner.run_round(council_id)
+            elif found["state"] != "Running":
                 raise ValueError("The discussion is not running.")
-            await runner.end_now(council_id)
+            else:
+                await runner.end_now(council_id, conv_id)
+            if action == "round" or councils.get(council_id)["state"] != "Ended":
+                return RedirectResponse(f"/councils/{council_id}?view=discussion" + (f"&conv={conv_id}" if conv_id else ""), status_code=303)
             view = "outcome"
         elif action == "say":
             store.set_setting(f"council-draft-{council_id}", None)
@@ -240,8 +296,8 @@ async def council_action(request: Request, council_id: int, action: str):
         elif action == "answer":
             asked = councils.answer(int(get("question_id")), get("text") or get("own"), get("mark"), get("why"))
             left = councils.get(council_id)["questions"]
-            if not left:
-                runner.run_round(council_id)        # every question is answered: the askers write their turns
+            if not any(q["conversation_id"] == asked["conversation_id"] for q in left):
+                runner.run_round(council_id)        # every question of that conversation is answered: its askers write their turns
             runner.tell(found["project_id"])
             more = f"#ask-{asked['agent_id']}" if any(q["agent_id"] == asked["agent_id"] for q in left) else ""
             return RedirectResponse((get("back") or f"/councils/{council_id}?view=discussion") + more, status_code=303)
@@ -275,14 +331,14 @@ async def council_action(request: Request, council_id: int, action: str):
         raise HTTPException(409, str(error))
     if get("back").startswith("/councils/"):
         view = None
-    changes_setup = action in ("file-remove", "seat", "moderator", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "use-proposed", "seat-prompt", "conversation", "members",
+    changes_setup = action in ("file-remove", "seat", "moderator", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "use-proposed", "seat-prompt", "conversation", "members",        # a new conversation starts; the others go on
                                "use-setup")
     if changes_setup and councils.get(council_id)["state"] == "Running":
         runner.run_round(council_id, restart=True)      # the round starts again
     if view is None:
         runner.tell(found["project_id"])
         return RedirectResponse(get("back"), status_code=303)
-    return _back(council_id, view, found["project_id"])
+    return _back(council_id, view, found["project_id"], action)
 
 
 @router.post("/council-requests/{request_id}")

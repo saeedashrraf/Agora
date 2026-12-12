@@ -331,6 +331,15 @@ ADDED_COLUMNS = [
     ("councils", "force", "integer not null default 0"),
     ("councils", "resting", "integer not null default 0"),
     ("councils", "way_table", "text"),
+    # a conversation is its own discussion: its own rounds and its own result
+    ("conversations", "round", "integer not null default 0"),
+    ("conversations", "turns", "text"),                # JSON: the members writing in its round
+    ("conversations", "epoch", "integer not null default 0"),   # grows when its round is started again
+    ("conversations", "force", "integer not null default 0"),   # the owner asked for a round with everyone
+    ("conversations", "resting", "integer not null default 0"), # no member has more to add: it waits for the owner
+    ("conversations", "ended", "integer not null default 0"),
+    ("conversations", "outcome", "text"),              # JSON: its own result, once it ended
+    ("conversations", "moderator_off", "integer not null default 0"),   # 1: the moderator does not speak in this conversation
     ("conversations", "moderator_after", "integer"),   # the member after whom the moderator speaks in this conversation
     ("council_files", "conversation_id", "integer"),   # the conversation a file is given in         # JSON: the way's table as changed for this council; null = the library's # no member has more to add: it waits for the owner   # the owner asked for a round with everyone
     ("agents", "seat_order", "integer not null default 0"),
@@ -384,6 +393,7 @@ def _per_conversation(con) -> None:
 def setup() -> None:
     with connect() as con:
         con.executescript(SCHEMA)
+        own_rounds = "round" not in {r["name"] for r in con.execute("pragma table_info(conversations)")}
         per_conversation = "moderator_after" not in {r["name"] for r in con.execute("pragma table_info(conversations)")}
         for table, column, kind in ADDED_COLUMNS:
             have = {row["name"] for row in con.execute(f"pragma table_info({table})")}
@@ -396,6 +406,13 @@ def setup() -> None:
         for old, new in OLD_NAMES.items():
             con.execute("update councils set way = ? where way = ?", (new, old))
             con.execute("update councils set recommended_way = ? where recommended_way = ?", (new, old))
+        if own_rounds:                              # once: each conversation takes the council's round as its own
+            import json
+            for k in con.execute("select id, round, turns, force, resting, state from councils").fetchall():
+                for v in con.execute("select id from conversations where council_id = ?", (k["id"],)).fetchall():
+                    mine = [t for t in json.loads(k["turns"] or "[]") if t[1] == v["id"]]
+                    con.execute("update conversations set round = ?, turns = ?, force = ?, resting = ?, ended = ? where id = ?",
+                                (k["round"], json.dumps(mine), k["force"], k["resting"], int(k["state"] == "Ended"), v["id"]))
         if per_conversation:                        # order, moderator's place and files became per conversation
             _per_conversation(con)
         from .councils import short                 # councils named by cutting a long question mid-word get a clean title

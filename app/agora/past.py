@@ -552,7 +552,11 @@ def restore_messages(trash_id: int) -> None:
     with connect() as con:
         row = con.execute("select * from trash where id = ?", (trash_id,)).fetchone()
         table = "talk" if row["kind"] == "talk" else "messages"
-        con.executemany(f"update {table} set hidden = 0 where id = ?", [(i,) for i in json.loads(row["data"])["hide"]])
+        data = json.loads(row["data"])
+        for kept, into in ((data.get("conversation"), "conversations"), *[(f, "council_files") for f in data.get("files", [])]):
+            if kept:                                    # a deleted conversation comes back with its files
+                con.execute(f"insert or replace into {into} ({','.join(kept)}) values ({','.join('?' * len(kept))})", list(kept.values()))
+        con.executemany(f"update {table} set hidden = 0 where id = ?", [(i,) for i in data["hide"]])
         con.execute("delete from trash where id = ?", (trash_id,))
 
 

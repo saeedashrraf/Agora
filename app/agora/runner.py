@@ -18,7 +18,8 @@ from . import ways as discussing
 
 _turns: dict[int, asyncio.Task] = {}
 _jobs: set[asyncio.Task] = set()
-_rounds: dict[int, asyncio.Task] = {}
+_rounds: dict[tuple[int, int], asyncio.Task] = {}      # (council, conversation): the rounds of one conversation
+_epochs: dict[tuple[int, int], int] = {}
 _listeners: dict[int, set[asyncio.Queue]] = {}
 EVERYTHING = 0  # listeners on All projects hear every project
 
@@ -260,9 +261,7 @@ def pause(level: str, level_id: int) -> None:
 
 def stop(level: str, level_id: int) -> None:
     for council_id in store.councils_in(level, level_id):
-        found = _rounds.pop(council_id, None)
-        if found and not found.done():
-            found.cancel()
+        _drop(council_id)
     for agent_id in store.set_run(level, level_id, "Stopped"):
         turn = _turns.pop(agent_id, None)
         if turn and not turn.done():
@@ -297,34 +296,52 @@ async def wait_until_quiet() -> None:
 # ---------- a council's rounds, which Agora runs itself, the same way for every council
 
 def run_round(council_id: int, restart: bool = False) -> None:
-    """Carry the discussion on from wherever it stands. restart: drop what is under way first."""
-    found = _rounds.get(council_id)
-    if found and not found.done():
-        if not restart:
-            return
-        found.cancel()
-    _rounds[council_id] = asyncio.create_task(_run(council_id))
+    """Carry every conversation of a council on from wherever it stands; each
+    runs its own rounds, side by side. restart: a conversation whose round was
+    started again drops what it had under way; the others are left alone."""
+    found = councils.get(council_id)
+    for conv in found["conversations"] if found else []:
+        key = (council_id, conv["id"])
+        task = _rounds.get(key)
+        if task and not task.done():
+            if not restart or _epochs.get(key) == conv["epoch"]:
+                continue
+            task.cancel()
+        _epochs[key] = conv["epoch"]
+        _rounds[key] = asyncio.create_task(_run(council_id, conv["id"]))
 
 
-async def _run(council_id: int) -> None:
-    """One loop: all members think at once; Agora collects their questions and
-    waits for the owner; the turns are posted one by one; the next round starts.
-    When no member has anything to add, the rounds stop and wait for the owner."""
+def _drop(council_id: int, conversation_id: int | None = None) -> None:
+    """Drop what is under way in a council's conversations, or in one of them."""
+    for key in [k for k in _rounds if k[0] == council_id and conversation_id in (None, k[1])]:
+        task = _rounds.pop(key)
+        if not task.done():
+            task.cancel()
+
+
+async def _run(council_id: int, conversation_id: int) -> None:
+    """One conversation's loop: all its members think at once; Agora collects
+    their questions and waits for the owner; the turns are posted one by one;
+    the next round starts. When no member has anything to add, the rounds stop
+    and wait for the owner."""
     while True:
-        found = councils.get(council_id)
-        if not found or found["state"] != "Running" or found["run"] != "Running":
+        found = councils.at(council_id, conversation_id)
+        if not found or found["state"] != "Running" or found["run"] != "Running" or found["conv"]["ended"]:
             return
         turns = councils.turn_states(found)
         if turns and all(t["status"] == "failed" for t in turns):            # no member could write its turn
-            councils.agora_line(council_id, "No member could write its turn, so Agora paused the council. Resume to try again.")
+            councils.agora_line(council_id, "No member could write its turn, so Agora paused the council. Resume to try again.",
+                                conversation_id)
             store.set_run("council", council_id, "Paused")
             return tell(found["project_id"])
         if all(t["status"] in ("spoken", "failed") for t in turns):          # the round is over, or none has begun
             if found["round"] >= store.setting("council_rounds", config.COUNCIL_ROUNDS) and not found["force"]:
-                councils.rest(council_id, f"Agora stopped after {found['round']} rounds. End the discussion, or ask for a new round.")
+                councils.rest(council_id, conversation_id,
+                              f"Agora stopped after {found['round']} rounds. End the conversation, or ask for a new round.")
                 return tell(found["project_id"])
-            if not councils.begin_round(council_id):                         # it waits for the owner
-                councils.rest(council_id, "No member has anything more to add. End the discussion, or write to the council to go on.")
+            if not councils.begin_round(found):                              # it waits for the owner
+                councils.rest(council_id, conversation_id,
+                              "No member has anything more to add. End the conversation, or write in it to go on.")
                 return tell(found["project_id"])
         elif discussing.row_for(found["table"], found["round"])["sees"] == "turn":
             if not await _in_turn(found, turns):
@@ -347,8 +364,7 @@ async def _think(found: dict, turn: dict) -> None:
     before = councils.asked(found, seat["id"])
     left = max(prompts.MAX_ASKS - len(before), 0)
     told = prompts.turn_prompt(discussing.row_for(found["table"], found["round"])["told"], found["round"], conv["name"], left)
-    answers = [f"- You asked: {q['question']} The person answered: {q['answer']}" for q in before
-               if q["conversation_id"] == conv["id"] and q["answer"]]
+    answers = [f"- You asked: {q['question']} The person answered: {q['answer']}" for q in before if q["answer"]]
     if answers:
         told += "\nThe person answered you:\n" + "\n".join(answers) + "\nNow write your turn."
     def name(t):                                         # a round whose row hides names shows "A member"
@@ -356,8 +372,8 @@ async def _think(found: dict, turn: dict) -> None:
         return "A member" if hidden else t["speaker"] or t["as_name"] or "The person"
     messages = [{"sender": "agent" if t["agent_id"] == seat["id"] and t["sender"] == "agent" else "owner",
                  "text": t["text"] if t["agent_id"] == seat["id"] and t["sender"] == "agent" else
-                 f"{name(t)} ({t['conv']}): {t['text']}"}
-                for t in councils.seen_by(found["id"], seat["id"])]
+                 f"{name(t)}: {t['text']}"}
+                for t in councils.seen_by(found["id"], seat["id"], conv["id"])]
     messages.append({"sender": "owner", "text": told})
     store.set_agent(seat["id"], "Thinking")
     tell(found["project_id"])
@@ -369,7 +385,8 @@ async def _think(found: dict, turn: dict) -> None:
         store.set_agent(seat["id"], "Failed", str(error))
         return councils.save_draft(found, seat["id"], conv["id"], "")
     store.add_spend(seat["id"], reply)
-    if councils.get(found["id"])["epoch"] != found["epoch"]:
+    now = councils.at(found["id"], conv["id"])
+    if not now or now["epoch"] != found["epoch"]:
         return                                                               # the setup changed meanwhile
     questions = prompts.asks(reply.text)[:left]
     if questions:
@@ -387,8 +404,8 @@ async def _in_turn(found: dict, turns: list[dict]) -> bool:
     by = {(t["seat"]["id"], t["conv"]["id"]): t for t in turns}
     for conv in found["conversations"]:
         for seat in councils.order_in(found, conv):
-            now = councils.get(found["id"])
-            if now["run"] != "Running" or now["epoch"] != found["epoch"]:
+            now = councils.at(found["id"], conv["id"])
+            if not now or now["run"] != "Running" or now["epoch"] != found["epoch"]:
                 return False
             if seat["mode"] == "moderator":
                 await _moderate(now, conv)
@@ -398,8 +415,7 @@ async def _in_turn(found: dict, turns: list[dict]) -> bool:
                 continue
             if turn["status"] == "none":
                 await _think(now, turn)
-                turn = next(t for t in councils.turn_states(councils.get(found["id"]))
-                            if (t["seat"]["id"], t["conv"]["id"]) == (seat["id"], conv["id"]))
+                turn = next(t for t in councils.turn_states(councils.at(found["id"], conv["id"])) if t["seat"]["id"] == seat["id"])
             if turn["status"] == "asking":
                 return False
             if turn["status"] == "drafted":
@@ -448,31 +464,47 @@ async def _moderate(found: dict, conv: dict) -> None:
     store.set_agent(mod["id"], "Spoke")
 
 
-async def end_discussion(council_id: int, why: str = "You ended the discussion.") -> None:
-    """End the discussion: Agora suggests its points in one call; the members'
-    words stay as they were. The owner edits, adds to and confirms the result."""
-    found = councils.get(council_id)
-    councils.agora_line(council_id, why)
+async def _result(found: dict, convs: list[dict]) -> list[dict]:
+    """The points Agora suggests from what was said in these conversations:
+    counted by code where the way ends in a tally, else written in one call."""
+    ids = {c["id"] for c in convs}
+    said = [t for t in councils.talk(found["id"]) if t["conversation_id"] in ids]
+    if found["table"]["result"] == "tally" and (counted := discussing.tally(said)):
+        return counted
     words = "\n\n".join(f"{t['speaker'] or 'The person'} ({t['conv']}, round {t['round']}): {t['text']}"
-                         for t in councils.talk(council_id) if t["sender"] != "agora" and not t["passed"])
+                         for t in said if t["sender"] != "agora" and not t["passed"])
     speaker = found["moderator"] or (found["members"][0] if found["members"] else None)
-    counted = discussing.tally(councils.talk(council_id)) if found["table"]["result"] == "tally" else []
     extra = "List the options as points, ordered from the most supported to the least." if found["table"]["result"] == "ranking" else ""
     try:
-        text = json.dumps({"points": counted}) if counted else \
-            await call(found["project_id"], "outcome", words or found["question"], speaker["id"] if speaker else None, extra)
+        text = await call(found["project_id"], "outcome", words or found["question"], speaker["id"] if speaker else None, extra)
     except providers.ProviderError as error:
-        text = json.dumps({"points": [{"text": f"No outcome: {error}", "state": "open", "raised_by": "Agora", "votes": []}]})
-    councils.end(council_id, text)
+        return [{"text": f"No outcome: {error}", "state": "open", "raised_by": "Agora", "votes": []}]
+    return prompts.parse(text).get("points", [])
+
+
+async def end_discussion(council_id: int, why: str = "You ended the conversation.", conversation_id: int | None = None) -> None:
+    """End one conversation, or all that still run: Agora suggests each one's
+    own result; the members' words stay as they were. Once every conversation
+    has ended, Agora suggests the council's result from all of them, which the
+    owner edits, adds to and confirms."""
+    found = councils.get(council_id)
+    points = []
+    for conv in found["conversations"]:
+        if not conv["ended"] and conversation_id in (None, conv["id"]):
+            councils.agora_line(council_id, why, conv["id"])
+            points = await _result(found, [conv])
+            councils.end_conversation(council_id, conv["id"], points)
+    found = councils.get(council_id)
+    if found["state"] == "Running" and all(c["ended"] for c in found["conversations"]):
+        only = len(found["conversations"]) == 1         # one conversation: its result is the council's
+        councils.end(council_id, found["conversations"][0]["outcome"] if only else await _result(found, found["conversations"]))
     tell(found["project_id"])
 
 
-def end_now(council_id: int):
-    """The owner ends the discussion early: what is under way is dropped."""
-    found = _rounds.pop(council_id, None)
-    if found and not found.done():
-        found.cancel()
-    return end_discussion(council_id)
+def end_now(council_id: int, conversation_id: int | None = None):
+    """The owner ends a conversation, or all of them, early: what is under way there is dropped."""
+    _drop(council_id, conversation_id)
+    return end_discussion(council_id, conversation_id=conversation_id)
 
 
 async def suggest_setup(task_id: int, question: str, files: list[str]) -> int:
