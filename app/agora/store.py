@@ -821,6 +821,8 @@ def confirm_understanding(project_id: int) -> list[str]:
         con.execute("update tasks set state = 'Done' where step_id = ?", (step["id"],))
         con.execute("update agents set state = 'Done' where task_id in"
                     " (select id from tasks where step_id = ?)", (step["id"],))
+    from . import turning
+    turning.point(project_id)
     return ["docs/understanding.md", "docs/understanding-discussion.md"]
 
 

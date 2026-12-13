@@ -849,6 +849,8 @@ def confirm(council_id: int) -> None:
             p.setdefault("decided", "Accepted")
             p["decided"] = p["decided"] or "Accepted"
         con.execute("update councils set outcome = ?, confirmed = 1 where id = ?", (json.dumps(points), council_id))
+    from . import turning
+    turning.point(store.project_of("council", council_id))
 
 
 def call_again(council_id: int, same: bool, give_outcome: bool) -> int:

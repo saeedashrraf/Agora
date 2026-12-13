@@ -84,8 +84,8 @@
   "stories": "D7, D18, D47"
  },
  "F-10": {
-  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings. An agent has Visuals and Past only.",
-  "stories": "D8, D25, D31"
+  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings, and on a project also Brief. An agent has Visuals and Past only.",
+  "stories": "D8, D25, D31, D63"
  },
  "F-11": {
   "text": "Every step, task, council, and subtask shown in a list must have a three-dot menu on its row, grouped as Run (Pause or Resume, Stop), (Copy), and (Delete).",
@@ -822,5 +822,17 @@
  "N-43": {
   "text": "A Glossary page must list the glossary's rules and its fixes, newest first, with a box to find a name. Settings for all projects and every name check must lead to it.",
   "stories": "D62, N-32"
+ },
+ "PR-20": {
+  "text": "Brief must show the project on one page, top-down: where it stands, its idea and understanding, its steps with their state, its decisions, what waits on the owner and what is still open. It must be built from Agora's record, without asking a model.",
+  "stories": "D63, Rule 7"
+ },
+ "PR-21": {
+  "text": "Brief must list every decision in the order it was made, by step: the understanding confirmed, agents approved or declined, plans agreed, council points kept or rejected, answers to members, subtasks accepted or sent back, the way of joining, the whole accepted, steps finished and next steps chosen. Each shows who decided, its reason where there is one, and a link to where it was made.",
+  "stories": "D63, Rule 5"
+ },
+ "PR-22": {
+  "text": "Agora must write the brief to docs/brief.md in the project's repo at each turning point (the understanding confirmed, a council's result confirmed, a step finished) and when the owner asks.",
+  "stories": "D63, Rule 7"
  }
 }

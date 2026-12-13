@@ -1,0 +1,20 @@
+/* Brief: the project top-down, with the decision log */
+.bsteps { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 8px; counter-reset: none; }
+.bsteps li { border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; padding: 8px 12px; min-width: 180px; flex: 1 1 200px; max-width: 320px; display: grid; gap: 2px; }
+.bsteps li.now { background: var(--gold); }
+.bsteps li.finished, .bsteps li.confirmed { background: color-mix(in srgb, var(--blue) 12%, #FFFAF0); }
+.bsteps small { color: var(--quiet); font-size: 13px; }
+.bsteps .bres { font-size: 13px; justify-self: start; }
+.bidea { max-width: 70ch; white-space: pre-line; }
+.bund { max-width: 70ch; margin: 2px 0 0; }
+.blist { list-style: disc; padding-left: 20px; margin: 2px 0 0; display: grid; gap: 3px; max-width: 70ch; }
+.dlog { list-style: none; padding: 0; margin: 4px 0 12px; display: grid; }
+.dlog li { display: grid; grid-template-columns: 110px minmax(0, 1fr) 190px; gap: 12px; padding: 8px 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); align-items: start; }
+.dlog .dk { font-size: 12px; font-weight: 800; color: var(--quiet); padding-top: 2px; }
+.dlog .dt small { display: block; color: var(--quiet); font-size: 13.5px; margin-top: 2px; }
+.dlog .dw { font-size: 12.5px; color: var(--quiet); text-align: right; }
+@media (max-width: 860px) {
+  .dlog li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .dlog .dw { text-align: left; }
+  .bsteps li { max-width: none; }
+}

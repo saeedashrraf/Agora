@@ -181,6 +181,7 @@ flowchart TD
 | D60 | 3.4, 3.6 | Read an agent's reply with its lists, tables, code and links drawn as such and its main point first, so I take it in at a glance. |
 | D61 | 3.6, 3.10 | Ask for a diagram in a conversation and see it drawn there, beside what was said, with its source a click away, so a picture never sends me elsewhere or shows as code. |
 | D62 | 3.11 | Be told, as I type a name, which of the glossary's rules it breaks, with a shorter name to take, and read the glossary in Agora, so names stay short and the same everywhere. |
+| D63 | 3.2, 3.7 | Read my whole project on one page, top-down: where it stands, its idea, its steps, every decision with who made it and why, and what waits on me, and find it saved in the repo at each turning point, so I can catch up or hand it over. |
 
 ## 4. Proof
 

@@ -1,0 +1,34 @@
+{% extends "framed.html" %}
+{% block title %}Brief · {{ project.name }}{% endblock %}
+{% block main %}
+{% set b = brief %}
+<h1>Brief</h1>
+<p class="lead">{% if b.current %}{{ project.state }}. Step {{ b.current.number }} of {{ b.steps|length }}: <b>{{ b.current.name }}</b>. {% endif %}
+  {{ b.waiting|length }} wait{{ "s" if b.waiting|length == 1 }} on you. {{ b.decisions }} decision{{ "s" if b.decisions != 1 }} so far. Spent ${{ "%.2f"|format(b.spent) }}.</p>
+<div class="cards">
+  <section class="slab card wide"><h2>Steps</h2>
+    <ol class="bsteps">{% for s in b.steps %}<li class="{{ 'now' if b.current and s.number == b.current.number }} {{ s.state|lower }}">
+      <a href="/projects/{{ project.id }}/steps/{{ s.number }}"><b>{{ s.number }}. {{ s.name }}</b></a><small>{{ s.state }}{{ ". End: " ~ s.goal if s.goal }}</small>
+      {% if s.result %}<a class="bres" href="{{ s.result }}">Result</a>{% endif %}</li>{% endfor %}</ol></section>
+  {% if b.waiting %}<section class="slab card ask"><h2>Waiting on you <span class="mut n">{{ b.waiting|length }}</span></h2>
+    <ul class="rows">{% for w in b.waiting %}<li class="row"><a class="name" href="{{ w.link }}">{{ w.text }}</a></li>{% endfor %}</ul></section>{% endif %}
+  <section class="slab card"><h2>Idea</h2>
+    <p class="bidea">{{ project.idea }}</p>
+    {% if b.understood %}<p class="grp">Understanding</p><p class="bund">{{ b.understood.said }}</p>
+    {% for head, items in b.understood.lists %}<p class="grp">{{ head }}</p><ul class="blist">{% for x in items %}<li>{{ x }}</li>{% endfor %}</ul>{% endfor %}
+    <p class="note"><a href="/projects/{{ project.id }}/open/docs/understanding.md">docs/understanding.md</a></p>{% endif %}</section>
+  {% if b.still %}<section class="slab card"><h2>Still open <span class="mut n">{{ b.still|length }}</span></h2>
+    <ul class="rows">{% for s in b.still %}<li class="row"><a class="name" href="{{ s.link }}">{{ s.text }}</a></li>{% endfor %}</ul>
+    <p class="note">Points a council left undecided that you kept.</p></section>{% endif %}
+  <section class="slab card wide" id="decisions"><h2>Decisions <span class="mut n">{{ b.decisions }}</span></h2>
+    {% for s in b.steps if s.decisions %}<p class="grp">Step {{ s.number }}: {{ s.name }}</p>
+    <ol class="dlog">{% for d in s.decisions %}<li><span class="dk">{{ d.kind }}</span>
+      <span class="dt"><a href="{{ d.link }}">{{ d.text }}</a>{% if d.why %}<small>Why: {{ d.why }}</small>{% endif %}</span>
+      <span class="dw">{{ d.who }}{% if d.when %}<br>{{ d.when }}{% endif %}</span></li>{% endfor %}</ol>
+    {% else %}<p class="note">No decision yet. The first is confirming the understanding.</p>{% endfor %}</section>
+  <section class="slab card"><h2>Saved</h2>
+    <p>Agora writes this brief to <a href="/projects/{{ project.id }}/open/docs/brief.md">docs/brief.md</a> at each turning point: when the understanding is confirmed, a council's result is confirmed and a step finishes.</p>
+    {% if request.query_params.get("saved") %}<p class="note">Saved now.</p>{% endif %}
+    <form method="post" action="/projects/{{ project.id }}/brief/save"><button class="btn small">Save now</button></form></section>
+</div>
+{% endblock %}
