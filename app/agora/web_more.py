@@ -45,10 +45,12 @@ async def visuals_view(request: Request, level: str, level_id: int):
 
 @router.post("/visuals/{level}/{level_id}/{action}")
 async def visuals_action(level: str, level_id: int, action: str, text: str = Form(""), title: str = Form(""),
-                         reason: str = Form(""), diagram: str = Form("")):
-    """Suggest diagrams, make one (as suggested or edited first), or ask for your own."""
+                         reason: str = Form(""), diagram: str = Form(""), back: str = Form("")):
+    """Suggest diagrams, make one (as suggested or edited first), or ask for your own. Asked from a
+    conversation, it goes back there, where the diagram is drawn among the messages."""
+    from .web import inside
     project_id, _ = _level(level, level_id)
-    back = RedirectResponse(f"/visuals/{level}/{level_id}", status_code=303)
+    back = RedirectResponse(inside(back, f"/visuals/{level}/{level_id}"), status_code=303)
     try:
         if action == "suggest":
             answer = await runner.call(project_id, "visuals", visuals.about(level, level_id))

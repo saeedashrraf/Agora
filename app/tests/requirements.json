@@ -786,5 +786,17 @@
  "N-40": {
   "text": "When a message has more than its first line, the first line must stand out, and a long message must open out in place.",
   "stories": "D60, Rule 2"
+ },
+ "G-18": {
+  "text": "A diagram an agent writes as a mermaid block must be drawn in place in its message, in a conversation or a discussion, with its source a click away and a larger view. One that cannot be drawn must show its source and say so.",
+  "stories": "D61, Rule 1"
+ },
+ "G-19": {
+  "text": "A diagram the owner asks for from a conversation must be drawn in that conversation, at the time it was made, and kept in Visuals. Asking must not leave the conversation.",
+  "stories": "D61, Rule 7"
+ },
+ "N-41": {
+  "text": "Diagrams must be drawn by Agora's own copy of the drawing library, loaded only on a page that has a diagram, without asking another site, and with the library's strict security level.",
+  "stories": "D61"
  }
 }

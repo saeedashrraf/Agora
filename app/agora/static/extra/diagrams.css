@@ -1,0 +1,16 @@
+/* Diagrams in chat: a drawn diagram in a message, with its source a click away */
+.dia { margin: 8px 0 0; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 8px;
+  background: #FFFAF0; padding: 10px 12px 8px; max-width: 100%; }
+.dia-draw { overflow: auto; max-height: 440px; text-align: center; }
+.dia-draw svg { max-width: 100%; height: auto; }
+.dia figcaption { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 12.5px; color: var(--quiet); margin-top: 6px; }
+.dia figcaption b { color: var(--ink); font-size: 13px; }
+.dia-btn { background: none; border: 0; padding: 4px 0; min-height: 24px; font: inherit; font-weight: 700; color: var(--ink);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.dia > pre.code { margin-top: 8px; }
+.dia:not(.showsrc):not(.failed) > pre.code { display: none; }
+.dia.failed .dia-draw, .dia-draw.failed { color: var(--terra); font-weight: 700; text-align: left; }
+.dia-big { width: min(1100px, 96vw); max-height: 92vh; overflow: auto; }
+.dia-big svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.dia-turn .av { background: var(--gold); color: var(--ink); }
+.dia-turn .lead1 { font-weight: 700; margin: 2px 0 0; }
