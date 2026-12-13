@@ -53,7 +53,7 @@
   {% for s in task.subtasks %}
   {% set label, look = shown("subtask", s) %}
   {% set agent = item.agents|selectattr("id", "equalto", s.agent_id)|first %}
-  <li><details class="slab sub"><summary>
+  <li id="sub{{ s.id }}"><details class="slab sub"><summary>
     <span class="name">{{ s.name }}
       <small>{% if agent %}<a href="/agents/{{ agent.id }}">{{ agent.name }}</a>{% elif s.council_id %}<a href="/councils/{{ s.council_id }}">a council</a>{% else %}No one yet{% endif %}
       · {{ s.requirements|selectattr("met")|list|length }} of {{ s.requirements|length }} requirements met</small></span>

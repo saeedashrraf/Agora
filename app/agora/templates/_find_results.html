@@ -1,0 +1,13 @@
+{# What Find found: names first, then what was said. Each result is one option of the list. #}
+{% if not ws %}<p class="fnone">Type a name, or words that were said.</p>
+{% elif not names and not said %}<p class="fnone">Nothing has that name, and nothing said has those words.</p>
+{% else %}
+{% if names %}<p class="fgrp" role="presentation">Names</p>
+{% for f in names %}<a class="fo" role="option" id="fo-n{{ loop.index }}" href="{{ f.link }}">
+  <span class="fk">{{ f.kind }}</span><span class="ft">{{ f.name|found(ws) }}</span><small>{{ f.place }}</small></a>
+{% endfor %}{% endif %}
+{% if said %}<p class="fgrp" role="presentation">Said</p>
+{% for f in said %}<a class="fo" role="option" id="fo-s{{ loop.index }}" href="{{ f.link }}">
+  <span class="fk">{{ f.who }}</span><span class="ft">{{ f.text|found(ws) }}</span><small>{{ f.place }}</small></a>
+{% endfor %}{% endif %}
+{% endif %}

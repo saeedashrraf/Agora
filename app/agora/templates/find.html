@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Find{% endblock %}
+{% block bar %}<a class="word" href="/">Agora</a><span class="grow"></span>{% endblock %}
+{% block main %}
+<h1>Find</h1>
+<form class="slab card form findpage" method="get" action="/find" role="search">
+  <label for="fq">Find a name, or words that were said</label>
+  <input id="fq" name="q" type="search" value="{{ q }}" autocomplete="off">
+  <p class="go"><button class="btn pri">Find</button></p>
+</form>
+{% if ws %}<div class="slab card wide flist">{% include "_find_results.html" %}</div>{% endif %}
+{% endblock %}

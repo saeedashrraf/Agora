@@ -19,6 +19,7 @@
 <span class="runs">{{ buttons(level, level_id, run, request.url.path, label=" " ~ level, cls="btn") }}</span>
 <span class="del">{% from "_ui.html" import confirm %}{{ confirm("del-bar", "/delete/" ~ level ~ "/" ~ level_id, "Delete this " ~ level ~ "?",
      ["Everything inside it goes too.", "It moves to Deleted, where you can restore it."], "Delete", true, "", "x") }}</span>
+<button class="tb find" type="button" data-find aria-label="Find, Ctrl K" title="Find (Ctrl K or /)"><svg class="ic"><use href="#i-find"/></svg></button>
 <details class="rm more">
   <summary aria-label="More views of this {{ level }}">•••</summary>
   <div class="pop slab">

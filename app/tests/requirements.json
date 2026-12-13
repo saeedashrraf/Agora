@@ -842,5 +842,13 @@
  "PR-24": {
   "text": "Each answer must show its numbered sources, each linking to where it was said, what the agent was sent, and what it cost. Earlier questions stay, newest first.",
   "stories": "D64, N-34"
+ },
+ "F-29": {
+  "text": "Ctrl+K (Cmd+K on a Mac), or / when I am not typing, must open Find on any page, and a Find button in the top bar must open it too. The arrow keys move through what it found, Enter opens it, and Esc closes the box.",
+  "stories": "D65"
+ },
+ "F-30": {
+  "text": "Find must show first the items whose name holds every word typed (projects, steps, tasks, subtasks, councils and agents), each with where it is, and then what was said that holds every word, newest first, each with who said it and where. The words found are marked, and each result opens the place it is about.",
+  "stories": "D65"
  }
 }

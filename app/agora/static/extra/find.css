@@ -1,0 +1,32 @@
+/* Find: the box opened by Ctrl+K or / */
+dialog.finddlg { width: min(680px, calc(100vw - 24px)); max-width: none; max-height: min(640px, calc(100vh - 80px)); margin: 8vh auto auto;
+  padding: 0; display: none; flex-direction: column; overflow: hidden; }
+dialog.finddlg[open] { display: flex; }
+dialog.finddlg::backdrop { background: rgba(20, 14, 8, .45); }
+.finddlg form { margin: 0; padding: 14px 14px 10px; border-bottom: 1px solid var(--line); }
+.finddlg input { width: 100%; font-size: 18px; padding: 10px 12px; }
+#findlist { overflow: auto; padding: 4px 8px 8px; }
+.finddlg .fgrp, .flist .fgrp { margin: 10px 6px 4px; font-size: 12.5px; font-weight: 800; color: var(--quiet); }
+a.fo { display: grid; grid-template-columns: 92px minmax(0, 1fr); column-gap: 12px; padding: 7px 8px; border-radius: 6px;
+  color: inherit; text-decoration: none; }
+a.fo .fk { grid-row: span 2; font-size: 12.5px; font-weight: 700; color: var(--quiet); padding-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+a.fo .ft { font-weight: 600; overflow-wrap: anywhere; }
+a.fo small { color: var(--quiet); font-size: 12.5px; }
+a.fo[aria-selected="true"], a.fo:hover { background: color-mix(in srgb, var(--gold) 26%, transparent); }
+a.fo mark, .flist mark { background: color-mix(in srgb, var(--gold) 55%, transparent); color: inherit; padding: 0 1px; border-radius: 2px; }
+.finddlg .fnone, .flist .fnone { margin: 14px 8px; color: var(--quiet); }
+.finddlg .fhelp { margin: 0; padding: 8px 14px; font-size: 12.5px; color: var(--quiet); border-top: 1px solid var(--line); }
+.fhelp kbd { font: inherit; font-weight: 700; }
+.flist { max-width: 860px; }
+.flist a.fo { grid-template-columns: 110px minmax(0, 1fr); }
+.tb.find { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: var(--bw) solid var(--ink);
+  background: var(--slab); color: var(--ink); border-radius: var(--brad); cursor: pointer;
+  box-shadow: calc(var(--sh) * .45) calc(var(--sh) * .45) 0 var(--ink); }
+.tb.find .ic { margin: 0; }
+.subtasks li:target > details { outline: 2px solid var(--terra); }
+@media (max-width: 640px) {
+  .tb.find { width: 34px; height: 34px; }
+  a.fo { grid-template-columns: 1fr; }
+  a.fo .fk { grid-row: auto; }
+  .fhelp { display: none; }
+}
