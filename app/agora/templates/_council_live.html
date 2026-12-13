@@ -83,7 +83,7 @@
     {% if s.mode == "moderator" %}<p class="note">Does not vote. It speaks once in each round in the conversations where it has a dot, at the place you choose on <a href="#canvas">the canvas</a>, and does what its instructions say: by default it sums up the round, and the whole conversation once no member has more to add. Members read it; it wakes no one. <a href="?view=members&seat={{ s.id }}">Instructions</a>.</p>
     {% else %}
     {% if s.background %}<p class="mut fold" title="Click to show all of it">{{ s.background }}</p>{% endif %}
-    {% if s.why %}<p><small>Reason: {{ s.why }}</small></p>{% endif %}
+    {% if s.why %}<p><small>Reason: {{ s.why|mdi }}</small></p>{% endif %}
     {% endif %}
     <p class="mono">{{ model_name(s.model) }}{% if s.effort %}, {{ s.effort }} effort{% endif %}</p>
     <p class="idrow"><span class="stamp {{ look }}">{{ label }}</span> <b>{{ spend(s, project) }}</b>
@@ -301,7 +301,7 @@
     {% for t in talk %}
     {% if t.round != round.n or (not conv and t.conversation_id != round.c) %}{% set round.n = t.round %}{% set round.c = t.conversation_id %}<p class="roundmark">{% if not conv and council.conversations|length > 1 %}{{ t.conv }}, round{% else %}Round{% endif %} {{ t.round }}{% if t.round %}: {{ round_note[t.round] }}{% endif %}</p>{% endif %}
     {% if t.sender == "agora" %}<p class="modline" id="t{{ t.id }}"><b>Agora:</b> {{ t.text }}</p>
-    {% elif t.passed %}<div class="modline" id="t{{ t.id }}">{{ cost_box(costs.get(t.id)) }}<b>{{ t.speaker }}:</b> {{ t.text }}</div>
+    {% elif t.passed %}<div class="modline" id="t{{ t.id }}">{{ cost_box(costs.get(t.id)) }}<b>{{ t.speaker }}:</b> {{ t.text|mdi }}</div>
     {% else %}
     <div class="turn {{ 'me' if t.sender == 'owner' }} {{ 'mod' if t.sender == 'moderator' }}" id="t{{ t.id }}">
       <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">
@@ -314,7 +314,7 @@
       <p class="who"><b>{{ t.speaker or ("You as " ~ t.as_name if t.as_name else "You") }}</b>
         <span>{% if t.sender == "moderator" %}{{ "summary of the conversation, " if t.whole else "summary of the round, " }}{% endif %}{% if not conv %}in {{ t.conv }}, {% endif %}{{ t.created_at }}{% if t.to %}, only for {% for m in t.to %}{{ names.get(m, "a member") }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</span></p>
       <div class="said md">{{ (t.text|novote if t.votes else t.text)|md }}</div>
-      {% for v in t.votes %}<p class="vote">Vote cast here: <b>{{ v.point }}</b>, {{ v.vote }}. {{ v.reason }}</p>{% endfor %}
+      {% for v in t.votes %}<p class="vote">Vote cast here: <b>{{ v.point }}</b>, {{ v.vote }}. {{ v.reason|mdi }}</p>{% endfor %}
       {% if t.lonely %}<p class="fail">No one else is in this conversation, so no one received this.</p>{% endif %}
     </div>
     {% endif %}
@@ -343,8 +343,8 @@
     <p><span class="stamp sm {{ one.look }}">{{ one.label }}</span></p>
     {% if one.ended %}
     <p class="grp">Result</p>
-    <ul class="respts">{% for p in pts %}<li><span>{{ p.text }}</span><span class="stamp sm {{ {'agree': 'done', 'differ': 'you'}.get(p.state, 'off') }}">{{ {"agree": "Agree", "differ": "Differ", "open": "Left undecided", "yours": "Your point"}.get(p.state, p.state) }}</span></li>{% else %}<li class="mut">No point.</li>{% endfor %}</ul>
-    {% else %}<p class="note">{{ one.note }}</p>{% endif %}
+    <ul class="respts">{% for p in pts %}<li><span>{{ p.text|mdi }}</span><span class="stamp sm {{ {'agree': 'done', 'differ': 'you'}.get(p.state, 'off') }}">{{ {"agree": "Agree", "differ": "Differ", "open": "Left undecided", "yours": "Your point"}.get(p.state, p.state) }}</span></li>{% else %}<li class="mut">No point.</li>{% endfor %}</ul>
+    {% else %}<p class="note">{{ one.note|mdi }}</p>{% endif %}
     {% if one.summary %}<p class="grp">Summary</p><div class="sumtext md">{{ one.summary|md }}</div>{% endif %}
     <div class="acts2">
       {% if council.state != "Setup" and (one.resting or one.ended) %}<form method="post" action="/councils/{{ council.id }}/round"><input type="hidden" name="conversation_id" value="{{ one.id }}"><button class="btn small">New round</button></form>{% endif %}
@@ -381,7 +381,7 @@
 <section class="slab card"><h2>Each conversation's result</h2>
 <p class="note">A conversation gets its own result when it ends. Agora suggests the council's result from all of them once every conversation has ended.</p>
 {% for c in council.conversations %}<details class="convres"><summary><b>{{ c.name }}</b> <small>{% if c.ended %}{{ (c.outcome or [])|length }} point{{ "s" if (c.outcome or [])|length != 1 }}{% else %}still running, round {{ c.round }}{% endif %}</small></summary>
-  {% if c.ended %}<ul class="ownpts">{% for p in c.outcome or [] %}<li>{{ p.text }} <small>{{ {"agree": "agree", "differ": "differ", "open": "left undecided"}.get(p.state, p.state) }}, raised by {{ p.raised_by }}</small></li>{% else %}<li class="mut">No point.</li>{% endfor %}</ul>
+  {% if c.ended %}<ul class="ownpts">{% for p in c.outcome or [] %}<li>{{ p.text|mdi }} <small>{{ {"agree": "agree", "differ": "differ", "open": "left undecided"}.get(p.state, p.state) }}, raised by {{ p.raised_by }}</small></li>{% else %}<li class="mut">No point.</li>{% endfor %}</ul>
   <p><a href="?view=discussion&conv={{ c.id }}">The members' own words</a></p>{% else %}<p class="note"><a href="?view=discussion&conv={{ c.id }}">Open it</a> to go on or to end it.</p>{% endif %}</details>{% endfor %}
 </section>{% endif %}
 {% if council.outcome is none %}<p class="slab card note">The {{ "council's " if council.conversations|length > 1 }}result is not there yet: {{ "not every conversation has ended" if council.conversations|length > 1 else "the discussion has not ended" }}.</p>
@@ -390,10 +390,10 @@
 <p class="note">{% if council.confirmed %}You confirmed this as the result of the discussion.{% else %}Agora wrote these from the discussion. Edit them, reject what should not be kept, add your own, then confirm the result.{% endif %}</p>
 <ul class="points">
 {% for p in council.outcome %}
-<li><details class="slab"><summary><span class="name">{{ p.text }} <small>Raised by {{ p.raised_by }}</small></span>
+<li><details class="slab"><summary><span class="name">{{ p.text|mdi }} <small>Raised by {{ p.raised_by }}</small></span>
   <span class="stamp {{ {'agree': 'done', 'differ': 'bad', 'open': 'you'}[p.state] if p.state in ('agree','differ','open') else 'off' }}">{{ {"agree": "Agree", "differ": "Differ", "open": "Left undecided", "yours": "Your point"}.get(p.state, p.state) }}</span>
   <span class="stamp {{ 'done' if p.decided else 'off' }}">{{ p.decided or "Not decided" }}</span></summary>
-  <ul>{% for v in p.votes %}<li>{{ v.member }}: <b>{{ v.vote }}</b>. {{ v.reason }}</li>{% else %}<li class="mut">No vote.</li>{% endfor %}</ul>
+  <ul>{% for v in p.votes %}<li>{{ v.member }}: <b>{{ v.vote }}</b>. {{ v.reason|mdi }}</li>{% else %}<li class="mut">No vote.</li>{% endfor %}</ul>
   <p><a href="?view=discussion">The members' own words</a></p>
   {% if p.versions %}<p class="note">Earlier wording: {{ p.versions|join(" / ") }}</p>{% endif %}
   <span class="acts">

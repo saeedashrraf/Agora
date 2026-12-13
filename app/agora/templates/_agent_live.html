@@ -56,10 +56,10 @@
   {% elif said.readable %}
   <p class="who"><b>{{ agent.name }}</b> <span>said {{ "the idea" if agent.mode == "understand" else "its part" }} back, {{ message.created_at }}</span></p>
   {% if latest and ticks %}<form class="pickform" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live">{% endif %}
-  <div class="line {{ 'pickable' if latest and ticks }}">{% if latest and ticks %}{{ pickable(said.understood, n.i) }}{% endif %}<p class="t">{{ said.understood }}</p>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</div>
+  <div class="line {{ 'pickable' if latest and ticks }}">{% if latest and ticks %}{{ pickable(said.understood, n.i) }}{% endif %}<p class="t">{{ said.understood|mdi }}</p>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</div>
   <ul class="marks {{ 'pickable' if latest and ticks }}">
-    {% for line in said.assumptions %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark assumed">Assumed</span><span class="t">{{ line }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
-    {% for line in said.flags %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark flag">Flag</span><span class="t">{{ line }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
+    {% for line in said.assumptions %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark assumed">Assumed</span><span class="t">{{ line|mdi }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
+    {% for line in said.flags %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark flag">Flag</span><span class="t">{{ line|mdi }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
   </ul>
   {% if latest and ticks %}
   <div class="pickbar">
@@ -70,7 +70,7 @@
   </form>
   {% endif %}
   {% if said.question %}
-  <p class="asks"><b>It asks:</b> {{ said.question }}</p>
+  <p class="asks"><b>It asks:</b> {{ said.question|mdi }}</p>
   {% if loop.last and agent.state == "Asks you" and open %}
   <div class="options">
     {% for option in said.options %}
@@ -88,7 +88,7 @@
   {% if asked and asked.kind == "call council" %}
   <div class="request slab">
     <p class="who"><b>{{ agent.name }}</b> <span>asks to call a council</span></p>
-    <p><b>Question.</b> {{ asked.question or asked.job }} <b>Reason.</b> {{ asked.reason }}</p>
+    <p><b>Question.</b> {{ asked.question or asked.job }} <b>Reason.</b> {{ asked.reason|mdi }}</p>
     {% if asked.state == "Waiting" %}
     <form method="post" action="/council-requests/{{ asked.id }}" class="acts">
       <button class="btn pri" name="decision" value="approve">Approve</button><button class="btn" name="decision" value="decline">Decline</button></form>
@@ -98,7 +98,7 @@
   {% elif asked %}
   <div class="request slab">
     <p class="who"><b>{{ agent.name }}</b> <span>asks to add an agent</span></p>
-    <p><b>Job.</b> {{ asked.job }} <b>Reason.</b> {{ asked.reason }}</p>
+    <p><b>Job.</b> {{ asked.job }} <b>Reason.</b> {{ asked.reason|mdi }}</p>
     {% if asked.state == "Waiting" and open %}
     <form method="post" action="/requests/{{ asked.id }}/approve" class="setup">
       <p class="note">How {{ agent.name }} would set it up. Change anything, then approve.</p>
@@ -137,14 +137,14 @@
   {% if got.plan %}
   <p>Proposed {{ "a plan" }}: {{ got.plan.tasks|length }} task{{ "s" if got.plan.tasks|length != 1 }}, {{ got.plan.checks|length }} recommended check{{ "s" if got.plan.checks|length != 1 }}.
     <a href="/projects/{{ project.id }}/steps/{{ agent.step_number }}/plan">Open the plan</a></p>
-  {% if got.question %}<p class="asks"><b>It asks:</b> {{ got.question.text }}</p>
+  {% if got.question %}<p class="asks"><b>It asks:</b> {{ got.question.text|mdi }}</p>
   {% if loop.last and agent.state == "Asks you" and open %}<div class="options">{% for option in got.question.options %}
     <button class="btn small" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live" hx-vals='{{ {"text": option}|tojson }}'>{{ option }}</button>{% endfor %}</div>{% endif %}{% endif %}
   {% elif got.report %}
-  <p><b>Reported.</b> {{ got.report.summary }}</p>
+  <p><b>Reported.</b> {{ got.report.summary|mdi }}</p>
   <ul class="ev">{% for x in got.report.checked or [] %}<li>Checked: {{ x }}</li>{% endfor %}{% for x in got.report.ran or [] %}<li>Ran or looked at: {{ x }}</li>{% endfor %}</ul>
   {% elif got.verdict %}
-  <p><b>{{ "Met" if got.verdict.met else "Not met" }}.</b> {{ got.verdict.notes }}</p>
+  <p><b>{{ "Met" if got.verdict.met else "Not met" }}.</b> {{ got.verdict.notes|mdi }}</p>
   <ul class="ev">{% for x in got.verdict.disagree or [] %}<li>Disagrees: {{ x }}</li>{% endfor %}</ul>
   {% elif got.lines %}
   <ul class="ev">{% for l in got.lines %}<li><b>{{ l.result }}</b>: {{ l.line }}. {{ l.evidence }}</li>{% endfor %}</ul>
