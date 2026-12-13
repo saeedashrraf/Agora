@@ -22,7 +22,7 @@
     {% include "_agent_card.html" %}
   </aside>
   <details class="slab card idset">
-    <summary><svg class="ic"><use href="#i-settings"/></svg>Model, effort and limit</summary>
+    <summary><svg class="ic"><use href="#i-settings"/></svg>Model</summary>
     {% set own = (agent.limit_amount, agent.limit_unit or "money") if agent.limit_amount else none %}
     <form class="form flat" method="post" action="/agents/{{ agent.id }}/settings">
       <label for="ag-model">Model</label>
@@ -30,7 +30,7 @@
         {% for m in models %}<option value="{{ m.id }}" {% if m.id == agent.model %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
       </select>
       <div id="ag-effort">{% with chosen = models|selectattr("id", "equalto", agent.model)|first, effort = agent.effort, inherit = "" %}{% include "_effort_box.html" %}{% endwith %}</div>
-      <label for="ag-limit">Its own spend limit</label>
+      <label for="ag-limit">Spend limit</label>
       <div class="pair">
         <input id="ag-limit" name="limit_amount" type="number" min="0.01" step="any" placeholder="None of its own"
                value="{{ '%g'|format(own[0]) if own else '' }}">
@@ -46,14 +46,14 @@
   <details class="slab card idset">
     <summary><svg class="ic"><use href="#i-pen"/></svg>Setup</summary>
     <form class="form flat" method="post" action="/agents/{{ agent.id }}/prompt">
-      <label for="ag-prompt">Its instructions</label>
+      <label for="ag-prompt">Instructions</label>
       <textarea id="ag-prompt" name="prompt" rows="10">{{ prompt }}</textarea>
       {% if sent %}<p class="note">Its own instructions. Its brief from the council is always added after them.</p>
-      <p><a class="btn small ghost" href="/councils/{{ council.id }}?view=members&seat={{ agent.id }}&tab=all">The full prompt it is sent</a></p>
+      <p><a class="btn small ghost" href="/councils/{{ council.id }}?view=members&seat={{ agent.id }}&tab=all">Full prompt</a></p>
       {% else %}<p class="note">A change is sent to {{ agent.name }} as a new message.</p>{% endif %}
       <p class="go"><button class="btn small">Save and send</button></p>
     </form>
-    <p class="grp">What it is given</p>
+    <p class="grp">Material</p>
     <ul class="given">{% for g in given %}<li><a href="{{ '/projects/' ~ project.id ~ '/open/' ~ g.target if g.kind == 'file' else g.target }}">{{ g.name }}</a></li>
       {% else %}<li class="mut">The idea and the conversation only.</li>{% endfor %}</ul>
     <p class="note">To give it more, attach material to a message below.</p>

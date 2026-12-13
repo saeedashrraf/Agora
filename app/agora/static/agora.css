@@ -327,6 +327,10 @@ textarea.short { min-height: 0; }
 .form label:first-child { margin-top: 0; }
 input[type=text], input[type=number], select, textarea { width: 100%; color: var(--ink); background: #FFFAF0;
   border: var(--bw) solid var(--ink); border-radius: var(--brad); padding: 9px 12px; }
+/* a box to type in looks the same wherever it stands, whether or not its kind is spelled out */
+input:not([type]), input[type=password], input[type=url], input[type=email], input[type=search] { color: var(--ink);
+  background: #FFFAF0; border: var(--bw) solid var(--ink); border-radius: var(--brad); padding: 9px 12px; }
+.form input:not([type]), .form input[type=password], dialog.win input:not([type]) { width: 100%; }
 textarea { min-height: 130px; resize: vertical; }
 .pair { display: flex; gap: 8px; flex-wrap: wrap; } .pair select { width: auto; }
 .pair .grow-field { flex: 1; min-width: 200px; } .pair .grow-field select { width: 100%; }
@@ -793,6 +797,7 @@ table.grid.sorting { user-select: none; }
 .respts, .crows { list-style: none; margin: 4px 0 0; padding: 0; }
 .respts li, .crows li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px dashed color-mix(in srgb, var(--line) 55%, transparent); }
 .respts li span:first-child { overflow-wrap: anywhere; }
+.respts .stamp, .crows .stamp { flex: none; white-space: nowrap; }   /* a state keeps its width; the point beside it wraps */
 .crows li small { margin-left: auto; color: var(--quiet); white-space: nowrap; }
 .crows li b { overflow-wrap: anywhere; }
 @media (max-width: 860px) { .chat .cside { display: contents; } .chat .cstate { order: -1; } .chat .convs { order: -2; } }
@@ -806,7 +811,7 @@ table.grid.sorting { user-select: none; }
 .subtabs small { color: var(--quiet); font-weight: 500; }
 @media (max-width: 560px) { .ctabs a { padding: 8px 10px; } .ctabs a.more { display: none; } }
 .cost { float: right; margin: 0 0 4px 10px; position: relative; }
-.turn .msgm + .cost { margin-right: 44px; }
+.turn .msgm + .cost, .turn .body > .cost { margin-right: 44px; }
 .cost > summary { list-style: none; cursor: pointer; font-size: 12px; font-weight: 600; padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; background: var(--slab); white-space: nowrap; }
 .cost > summary::-webkit-details-marker { display: none; }
 .cost[open] > summary { background: var(--gold); }
@@ -826,3 +831,71 @@ table.grid.sorting { user-select: none; }
 .modline .cost { order: 2; margin: 0 0 0 auto; float: none; flex: none; }
 .sumtext { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; margin: 2px 0 6px; max-height: 40vh; overflow: auto; }
 .srcs { border: 0; padding: 0; margin: 6px 0; display: grid; gap: 4px; } .srcs legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 2px; }
+
+/* ---------- the whole-site pass: one look for every box and row, nothing squeezed, nothing glued */
+.rm .pop input:not([type]), .rm .pop input[type=password] { width: 100%; padding: 6px 10px; margin: 2px 0 4px; }
+.rm .pop select { margin: 2px 0 4px; }
+/* a row with a state: in a narrow card, and on a phone, the name takes the first line and the state and menu sit under it */
+.cards > .card:not(.wide) .rows > .row:has(> .stamp) { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
+.cards > .card:not(.wide) .rows > .row:has(> .stamp) > .name { flex: 1 1 100%; }
+@media (max-width: 860px) {
+  .rows > .row:has(> .stamp) { flex-wrap: wrap; justify-content: flex-end; gap: 6px 12px; }
+  .rows > .row:has(> .stamp) > .name { flex: 1 1 100%; }
+  .form .rows > .row { flex-wrap: wrap; row-gap: 2px; }
+}
+/* the council: what to know first, the things to add in one row, a conversation's own result */
+.note.above { margin: 0 0 12px; }
+.canvasadd { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 10px; margin-top: 12px; }
+.canvasadd > .addbox, .canvasadd > .addbox + .addbox { margin-top: 0; }
+.canvasadd > details[open] { flex: 1 1 100%; order: 9; }
+.convres { border-top: 1px dashed var(--line); padding: 8px 0; }
+.convres > summary { cursor: pointer; }
+.convres summary small { color: var(--quiet); margin-left: 6px; }
+.cmp .pair2 { gap: 6px 26px; }
+/* the panel beside the chat: a name is never broken letter by letter; what does not fit goes to the next line */
+.chat { grid-template-columns: 200px minmax(0, 1fr) 250px; }
+.crows li { flex-wrap: wrap; row-gap: 2px; }
+.crows li > a { flex: 1 1 100%; min-width: 0; }
+.crows li small { margin-left: 0; }
+.members .rows .stamp.sm { margin-left: auto; }
+.members .rows li > a { flex: 1 1 auto; }
+.modline b { flex: none; white-space: nowrap; }
+/* a subtask's buttons stand clear of its card, each by itself */
+.subacts { margin: 12px 0 8px 2px; }
+.compose-box label.opt select { width: auto; min-width: 160px; max-width: 100%; }
+#at-once form + p, #at-once p + form, #devices form + ul, #devices p + form { margin-top: 8px; }
+/* the path in the top bar keeps to two lines: the page's title says the rest */
+@media (min-width: 861px) {
+  .bar .path { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+@media (max-width: 860px) {
+  .chat { grid-template-columns: minmax(0, 1fr); }
+  /* a member's tabs stay on one line; things to tap are big enough for a finger */
+  .tabs { flex-wrap: nowrap; overflow-x: auto; }
+  .tabs a { flex: none; padding: 7px 5px; font-size: 13px; white-space: nowrap; }
+  .form .rows > .row:has(> .name) { justify-content: flex-end; }
+  .form .rows > .row > .name { flex: 1 1 100%; }
+  table.grid { min-width: 600px; }
+  table.grid tbody th { min-width: 230px; flex-wrap: nowrap; }
+  .dot { width: 24px; height: 24px; }
+  .grab { padding: 5px 7px; }
+  .msgm > summary { width: 36px; height: 28px; }
+  .cost > summary { padding: 3px 9px; }
+  .pill select { min-height: 26px; }
+  .turn .msgm + .cost, .turn .body > .cost { margin-right: 48px; }
+}
+/* a step's plan is one strip across the page, not a small card with empty space beside it */
+.planbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding-top: 14px; padding-bottom: 14px; }
+.planbar h2, .planbar p { margin: 0; }
+.planbar > p:first-of-type { flex: 1 1 240px; }
+@media (max-width: 860px) {
+  /* what a finger taps is at least as tall as a fingertip needs */
+  .row .name, .members .rows li > a, .crows li > a, .planlink { min-height: 24px; }
+  .idset > summary, .attach > summary, .cmp summary, .rawbox summary, .pill summary, .qlist details > summary { min-height: 24px; padding-top: 2px; padding-bottom: 2px; }
+  .look input { min-height: 24px; }
+  .lone { display: inline-block; min-height: 24px; padding-top: 3px; padding-bottom: 3px; }   /* a short link on a line of its own */
+}
+/* the restore window: two choices, each in its own box, with what it replaces named */
+.restore .option { --under: transparent; border: var(--bw) solid var(--ink); border-radius: var(--brad); background: #FFFAF0; }
+.restore .option .btn { justify-self: start; }
+.restore .taken { list-style: disc; padding-left: 20px; font-weight: 600; }

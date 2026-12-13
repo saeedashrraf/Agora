@@ -15,7 +15,7 @@
 {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
 {% if member_asks %}{% from "_ui.html" import ask_row %}{{ ask_row(member_asks, "/agents/" ~ agent.id) }}{% endif %}
 {% if council_talk %}
-<details class="slab intalk"><summary>In {{ council.name }}: {{ council_talk|length }} messages from the council</summary>
+<details class="slab intalk"><summary>Council messages <span class="mut n">{{ council_talk|length }}</span></summary>
   {% for t in council_talk %}<p class="said"><b>{{ t.speaker or t.as_name or "You" }}</b> <small class="mut">{{ t.conv }}, round {{ t.round }}</small><br>{{ t.text }}</p>{% endfor %}
 </details>
 {% endif %}
@@ -25,15 +25,16 @@
 {% endif %}
 {% for message in messages %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}" id="m{{ message.id }}">
-  {% if message.sender == "agent" %}{% from "_ui.html" import cost_box %}{{ cost_box(costs.get(message.id)) }}{% endif %}
   <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">
     <form method="post" action="/messages/{{ message.id }}/edit" hx-get="/messages/{{ message.id }}/box" hx-trigger="toggle from:closest details once" hx-target="find .slot" hx-swap="innerHTML">
-      <span class="slot"></span><button class="mi">Edit and send</button></form>
-    <form method="post" action="/messages/{{ message.id }}/restore"><button class="mi">Go back to before this</button></form>
-    <form method="post" action="/messages/{{ message.id }}/fork"><input name="name" placeholder="Name of the new path" aria-label="Name of the new path"><button class="mi">Fork from here</button></form>
+      <span class="slot"></span><button class="mi">Edit</button></form>
+    <form method="post" action="/messages/{{ message.id }}/restore"><button class="mi">Restore</button></form>
+    <form method="post" action="/messages/{{ message.id }}/fork"><input name="name" placeholder="Path name" aria-label="Path name"><button class="mi">Fork</button></form>
   </div></details>
   <span class="av" aria-hidden="true">{{ "Y" if message.sender == "owner" else agent.name[:1] }}</span>
   <div class="body">
+  {# the cost sits inside the body: the turn is a grid of picture and body, and a third child would break it #}
+  {% if message.sender == "agent" %}{% from "_ui.html" import cost_box %}{{ cost_box(costs.get(message.id)) }}{% endif %}
   {% if message.sender == "owner" %}
   <p class="who"><b>You</b> <span>{% if message.kind in ("comment", "expand") %}{% set k = message.text.count("\n- “") %}{{ "commented on" if message.kind == "comment" else "asked for more on" }} {{ k }} line{{ "s" if k != 1 }}{% endif %}{{ ", " if message.kind in ("comment", "expand") }}{{ message.created_at }}</span></p>
   <p class="said {{ 'fold brief' if message.text|length > 500 }}" {% if message.text|length > 500 %}title="Click to show all of it"{% endif %}>{{ message.text }}</p>
@@ -100,11 +101,11 @@
           <input id="rq-name-{{ asked.id }}" type="text" name="name" value="{{ asked.name }}" required></div>
         <div class="grow-field"><label for="rq-model-{{ asked.id }}">Model</label>
           <select id="rq-model-{{ asked.id }}" name="model" hx-get="/settings/fields" hx-target="#rq-effort-{{ asked.id }}"
-                  hx-trigger="change" hx-include="this">
+                  hx-trigger="change" hx-include="this" hx-vals='{{ {"eid": "rq-eff-" ~ asked.id}|tojson }}'>
             {% for m in models %}<option value="{{ m.id }}" {% if m.id == asked.model %}selected{% endif %}>{{ m.name }}</option>{% endfor %}
           </select></div>
         <div id="rq-effort-{{ asked.id }}">
-          {% with chosen = models|selectattr("id", "equalto", asked.model)|first, effort = asked.effort, inherit = "" %}{% include "_effort_box.html" %}{% endwith %}
+          {% with chosen = models|selectattr("id", "equalto", asked.model)|first, effort = asked.effort, inherit = "", eid = "rq-eff-" ~ asked.id %}{% include "_effort_box.html" %}{% endwith %}
         </div>
       </div>
       <label for="rq-role-{{ asked.id }}">Role</label>
@@ -144,7 +145,7 @@
   {% else %}
   <p class="note">{% if agent.mode == "understand" %}The agent did not answer in the agreed form. {% endif %}Its words, unchanged:</p>
   {% endif %}
-  <details class="rawbox"><summary>Its words, unchanged</summary><pre class="raw">{{ message.text }}</pre></details>
+  <details class="rawbox"><summary>Plain text</summary><pre class="raw">{{ message.text }}</pre></details>
   {% endif %}
   {% set looked = message.looked_up|rejectattr("kind", "in", ["wrote", "ran"])|list %}
   {% set did = message.looked_up|selectattr("kind", "in", ["wrote", "ran"])|list %}

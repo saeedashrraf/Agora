@@ -161,7 +161,7 @@ and its instructions: three to six sentences said to the member itself, on who \
 it is, what it argues from and looks out for, and that it speaks briefly, in \
 its own words, and only discusses); a shared prompt for every member, of two to \
 four sentences, on what the council is for and what a useful contribution looks \
-like, without telling them what to conclude; and a way of discussing, one of: \
+like, without telling them what to conclude; and a way of discussion, one of: \
 """ + ", ".join(WAYS) + """, with the reason. Answer with one JSON object:
 {"name": "...", "seats": [{"name": "...", "role": "...", "background": "...", "why": "...", "votes": true,
  "instructions": "..."}], "shared_prompt": "...", "way": "Discussion", "why": "why this way"}""",

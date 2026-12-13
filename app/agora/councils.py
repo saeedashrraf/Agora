@@ -36,6 +36,7 @@ def get(council_id: int) -> dict | None:
     out["ask"], out["ask_rest"] = short(out["question"] or "")
     if out["name"] == "Council: " + (out["question"] or "")[:50] and len(out["question"] or "") > 50:
         out["name"] = "Council: " + out["ask"]          # an older council, named by cutting its question mid-word
+    out["way"] = out["way"] or ways.FIRST            # a council of agents that joined each other was given no way
     out["table"] = ways.clean(json.loads(out["way_table"])) if out["way_table"] else \
         ways.everything().get(out["way"]) or ways.LIBRARY[ways.FIRST]
     out["definition"] = ways.describe(out["table"])      # written by code from the table
@@ -76,6 +77,11 @@ def short(question: str, limit: int = 90) -> tuple[str, str]:
         cut = head[:limit].rsplit(" ", 1)[0]
         head, rest = cut + "…", ("…" + head[len(cut):] + "\n" + rest).strip()
     return head.strip(), rest.strip()
+
+
+def question_of(council: dict) -> str:
+    """The council's question as its members are told it; a council of agents that joined each other has none."""
+    return council.get("question") or "None was set. Go by what the person writes in the conversation."
 
 
 def view(found: dict, conv: dict) -> dict:
@@ -295,7 +301,7 @@ def set_way(council_id: int, way: str) -> None:
     council's, and the seats it needs (a judge, say) are added if missing."""
     table = ways.everything().get(way)
     if not table:
-        raise ValueError("Pick one of the ways of discussing.")
+        raise ValueError("Pick one of the ways of discussion.")
     found = get(council_id)
     with connect() as con:
         con.execute("update councils set way = ?, way_table = ? where id = ?", (way, json.dumps(table), council_id))
@@ -361,7 +367,7 @@ def set_seat_prompt(agent_id: int, prompt: str) -> None:
 
 def about(council: dict, seat: dict | None = None, idea: str = "") -> str:
     """What Agora is told to write a council's rules or one seat's prompt."""
-    lines = [f"Question: {council['question']}", f"Present way of discussing: {council['way']}. {council['definition']}",
+    lines = [f"Question: {question_of(council)}", f"Present way of discussion: {council['way']}. {council['definition']}",
              "Seats: " + ", ".join(f"{s['name']} ({s['role']})" for s in council["members"]),
              "Agora runs the rounds: all members write at the same time, then their turns are posted in order.",
              "A moderator speaks once a round." if council["moderator"] else "It has no moderator."]
@@ -381,7 +387,7 @@ def full_prompt(council: dict, seat: dict, conv: dict | None = None) -> str:
 def start_conversation(council_id: int, name: str, members: list[int]) -> int:
     with connect() as con:
         made = con.execute("insert into conversations (council_id, name, members) values (?, ?, ?)",
-                           (council_id, name.strip() or "A conversation", json.dumps(members))).lastrowid
+                           (council_id, name.strip() or "Conversation", json.dumps(members))).lastrowid
     return made                                         # it starts on its own; the other conversations go on untouched
 
 
@@ -403,11 +409,11 @@ def delete_conversation(conversation_id: int) -> None:
             raise ValueError("A council needs at least one conversation. Add another before deleting this one.")
         said = [r[0] for r in con.execute("select id from talk where conversation_id = ? and hidden = 0", (conversation_id,))]
         files = [dict(r) for r in con.execute("select * from council_files where conversation_id = ?", (conversation_id,))]
-        project_id = con.execute("select s.project_id from councils c join tasks t on t.id = c.task_id"
-                                 " join steps s on s.id = t.step_id where c.id = ?", (conv["council_id"],)).fetchone()[0]
+        project_id, council_name = con.execute("select s.project_id, c.name from councils c join tasks t on t.id = c.task_id"
+                                               " join steps s on s.id = t.step_id where c.id = ?", (conv["council_id"],)).fetchone()
         con.execute("insert into trash (kind, item_id, project_id, label, place, also, data) values ('talk', ?, ?, ?, ?, ?, ?)",
-                    (conv["council_id"], project_id, f"The conversation {conv['name']}", "A council's conversation",
-                     f"{len(said)} messages, {len(files)} files",
+                    (conv["council_id"], project_id, conv["name"], council_name,
+                     f"{len(said)} message{'' if len(said) == 1 else 's'}, {len(files)} file{'' if len(files) == 1 else 's'}",
                      json.dumps({"hide": said, "conversation": dict(conv), "files": files})))
         con.executemany("update talk set hidden = 1 where id = ?", [(i,) for i in said])
         con.execute("delete from council_files where conversation_id = ?", (conversation_id,))
@@ -450,6 +456,12 @@ def _clear(con, council_id: int, from_round: int, conversation_id: int | None = 
                 (council_id, *value))
     con.execute("update agents set state = 'Idle' where council_id = ? and state in ('Asks you', 'Thinking', 'Ready')",
                 (council_id,))
+    if conversation_id:                                 # a member still waits in another conversation: it shows that
+        con.execute("update agents set state = 'Ready' where council_id = ? and state = 'Idle' and id in"
+                    " (select agent_id from drafts where council_id = ? and text != '')", (council_id, council_id))
+        con.execute("update agents set state = 'Asks you' where council_id = ? and id in (select agent_id from questions"
+                    " where council_id = ? and answer is null and path_id = (select path_id from councils where id = ?))",
+                    (council_id, council_id, council_id))
 
 
 # ---------- the discussion
@@ -517,9 +529,9 @@ def brief_parts(council: dict, seat: dict, conv: dict | None = None) -> list[dic
     return [p for p in [
         part("Background", [f"You are {seat['name']}. Your background: {seat.get('background') or seat['role']}.",
                            f"Why you sit: {seat.get('why') or seat['role']}."]),
-        part("Rules", [f"Rules that matter: {shared} {turn} The way of discussing: {council['way']}. {council['definition']}"]),
+        part("Rules", [f"Rules that matter: {shared} {turn} The way of discussion: {council['way']}. {council['definition']}"]),
         part("Marked questions", examples) if examples else None,
-        part("Question", [f"Question: {council['question']}"]),
+        part("Question", [f"Question: {question_of(council)}"]),
         part("Files", ["Files that matter: " + (", ".join(files) or "none.")]),
         *[part(c.splitlines()[0].strip("- "), [c], True) for c in _contents(council["project_id"], files)],
         part("Others", ["Who else is present:", *[f"- {s['name']}: {s['role']}" for s in present]]),
@@ -825,7 +837,7 @@ def call_again(council_id: int, same: bool, give_outcome: bool) -> int:
     old = get(council_id)
     shared = old.get("shared_prompt") or ""
     if give_outcome and old["outcome"]:
-        shared += "\nThe earlier council's outcome:\n" + "\n".join(f"- {p['text']} ({p['state']})" for p in old["outcome"])
+        shared += "\nThe earlier council's result:\n" + "\n".join(f"- {p['text']} ({p['state']})" for p in old["outcome"])
     with connect() as con:
         new_id = con.execute("insert into councils (task_id, name, question, way, why_way, shared_prompt, state, links,"
                              " way_table, recommended_way)"
@@ -911,10 +923,10 @@ def _hide_from(row: dict, label: str) -> None:
         ids = [r[0] for r in con.execute("select id from talk where council_id = ? and path_id = ? and hidden = 0"
                                          " and id >= ? and conversation_id = ?",
                                          (row["council_id"], row["path_id"], row["id"], row["conversation_id"]))]
-        project_id = con.execute("select s.project_id from councils c join tasks t on t.id = c.task_id"
-                                 " join steps s on s.id = t.step_id where c.id = ?", (row["council_id"],)).fetchone()[0]
+        project_id, council_name = con.execute("select s.project_id, c.name from councils c join tasks t on t.id = c.task_id"
+                                               " join steps s on s.id = t.step_id where c.id = ?", (row["council_id"],)).fetchone()
         con.execute("insert into trash (kind, item_id, project_id, label, place, also, data) values ('talk', ?, ?, ?, ?, ?, ?)",
-                    (row["council_id"], project_id, label, "A council's discussion", f"{len(ids)} messages",
+                    (row["council_id"], project_id, label, council_name, f"{len(ids)} message{'' if len(ids) == 1 else 's'}",
                      json.dumps({"hide": ids})))
         con.executemany("update talk set hidden = 1 where id = ?", [(i,) for i in ids])
         conv = con.execute("select members, ended from conversations where id = ?", (row["conversation_id"],)).fetchone()
@@ -941,7 +953,7 @@ def edit_talk(talk_id: int, text: str) -> int:
 def go_back_talk(talk_id: int) -> dict:
     """Back to just before a message: it waits in the send box, as its sender."""
     row = _talk_row(talk_id)
-    _hide_from(row, "Messages after going back")
+    _hide_from(row, "Messages after a restore")
     draft = {"text": row["text"], "as": row["agent_id"] or row["as_agent"], "conversation": row["conversation_id"]}
     store.set_setting(f"council-draft-{row['council_id']}", draft)
     return draft
@@ -952,7 +964,7 @@ def fork_talk(talk_id: int, name: str) -> int:
     row = _talk_row(talk_id)
     with connect() as con:
         path_id = con.execute("insert into paths (kind, item_id, name, from_id) values ('council', ?, ?, ?)",
-                              (row["council_id"], name.strip() or "A new path", talk_id)).lastrowid
+                              (row["council_id"], name.strip() or "New path", talk_id)).lastrowid
         for t in con.execute("select * from talk where council_id = ? and path_id = ? and hidden = 0 and id <= ? order by id",
                              (row["council_id"], row["path_id"], talk_id)).fetchall():
             con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, as_agent, text, alone,"

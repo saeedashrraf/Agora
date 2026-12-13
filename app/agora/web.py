@@ -9,6 +9,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
 from . import config, councils, db, past, prompts, providers, repo, runner, say_back, steps, store, work
 
@@ -23,6 +24,8 @@ import hashlib as _hashlib
 templates.env.globals["version"] = _hashlib.sha1(b"".join(
     (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js"))).hexdigest()[:10]
 templates.env.globals["paths_of"] = lambda project_id: past.project_paths(project_id)
+templates.env.filters["soft"] = lambda path: Markup("/<wbr>").join(str(path).split("/"))     # a long path breaks after a folder
+templates.env.filters["bare"] = lambda name: str(name or "").removeprefix("Council: ")     # in a list of councils the lead-in only repeats
 
 GREEK = "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ"
 
@@ -136,6 +139,11 @@ async def device_check(request: Request, call_next):
     if request.method == "GET" and not path.endswith("/events"):
         return RedirectResponse("/device", status_code=303)
     return HTMLResponse("Type the device code first.", status_code=403)
+
+
+def inside(back: str, otherwise: str = "/") -> str:
+    """Where a form asks to go back to, if that is a page of Agora itself."""
+    return back if back.startswith("/") and not back.startswith(("//", "/\\")) else otherwise
 
 
 def page(request: Request, name: str, **context) -> HTMLResponse:
@@ -282,7 +290,7 @@ async def run(level: str, level_id: int, action: str, back: str = Form("/")):
     if store.project_of(level, level_id) is None:
         raise HTTPException(404, "There is no such item.")
     getattr(runner, action)(level, level_id)
-    return RedirectResponse(back if back.startswith("/") else "/", status_code=303)
+    return RedirectResponse(inside(back), status_code=303)
 
 
 # ---------- a project
@@ -452,6 +460,8 @@ async def decide(request_id: int, decision: str, name: str = Form(""), role: str
     if not asked or asked["state"] != "Waiting":
         raise HTTPException(404, "There is no such request waiting.")
     asker = store.get_agent(asked["agent_id"])
+    if not asker:
+        raise HTTPException(404, "The agent that asked is no longer there.")
     if decision == "decline":
         store.decline_request(request_id)
     elif decision == "approve":
@@ -565,14 +575,16 @@ async def save_settings(level: str, level_id: int, limit_amount: str = Form(""),
         raise HTTPException(400, "A project keeps a spend limit and a model.")
     store.save_settings(level, level_id, value, unit, chosen, chosen_effort, name or None)
     runner.tell(project_id)
-    return RedirectResponse(back if back.startswith("/") else f"/settings/{level}/{level_id}", status_code=303)
+    return RedirectResponse(inside(back, f"/settings/{level}/{level_id}"), status_code=303)
 
 
 @app.get("/settings/fields", response_class=HTMLResponse)
-def settings_fields(request: Request, model: str = "", effort: str = "", inherit: str = ""):
-    """The effort box again, for the model just chosen in a Settings form."""
+def settings_fields(request: Request, model: str = "", effort: str = "", inherit: str = "", eid: str = ""):
+    """The effort box again, for the model just chosen in a Settings form.
+    eid: the box's own id, where a page holds more than one."""
     chosen = store.find_model(model)
-    return page(request, "_effort_box.html", chosen=chosen, effort=effort, inherit=inherit)
+    return page(request, "_effort_box.html", chosen=chosen, effort=effort, inherit=inherit,
+                eid=eid if eid.replace("-", "").isalnum() else "")
 
 
 # ---------- settings for all projects: prices and the plan's usage

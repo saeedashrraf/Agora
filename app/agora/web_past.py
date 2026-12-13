@@ -176,7 +176,10 @@ async def past_view(request: Request, level: str, level_id: int, show: str = "hi
     context = _frame(project_id, level, level_id, open_step)
     history = past.history(project_id, "task" if task_id else level, task_id or level_id)
     deleted = past.deleted(project_id)
-    context.update(show=show, history=history, deleted=deleted)
+    for d in deleted if show == "deleted" else []:         # what restoring each would replace, named before it is done
+        d["taken"], d["tracked"] = past.in_its_place(d["id"]), past.keeps_track(d["id"])
+    scope = store._level_row("task", task_id)["name"] if task_id and level in ("council", "agent") else ""
+    context.update(show=show, history=history, deleted=deleted, scope=scope)
     return page(request, "past.html", **context)
 
 
@@ -201,6 +204,8 @@ async def trash_action(trash_id: int, action: str, how: str = Form("override"), 
                                     else f"/councils/{row['item_id']}?view=discussion", status_code=303)
         if how == "fork":
             return RedirectResponse(f"/projects/{past.restore_as_fork(trash_id)}", status_code=303)
+        for item in past.in_its_place(trash_id):           # what was made in its place since moves to Deleted
+            _push_out(item, (row["kind"], row["item_id"]))
         kind, item_id = past.restore(trash_id)
     except ValueError as error:
         raise HTTPException(409, str(error))
@@ -208,6 +213,22 @@ async def trash_action(trash_id: int, action: str, how: str = Form("override"), 
     if kind == "file":
         return RedirectResponse(f"/projects/{row['project_id']}/repo", status_code=303)
     return RedirectResponse(_where(kind, item_id), status_code=303)
+
+
+def _push_out(item: dict, by: tuple[str, int]) -> None:
+    """A restored item takes its place back: what sat there moves to Deleted, stopped first."""
+    if item["kind"] == "file":
+        past.delete_file(item["id"], item["name"])
+        return
+    as_it_was = past.rows(item["kind"], item["id"])
+    if item["kind"] == "subtask":
+        from . import work
+        agent_id = (work.subtask(item["id"]) or {}).get("agent_id")
+        if agent_id:
+            runner.stop("agent", agent_id)
+    else:
+        runner.stop(item["kind"], item["id"])
+    past.delete(item["kind"], item["id"], as_it_was, replaced_by=by)
 
 
 @router.get("/deleted", response_class=HTMLResponse)

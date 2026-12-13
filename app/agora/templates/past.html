@@ -3,20 +3,36 @@
 {% block title %}Past · {{ project.name }}{% endblock %}
 {% block main %}
 <h1>Past</h1>
+{% if scope %}<p class="lead">What ended in the task {{ scope }}, where this {{ level }} sits, and what was deleted in the project.</p>{% endif %}
 <nav class="twocards">
   <a class="slab card {{ 'on' if show == 'history' }}" href="?show=history"><h2>History</h2><p><b>{{ history|length }}</b> finished</p></a>
   <a class="slab card {{ 'on' if show == 'deleted' }}" href="?show=deleted"><h2>Deleted</h2><p><b>{{ deleted|length }}</b> items</p></a>
 </nav>
 <section class="slab card">
 {% if show == "history" %}
-  <ul class="rows">{% for h in history %}<li class="row"><a class="name" href="{{ h.url }}">{{ h.name }}<small>{{ h.kind }}, ended {{ h.ended }}</small></a></li>
+  <ul class="rows">{% for h in history %}<li class="row"><a class="name" href="{{ h.url }}">{{ h.name|bare }}<small>{{ h.kind }}, ended {{ h.ended }}</small></a></li>
   {% else %}<li class="note">Nothing finished yet.</li>{% endfor %}</ul>
 {% else %}
   <ul class="rows">{% for d in deleted %}
-  <li class="row"><span class="name">{{ d.label }}<small>{{ d.kind|capitalize }}, deleted {{ d.deleted_at }}, was in {{ d.place }}. Restoring it also restores: {{ d.also or "nothing else" }}.</small></span>
+  <li class="row"><span class="name">{{ d.label|bare }}<small>{{ d.what }}, deleted {{ d.deleted_at }}, was in {{ d.place }}{{ "" if d.place[-1:] in "?!." else "." }} Restoring it also restores: {{ d.also or "nothing else" }}.</small></span>
     <details class="rm"><summary aria-label="More for {{ d.label }}">•••</summary><div class="pop slab">
-      <form method="post" action="/trash/{{ d.id }}/restore"><input type="hidden" name="how" value="override"><button class="mi">Restore where it was</button></form>
-      {% if d.kind in ("step", "task", "council", "agent") %}<form method="post" action="/trash/{{ d.id }}/restore"><input type="hidden" name="how" value="fork"><button class="mi">Restore as a new path</button></form>{% endif %}
+      {% if d.kind in ("messages", "talk") %}<form method="post" action="/trash/{{ d.id }}/restore"><button class="mi">Restore</button></form>
+      {% else %}<button type="button" class="mi" data-open="rs-{{ d.id }}">Restore</button>
+      <dialog id="rs-{{ d.id }}" class="slab win restore" aria-labelledby="rs-{{ d.id }}-t">
+        <h3 id="rs-{{ d.id }}-t">Restore {{ d.label|bare }}?</h3>
+        <form class="option slab" method="post" action="/trash/{{ d.id }}/restore"><input type="hidden" name="how" value="override">
+          <p>It goes back to where it was, in {{ d.place }}.</p>
+          {% if d.taken %}<p>Made in its place since, and moved to Deleted:</p>
+          <ul class="taken">{% for t in d.taken %}<li>{{ t.name|bare }}</li>{% endfor %}</ul>
+          {% elif d.tracked %}<p class="mut">Nothing was made in its place since, so nothing is replaced.</p>
+          {% else %}<p class="mut">It was deleted before Agora kept track of what was made after, so nothing is replaced.</p>{% endif %}
+          <button class="btn small pri">{{ "Replace" if d.taken else "Restore" }}</button></form>
+        {% if d.kind in ("step", "task", "council", "agent") %}
+        <form class="option slab" method="post" action="/trash/{{ d.id }}/restore"><input type="hidden" name="how" value="fork">
+          <p>What is there now stays as it is. A new path of the project holds what you restore.</p>
+          <button class="btn small">New path</button></form>{% endif %}
+        <form method="dialog"><p class="acts"><button class="btn">Cancel</button></p></form>
+      </dialog>{% endif %}
       {{ confirm("rm-" ~ d.id, "/trash/" ~ d.id ~ "/remove", "Remove " ~ d.label ~ " for good?", ["Its conversations are removed too.", "This cannot be undone."], "Remove for good", true) }}
     </div></details></li>
   {% else %}<li class="note">Nothing deleted.</li>{% endfor %}</ul>

@@ -30,8 +30,8 @@
     {% if level != "agent" %}<a class="mi" href="/settings/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>{% endif %}
     {% if level == "project" %}
     <p class="grp">Path</p>
-    {% for pth in paths_of(project.id) %}<a class="mi {{ 'on' if pth.id == project.id }}" href="/projects/{{ pth.id }}">{{ pth.path_name or "The original path" }}</a>{% endfor %}
-    <a class="mi" href="/projects/{{ project.id }}/fork">Fork a new path</a>
+    {% for pth in paths_of(project.id) %}<a class="mi {{ 'on' if pth.id == project.id }}" href="/projects/{{ pth.id }}">{{ pth.path_name or "Original path" }}</a>{% endfor %}
+    <a class="mi" href="/projects/{{ project.id }}/fork">Fork</a>
     {% endif %}
   </div>
 </details>

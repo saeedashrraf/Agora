@@ -60,7 +60,7 @@ def test_S08_S09_tasks_and_councils_cards_with_state_and_waiting_each_opens(agor
 def test_S10_the_plus_on_tasks_adds_a_task(agora):
     from agora import store
     planned(agora)
-    assert "Add a task" in agora.get("/projects/1/steps/2").text
+    assert "Add task" in agora.get("/projects/1/steps/2").text
     agora.post(f"/steps/{store.get_step(1, 2)['id']}/tasks", data={"name": "Extra", "goal": "Done when done"})
     assert store.get_step(1, 2)["tasks"][-1]["name"] == "Extra"
 
@@ -70,7 +70,7 @@ def test_S12_S13_plan_card_counts_tasks_and_the_plan_lists_ends_and_counts(agora
     step = planned(agora)
     assert "2 tasks, agreed." in agora.get("/projects/1/steps/2").text
     plan = agora.get("/projects/1/steps/2/plan").text
-    assert "Its end: It runs and its tests pass." in plan
+    assert "<small>End: It runs and its tests pass.</small>" in plan
     task = step["tasks"][1]
     assert f'href="/tasks/{task["id"]}"' in plan and "2 agents, 0 councils" in plan
     page = agora.get(f"/tasks/{task['id']}").text
@@ -167,7 +167,7 @@ def test_S21_at_least_two_options_each_with_a_reason_and_an_end_and_finish_proje
     agora.post("/steps/1/finish")
     agora.quiet()
     page = agora.get("/projects/1/steps/1").text
-    assert page.count("Start this step") >= 2 and "People asked to pay" in page and "Done when:" in page
+    assert page.count("Start this step") >= 2 and "People asked to pay" in page and "<small>End: " in page
     assert "Finish the project" in page
 
 
@@ -182,5 +182,7 @@ def test_S22_S23_start_an_option_changed_or_not_send_to_a_council_or_finish(agor
     assert location(r) == "/projects/1/steps/2" and store.get_step(1, 2)["name"] == "Payments, changed"
     r = agora.post("/steps/1/options/council", follow_redirects=False)
     assert location(r).startswith("/councils/")
+    again = agora.post("/steps/1/options/council", follow_redirects=False)              # a second click makes no second council
+    assert location(again) == location(r) and [t["name"] for t in store.get_step(1, 1)["tasks"]].count("Choose the next step") == 1
     agora.post("/projects/1/complete")
     assert store.get_project(1)["state"] == "Completed" and "Completed" in agora.get("/").text

@@ -9,15 +9,15 @@
 {% block main %}
 <h1>New project</h1>
 <form class="slab card form" method="post" action="/projects" enctype="multipart/form-data">
-  <label for="idea">Your idea, as rough as you like</label>
-  <textarea id="idea" name="idea" required autofocus></textarea>
+  <label for="idea">Your idea</label>
+  <textarea id="idea" name="idea" required autofocus placeholder="As rough as you like"></textarea>
 
   {% if imported %}<p class="slab ask"><b>Attached:</b> the project imported from {{ address }}. Its files go into the new project's folder.</p>
   <input type="hidden" name="imported" value="{{ imported }}"><input type="hidden" name="address" value="{{ address }}">{% endif %}
-  <label for="files">Material <span class="mut">(optional)</span> · <a href="/import">Import a project from a repo or a folder</a></label>
+  <label for="files">Material <span class="mut">(optional)</span></label>
   <input id="files" name="files" type="file" multiple>
   <textarea id="links" name="links" rows="2" class="short" placeholder="Links, one to a line" aria-label="Links, one to a line"></textarea>
-  <p class="note">The agent reads what you attach, and may search and open web pages. It cannot change anything.</p>
+  <p class="note">The agent reads what you attach, and may search and open web pages. It cannot change anything. To start from a repo or a folder, <a href="/import">import a project</a>.</p>
 
   <div id="model-fields">{% include "_model_fields.html" %}</div>
 

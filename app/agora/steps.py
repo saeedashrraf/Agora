@@ -34,7 +34,7 @@ def start_step(project_id: int, name: str, goal: str) -> int:
             (task_id, "Proposes the step's plan and changes it with you", model, effort)).lastrowid
         con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
                     (agent_id, f"The project, as understood:\n\n{understanding(project)}\n\n"
-                               f"This step: {name}\nIts known end: {goal}\n\nPropose the plan."))
+                               f"This step: {name}\nEnd: {goal}\n\nPropose the plan."))
     from . import past
     past.snapshot("step", step_id, f"Start of step {number}")
     return number
@@ -128,15 +128,15 @@ def context_of(task_id: int) -> str:
         row = con.execute("select t.name task, t.goal task_goal, s.name step, s.goal step_goal, s.project_id from tasks t"
                           " join steps s on s.id = t.step_id where t.id = ?", (task_id,)).fetchone()
     return (f"The project, as understood:\n{understanding(store.get_project(row['project_id']))}\n\n"
-            f"The step: {row['step']}. Its known end: {row['step_goal'] or 'not said'}\n"
-            f"The task: {row['task']}. Its end: {row['task_goal'] or 'not said'}")
+            f"The step: {row['step']}. End: {row['step_goal'] or 'not said'}\n"
+            f"The task: {row['task']}. End: {row['task_goal'] or 'not said'}")
 
 
 def subtask_message(sub: dict, reqs: list[dict]) -> str:
-    lines = [sub["name"], "", f"What success means for it: {sub.get('success', '')}", "", "Requirements:"]
+    lines = [sub["name"], "", f"Success: {sub.get('success', '')}", "", "Requirements:"]
     lines += [f"{n}. {r['text']}" for n, r in enumerate(reqs, 1)] or ["None listed."]
     if sub.get("checks"):
-        lines += ["", "Its success checks:"] + [f"- {c}" for c in sub["checks"]]
+        lines += ["", "Success checks:"] + [f"- {c}" for c in sub["checks"]]
     return "\n".join(lines) + "\n\nSay the subtask back first."
 
 
@@ -179,7 +179,7 @@ def finish_step(step_id: int) -> list[str]:
     n = step["number"]
     result = [f"# Step {n}: {step['name']}, the result", ""]
     if step.get("goal"):
-        result += [f"Its known end: {step['goal']}", ""]
+        result += [f"End: {step['goal']}", ""]
     for line in json.loads(step["success"] or "[]"):
         result.append(f"- Success: {line}")
     if n == 1:

@@ -238,7 +238,7 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
     elif mode == "ways":
         answer = {"way": "Put the parts in one folder and link them from the README."}
     elif mode == "whole":
-        lines = re.findall(r"^- (.+)$", last.split("What success means:")[-1].split("\n\n")[0], re.M)
+        lines = re.findall(r"^- (.+)$", last.split("Success:\n")[-1].split("\n\n")[0], re.M)
         answer = {"lines": [{"line": l, "result": "Met", "evidence": "Looked at the files."} for l in lines],
                   "disagree": [{"checker": "The guide is short.", "worker": "The guide covers the first run."}]}
     elif mode == "member":
@@ -255,7 +255,7 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
             text = f"{who} here. I think we should start small."
             if "Do not vote yet" not in last:
                 text += f"\nVOTE: {point.group(1) if point else 'Start small'} | for | It is less risky."
-        elif "Cast your vote" in last:
+        elif "Vote now" in last:
             text = f"VOTE: {point.group(1) if point else 'Start small'} | for | It is less risky."
         elif any(t.startswith("The person") for t in since):
             text = f"{who} again. Noted: " + next(t for t in reversed(since) if t.startswith("The person")).split(": ", 1)[-1]

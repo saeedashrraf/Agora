@@ -88,9 +88,10 @@ def check(subtask_id: int) -> int:
         raise ValueError("Only a finished subtask can be checked.")
     worker = store.get_agent(sub["agent_id"]) if sub["agent_id"] else None
     with connect() as con:
+        count = con.execute("select count(*) from agents where task_id = ? and mode = 'check'", (sub["task_id"],)).fetchone()[0]
         agent_id = con.execute(
             "insert into agents (task_id, name, role, model, effort, mode, subtask_id) values (?, ?, ?, ?, ?, 'check', ?)",
-            (sub["task_id"], f"Checker of {sub['name']}"[:60], "Checks finished work and changes nothing",
+            (sub["task_id"], f"Checker {count + 1}", f"Checks {sub['name']} and changes nothing"[:120],
              worker["model"] if worker else store.get_project(store.project_of("task", sub["task_id"]))["model"],
              worker["effort"] if worker else None, subtask_id)).lastrowid
         con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
@@ -101,7 +102,7 @@ def check(subtask_id: int) -> int:
 
 def _described(sub: dict) -> str:
     reqs = "\n".join(f"{n}. {r['text']}" for n, r in enumerate(sub["requirements"], 1)) or "None listed."
-    return f"The subtask: {sub['name']}\nWhat success means for it: {sub['success']}\nRequirements:\n{reqs}"
+    return f"The subtask: {sub['name']}\nSuccess: {sub['success']}\nRequirements:\n{reqs}"
 
 
 def save_verdict(agent: dict, text: str) -> None:
@@ -201,6 +202,16 @@ def agree_way(task_id: int, way: str) -> int:
     return agent_id
 
 
+def report_words(report: dict | None) -> str:
+    """A report in plain lines, for the agent that checks it and for the owner who reads along."""
+    if not report:
+        return "None."
+    lines = [str(report.get("summary") or "No summary.")]
+    for label, key in (("Checked", "checked"), ("Ran or looked at", "ran"), ("Requirements met", "met")):
+        lines += [f"{label}: " + "; ".join(str(x) for x in report[key])] if report.get(key) else []
+    return "\n".join(lines)
+
+
 def start_whole(step_id: int) -> int | None:
     """Check the whole: one agent checks each line of success and the chosen checks."""
     whole = kind_task(step_id, "whole")
@@ -213,9 +224,9 @@ def start_whole(step_id: int) -> int | None:
     chosen = [c["text"] for c in plan.get("checks", []) if c.get("chosen")]
     joined = kind_task(step_id, "join")
     report = joined["subtasks"][0]["report"] if joined and joined["subtasks"] else None
-    text = ("What success means:\n" + "\n".join(f"- {s}" for s in success) +
+    text = ("Success:\n" + "\n".join(f"- {s}" for s in success) +
             "\n\nThe checks to run (only these):\n" + ("\n".join(f"- {c}" for c in chosen) or "None chosen.") +
-            f"\n\nThe joining agent's report:\n{json.dumps(report, indent=1)}")
+            f"\n\nThe joining agent's report:\n{report_words(report)}")
     project = store.get_project(step["project_id"])
     with connect() as con:
         old = con.execute("select agent_id from subtasks where task_id = ?", (whole["id"],)).fetchone()

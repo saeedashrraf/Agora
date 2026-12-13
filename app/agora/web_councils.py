@@ -46,6 +46,8 @@ async def call(task_id: int = Form(...), question: str = Form(...), files: str =
 @router.get("/councils/{council_id}", response_class=HTMLResponse)
 async def council_view(request: Request, council_id: int, view: str = "setup", conv: int = 0, part: str = "", seat: int = 0, tab: str = "tell", sub: str = "members"):
     found = _get(council_id)
+    if conv not in [c["id"] for c in found["conversations"]]:
+        conv = 0                                        # a conversation that is gone, or another council's: all messages
     context = _frame(found["project_id"], "council", council_id, found["step_id"])
     talk = councils.talk(council_id, conv or None)
     members_of = {c["id"]: c["members"] for c in found["conversations"]}
@@ -75,9 +77,9 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
                    full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) if s["mode"] != "moderator" else
-                         (s.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {found['question']}" for s in found["seats"]},
+                         (s.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {councils.question_of(found)}" for s in found["seats"]},
                    earlier=[(step, task) for step in tree["steps"] for task in step["tasks"]] if tree else [], library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
-                   who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: [{"label": "Question", "text": f"Question: {c['question']}", "long": False}] if st["mode"] == "moderator"
+                   who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: [{"label": "Question", "text": f"Question: {councils.question_of(c)}", "long": False}] if st["mode"] == "moderator"
                    else councils.brief_parts(c, st, pconv),
                    tab=tab if tab in ("tell", "all", "model") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
                    seat=seat_now,
@@ -162,7 +164,7 @@ async def council_action(request: Request, council_id: int, action: str):
     form = await request.form()
     get = lambda k, d="": (form.get(k) or d).strip()
     ids = lambda k: [int(x) for x in form.getlist(k)]
-    view = "setup"
+    view, go = "setup", ""
     try:
         if action == "seat":
             if not get("name"):
@@ -219,15 +221,16 @@ async def council_action(request: Request, council_id: int, action: str):
             councils.set_table(council_id, {"rounds": rows, "repeat": get("repeat", "yes") == "yes", "result": get("result")},
                                get("name"), form.get("shared_prompt"))
         elif action == "own-way":
-            councils.set_table(council_id, {"rounds": [{"told": "What do you think, and why?"}]}, "My own way")
+            councils.set_table(council_id, {"rounds": [{"told": "What do you think, and why?"}]}, "New way")
         elif action == "shared":
             councils.set_table(council_id, found["table"], shared_prompt=get("shared_prompt"))
             councils.set_shared_draft(council_id, None)
         elif action == "seat-own":
+            if get("agent_id") not in [str(s["id"]) for s in found["seats"]]:
+                raise ValueError("There is no such seat.")
             councils.set_seat_prompt(int(get("agent_id")), "" if get("prompt") in (prompts.PROMPTS["member"], prompts.PROMPTS["moderator"])
                                      else get("prompt"))
-            runner.tell(found["project_id"])
-            return RedirectResponse(f"/councils/{council_id}?view=members&seat={get('agent_id')}&tab=tell", status_code=303)
+            go = f"/councils/{council_id}?view=members&seat={get('agent_id')}&tab=tell"
         elif action == "shared-write":                   # Agora writes a shared prompt; the owner edits it before saving
             tree = store.project_tree(found["project_id"])
             picked = [(step, task) for step in tree["steps"] for task in step["tasks"] if task["id"] in ids("task")]
@@ -262,9 +265,6 @@ async def council_action(request: Request, council_id: int, action: str):
             if not wrote.get("prompt"):
                 raise ValueError("Agora could not write it this time. Try again.")
             councils.set_seat_prompt(seat["id"], str(wrote["prompt"]))
-            if get("back").startswith("/councils/"):
-                runner.tell(found["project_id"])
-                return RedirectResponse(get("back"), status_code=303)
         elif action == "conversation":
             made = councils.start_conversation(council_id, get("name"), ids("member"))
             if get("from") == "canvas":
@@ -295,6 +295,8 @@ async def council_action(request: Request, council_id: int, action: str):
         elif action == "start":
             if not found["members"]:
                 raise ValueError("Add at least one seat first.")
+            if not any(c["members"] for c in found["conversations"]):
+                raise ValueError("Add a conversation with its members first: no member hears another yet.")
             councils.start(council_id)
             runner.run_round(council_id)
             view = "discussion"
@@ -361,9 +363,9 @@ async def council_action(request: Request, council_id: int, action: str):
                                "use-setup")
     if changes_setup and councils.get(council_id)["state"] == "Running":
         runner.run_round(council_id, restart=True)      # the round starts again
-    if view is None:
+    if go or view is None:
         runner.tell(found["project_id"])
-        return RedirectResponse(get("back"), status_code=303)
+        return RedirectResponse(go or get("back"), status_code=303)
     return _back(council_id, view, found["project_id"], action)
 
 
@@ -374,6 +376,8 @@ async def approve_council(request_id: int, decision: str = Form("approve")):
     if not asked or asked["state"] != "Waiting" or asked["kind"] != "call council":
         raise HTTPException(404, "There is no such request waiting.")
     asker = store.get_agent(asked["agent_id"])
+    if not asker:
+        raise HTTPException(404, "The agent that asked is no longer there.")
     if decision == "decline":
         store.decline_request(request_id)
         return RedirectResponse(f"/agents/{asker['id']}", status_code=303)
@@ -403,4 +407,5 @@ async def mark_question(question_id: int, mark: str = Form(...), why: str = Form
         councils.mark_question(question_id, mark, why)
     except ValueError as error:
         raise HTTPException(409, str(error))
-    return RedirectResponse(back if back.startswith("/") else "/questions", status_code=303)
+    from .web import inside
+    return RedirectResponse(inside(back, "/questions"), status_code=303)

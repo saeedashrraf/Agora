@@ -1,6 +1,6 @@
 {# A council of agents in Understanding: who sits in it, whether each said the idea back,
    and the points they share and differ on. Their discussion together comes in slice 8. #}
-<h2><svg class="ic"><use href="#i-council"/></svg><a href="/councils/{{ council.id }}">{{ council.name }}</a></h2>
+{% if not no_title %}<h2><svg class="ic"><use href="#i-council"/></svg><a href="/councils/{{ council.id }}">{{ council.name|bare }}</a></h2>{% endif %}
 <ul class="members">
   {% for m in council.members or council.seats %}
   {% set label, look = shown("agent", m) %}

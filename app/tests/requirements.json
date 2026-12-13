@@ -456,11 +456,11 @@
   "stories": "P5, P6"
  },
  "CL-01": {
-  "text": "A council must open on three tabs, Setup, Discussion, and Outcome, each leading to its own view. Setup must show one part at a time: Members, Way of discussion, Files, Shared prompt, or Saved setups.",
+  "text": "A council must open on three tabs, Setup, Discussion, and Result, each leading to its own view. Setup must show one part at a time: Members, Way of discussion, Files, Shared prompt, or Saved setups.",
   "stories": "C23"
  },
  "CL-02": {
-  "text": "The Members part of Setup must show the members and the moderator and who hears whom; the Way of discussion part must show the way of discussing. The Discussion tab must show the count of items that wait on the owner, and the Discussion view each conversation's round and state. Outcome must say that it is not there yet until the discussion has ended.",
+  "text": "The Members part of Setup must show the members and the summarizer and who hears whom; the Way of discussion part must show the way of discussion. The Discussion tab must show the count of items that wait on the owner, and the Discussion view each conversation's round and state. Result must say that it is not there yet until the discussion has ended.",
   "stories": "C23, D23"
  },
  "CL-03": {
@@ -480,7 +480,7 @@
   "stories": "C8"
  },
  "CL-07": {
-  "text": "The owner must be able to add a seat, a moderator, a file, and a link, and to pause, stop, copy, and delete a seat, before the council runs and while it runs. The owner must be able to change the speaking order of the members, separately for each conversation.",
+  "text": "The owner must be able to add a seat, a summarizer, a file, and a link, and to pause, stop, copy, and delete a seat, before the council runs and while it runs. The owner must be able to change the speaking order of the members, separately for each conversation.",
   "stories": "C4, C29"
  },
  "CL-08": {
@@ -496,7 +496,7 @@
   "stories": "C7, Rule 4"
  },
  "CL-11": {
-  "text": "Setup must show the way of discussing that Agora recommends, with its reason, and its rounds as a table: for each round who writes, what they are told, whether they see this round's earlier turns, and whether names are shown; and for the whole way, when it stops and what the result is. The owner must be able to pick another way from a library, change the table, have Agora fill the table from a description for the owner to confirm, and save a way for all projects. Agora's code writes the description members are given from the table. The way, its table, the shared prompt and each member's full prompt must stay visible during and after the discussion. The library has Discussion, Debate, Vote, Blind round, Devil's advocate, Judge, Risks and Angles, each with a line on when to use it. A view lists all members; choosing one shows everything it is sent, with its own instructions to edit. Combining ways is not drawn yet.",
+  "text": "Setup must show the way of discussion that Agora recommends, with its reason, and its rounds as a table: for each round who writes, what they are told, whether they see this round's earlier turns, and whether names are shown; and for the whole way, when it stops and what the result is. The owner must be able to pick another way from a library, change the table, have Agora fill the table from a description for the owner to confirm, and save a way for all projects. Agora's code writes the description members are given from the table. The way, its table, the shared prompt and each member's full prompt must stay visible during and after the discussion. The library has Discussion, Debate, Vote, Blind round, Devil's advocate, Judge, Risks and Angles, each with a line on when to use it. A view lists all members; choosing one shows everything it is sent, with its own instructions to edit. Combining ways is not drawn yet.",
   "stories": "C9"
  },
  "CL-12": {
@@ -508,7 +508,7 @@
   "stories": "C26"
  },
  "CL-14": {
-  "text": "A change to one conversation (its members, order, files or the moderator's dot) while the council runs must stop that conversation's current round and start it again, and leave the other conversations alone. A change to the whole council (the way of discussing, the shared prompt, a member's instructions, a seat) does so in every conversation that runs. Adding a conversation restarts none.",
+  "text": "A change to one conversation (its members, order, files or the summarizer's dot) while the council runs must stop that conversation's current round and start it again, and leave the other conversations alone. A change to the whole council (the way of discussion, the shared prompt, a member's instructions, a seat) does so in every conversation that runs. Adding a conversation restarts none.",
   "stories": "C4, Rule"
  },
  "CL-15": {
@@ -560,7 +560,7 @@
   "stories": "U15, U16"
  },
  "S-11": {
-  "text": "The plus button on Councils must open Call a council, which asks for the question and the files that matter. Agora then suggests the seats and the way of discussing.",
+  "text": "The plus button on Councils must open Call a council, which asks for the question and the files that matter. Agora then suggests the seats and the way of discussion.",
   "stories": "C1"
  },
  "G-07": {
@@ -568,7 +568,7 @@
   "stories": "C2"
  },
  "CL-27": {
-  "text": "Outcome must list the points of the discussion. Each shows whether the members agree, differ, or left it as an open question, who raised it, and whether the owner has decided it.",
+  "text": "Result must list the points of the discussion. Each shows whether the members agree, differ, or left it undecided, who raised it, and whether the owner has decided it.",
   "stories": "C15"
  },
  "CL-28": {
@@ -576,11 +576,11 @@
   "stories": "C16, C19"
  },
  "CL-29": {
-  "text": "The points are suggested by Agora. The owner must be able to accept a point, reject it, or edit it before deciding it, to add points, and must confirm the whole as the result before going on. Outcome must also show each conversation's own result once it has ended.",
+  "text": "The points are suggested by Agora. The owner must be able to accept a point, reject it, or edit it before deciding it, to add points, and must confirm the whole as the result before going on. Result must also show each conversation's own result once it has ended.",
   "stories": "C17, C18"
  },
  "CL-30": {
-  "text": "Call the council again must ask whether the members are the same or fresh, and whether they are given the earlier outcome.",
+  "text": "Call the council again must ask whether the members are the same or fresh, and whether they are given the earlier result.",
   "stories": "C20"
  },
  "CL-31": {
@@ -632,7 +632,7 @@
   "stories": "D29"
  },
  "F-23": {
-  "text": "Restoring a deleted item must put it back exactly where it was, together with what it depends on. It must ask whether to override what is there now or to fork a new path.",
+  "text": "Restoring a deleted item must put it back exactly where it was, together with what it depends on. It must ask, in a small window, whether to replace what was made in its place since the delete, which then moves to Deleted, or to fork a new path.",
   "stories": "D29"
  },
  "F-24": {
@@ -772,7 +772,7 @@
   "stories": "Rules"
  },
  "N-33": {
-  "text": "A council's member (once for each conversation it sits in), the moderator, a worker and the agent that says the idea back must each keep a session with their provider: the model continues the conversation it already has, and Agora sends only what is new. Agora's own record stays the truth: when a message was edited, restored or forked, a round was started again, the agent's instructions, files or model changed, the last call was cut off, or the provider no longer has the session, a fresh session starts from the record. Where a provider cannot keep sessions, everything is sent each time, as before. Every other agent starts fresh each time.",
+  "text": "A council's member (once for each conversation it sits in), the summarizer, a worker and the agent that says the idea back must each keep a session with their provider: the model continues the conversation it already has, and Agora sends only what is new. Agora's own record stays the truth: when a message was edited, restored or forked, a round was started again, the agent's instructions, files or model changed, the last call was cut off, or the provider no longer has the session, a fresh session starts from the record. Where a provider cannot keep sessions, everything is sent each time, as before. Every other agent starts fresh each time.",
   "stories": "Decision"
  },
  "N-34": {

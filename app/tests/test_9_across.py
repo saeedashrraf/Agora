@@ -154,7 +154,7 @@ def test_N27_short_first_and_expandable_in_plain_words(agora):
     assert "Expand ticked" in agora.get("/agents/1").text           # a say-back is short lines; ask for more
     step = helpers.step_two(agora)
     planner = agora.get(f"/agents/{step['tasks'][0]['agents'][0]['id']}").text
-    assert "Proposed a plan: 2 tasks" in planner and '<details class="rawbox"><summary>Its words, unchanged' in planner
+    assert "Proposed a plan: 2 tasks" in planner and '<details class="rawbox"><summary>Plain text' in planner
     assert "JSON" not in agora.get("/projects/1/steps/2").text
 
 
@@ -288,11 +288,14 @@ def test_N31_live_pages_update_in_place_and_a_sound_can_be_switched_off(agora):
     assert "after.waits > before.waits" in js and "after.said > before.said" in js    # two sounds
     assert 'localStorage.getItem("agora-sound") === "off"' in js
     page = agora.get("/settings").text
-    assert 'id="sound-switch" checked' in page and "Play a short sound when a message arrives" in page
-    assert 'headers: {"X-Agora-In-Place": "1"}' in js and "function show(html, url, push)" in js    # a click is answered in place
+    assert 'id="sound-switch" checked' in page and "A short sound when a message arrives" in page
+    assert 'headers: {"X-Agora-In-Place": "1"}' in js and "function show(html, url, push, sent)" in js    # a click is answered in place
+    assert 'f.hasAttribute("data-draft")' in js and "if (typed && !box.value) box.value = typed;" in js    # words not sent yet outlast another click
     from helpers import a_council, planned
     step = planned(agora)
     council = a_council(agora, step["tasks"][1]["id"])
+    assert '<form id="say" class="compose-box onebox" data-draft' in agora.get(f"/councils/{council}?view=discussion").text
+    assert '<form id="compose" class="compose-box" data-draft' in agora.get(f"/agents/{step['tasks'][0]['agents'][0]['id']}").text
     r = agora.post(f"/councils/{council}/way", data={"way": "Debate"}, headers={"X-Agora-In-Place": "1"}, follow_redirects=False)
     assert r.status_code == 200 and r.json() == {"go": f"/councils/{council}?view=setup&sub=way"}        # told where it leads, not sent there
     r = agora.post(f"/councils/{council}/way", data={"way": "Debate"}, follow_redirects=False)
@@ -313,9 +316,20 @@ def test_N32_one_glossary_of_naming_rules_followed_by_the_pages_and_given_to_eve
     found = councils.get(council)
     assert told in councils.full_prompt(found, found["members"][0])                          # council members too
     pages = [agora.get(f"/councils/{council}?view={v}").text for v in ("setup", "discussion", "outcome")]
-    pages += [agora.get(f"/councils/{council}?view=members&tab={t}").text for t in ("tell", "files", "all")]
+    pages += [agora.get(f"/councils/{council}?view=setup&sub={s}").text for s in ("way", "files", "shared", "saved")]
+    pages += [agora.get(f"/councils/{council}?view=members&tab={t}").text for t in ("tell", "files", "all", "model")]
+    task, worker = step["tasks"][1]["id"], step["tasks"][1]["agents"][0]["id"]
+    agora.post(f"/delete/task/{step['tasks'][2]['id']}", data={"confirm": "yes"})              # something in Deleted
+    for address in ("/", "/projects/new", "/import", "/settings", "/settings/project/1", "/questions", "/deleted", "/projects/1",
+                    "/projects/1/steps/1", "/projects/1/steps/2", "/projects/1/steps/2/plan", f"/tasks/{task}", "/agents/1",
+                    f"/agents/{worker}", "/projects/1/repo", "/files/project/1", "/projects/1/fork", f"/restore/step/{step['id']}",
+                    "/past/project/1", "/past/project/1?show=deleted", "/projects/1/open/docs/understanding.md",
+                    "/visuals/project/1", f"/visuals/task/{task}", f"/visuals/council/{council}", "/visuals/agent/1"):
+        got = agora.get(address)
+        assert got.status_code == 200, address
+        pages.append(got.text)
     labels = [b for where, b, a in fixes if where not in ("Round", "Result")]
-    for before in labels:                                                                    # no fixed name came back
-        assert all(f">{before}<" not in p for p in pages), before
+    for before in labels:                                                                    # no fixed name came back, on any page
+        assert all(f">{before}<" not in p and f"> {before}<" not in p for p in pages), before
     for name in ("Open discussion", "A judge decides", "What could go wrong?", "One angle at a time", "Anonymous rounds"):
         assert name not in ways.LIBRARY

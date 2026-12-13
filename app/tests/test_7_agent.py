@@ -95,7 +95,8 @@ def test_G09_G10_G11_edit_restore_fork_change_one_agent_and_the_path_menu(agora)
     agora.quiet()
     msgs = store.messages(1)
     page = agora.get("/agents/1").text
-    assert page.count("Edit and send") == len(msgs) and page.count("Fork from here") == len(msgs)
+    assert page.count('<button class="mi">Edit</button>') == len(msgs) and page.count('<button class="mi">Fork</button>') == len(msgs)
+    assert page.count('<button class="mi">Restore</button>') == len(msgs)                      # Edit, Restore and Fork, by those names
     agora.post(f"/messages/{msgs[2]['id']}/restore")
     assert store.get_agent(1)["draft"] == "Customers" and len(store.messages(1)) == 2
     assert len(store.messages(2)) == other                                    # the other agent is untouched
@@ -122,7 +123,7 @@ def test_G13_setup_shows_the_prompt_and_a_change_goes_as_a_message(agora):
     from agora import store
     start(agora)
     page = agora.get("/agents/1").text
-    assert "Its instructions" in page and "You are an agent in the first step" in page
+    assert ">Instructions</label>" in page and "You are an agent in the first step" in page
     agora.post("/agents/1/prompt", data={"prompt": "Be very brief."})
     agora.quiet()
     assert store.get_agent(1)["prompt"] == "Be very brief."
@@ -134,7 +135,7 @@ def test_G14_setup_holds_model_effort_limit_and_the_model_changes_mid_conversati
     from agora import store
     start(agora)
     page = agora.get("/agents/1").text
-    assert "Model, effort and limit" in page and "Its own spend limit" in page and "Provider" not in page.split("Model, effort")[0][-50:]
+    assert "</svg>Model</summary>" in page and ">Spend limit</label>" in page and "Provider" not in page.split("</svg>Model</summary>")[0][-50:]
     agora.post("/agents/1/settings", data={"model": "claude-old-1", "effort": "", "limit_amount": "", "limit_unit": "money"})
     assert store.get_agent(1)["model"] == "claude-old-1"
 
@@ -142,11 +143,11 @@ def test_G14_setup_holds_model_effort_limit_and_the_model_changes_mid_conversati
 @req("G-15")
 def test_G15_setup_lists_what_it_is_given_and_more_can_be_given(agora):
     start(agora)
-    assert "What it is given" in agora.get("/agents/1").text
+    assert '<p class="grp">Material</p>' in agora.get("/agents/1").text
     agora.post("/agents/1/messages", data={"text": "See this", "links": "https://example.com/rules"},
                files=[("files", ("rules.txt", b"Be kind", "text/plain"))])
     page = agora.get("/agents/1").text
-    assert "rules.txt" in page.split("What it is given")[1] and "https://example.com/rules" in page
+    assert "rules.txt" in page.split('<p class="grp">Material</p>')[1] and "https://example.com/rules" in page
 
 
 @req("G-16")
@@ -168,7 +169,7 @@ def test_G17_the_conversation_as_a_tree_points_open_it_forks_are_lines(agora):
     agora.quiet()
     agora.post(f"/messages/{store.messages(1)[0]['id']}/fork", data={"name": "Other"})
     page = agora.get("/visuals/agent/1").text
-    assert "The conversation as a tree" in page and "Main" in page and "Other" in page
+    assert "<h2>Conversation tree</h2>" in page and "Main" in page and "Other" in page
     assert 'href="/agents/1#m' in page
 
 
@@ -206,3 +207,23 @@ def test_N24_a_limit_on_agents_at_once_is_shown_and_the_rest_queue(agora, monkey
     assert "At most <b>1</b>" in agora.get("/settings").text
     agora.quiet()
     assert {store.get_agent(1)["state"], store.get_agent(2)["state"]} == {"Asks you"}
+
+
+@req("N-34", "G-06")
+def test_N34_G06_the_agent_page_keeps_its_two_columns_and_every_id_once(agora):
+    """What a turn cost sits inside the message's body: the message is a picture and a body side by side,
+    and a third piece between them squeezed the words into the picture's column."""
+    import re
+    start(agora, idea="Returns portal [ask for an agent]")
+    page = agora.get("/agents/1").text
+    turn = page.split('<div class="turn ')[2]                                  # the agent's first message
+    assert turn.index('class="rm msgm"') < turn.index('class="av"') < turn.index('<div class="body">') < turn.index('class="rm cost"')
+    for one in re.findall(r'<div class="turn [^>]*>(.*?)<div class="body">', page, flags=re.S):
+        assert "cost" not in one                                               # nothing but the menu and the picture before the body
+    ids = re.findall(r'\sid="([^"]+)"', page)
+    twice = sorted({i for i in ids if ids.count(i) > 1})
+    assert not twice, twice                                                    # the request's effort box has an id of its own
+    request = list(__import__("agora").store.requests_for(1).values())[0]
+    box = agora.get(f"/settings/fields?model=claude-opus-5-5&eid=rq-eff-{request['id']}").text
+    assert f'id="rq-eff-{request["id"]}"' in box and f'for="rq-eff-{request["id"]}"' in box
+    assert 'id="effort"' in agora.get("/settings/fields?model=claude-opus-5-5").text

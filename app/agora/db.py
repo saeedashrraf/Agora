@@ -13,9 +13,15 @@ from . import config
 _lock = threading.RLock()
 _local = threading.local()
 
+# Tables whose rows can move to Deleted and come back with the same ids. None of
+# them gives an id out twice, so what comes back never lands on something newer,
+# and a lasting record (a call, a question) never points at the wrong item.
+KEPT_IDS = ("projects", "steps", "tasks", "councils", "agents", "subtasks", "messages", "requests",
+            "conversations", "talk", "council_files", "paths", "visuals", "material", "files", "snapshots")
+
 SCHEMA = """
 create table if not exists projects (
-    id integer primary key,
+    id integer primary key autoincrement,
     name text not null,
     idea text not null,
     model text not null,               -- the exact version, e.g. claude-opus-5-5
@@ -31,7 +37,7 @@ create table if not exists projects (
     worked_at text not null default (datetime('now'))
 );
 create table if not exists steps (
-    id integer primary key,
+    id integer primary key autoincrement,
     project_id integer not null references projects(id),
     number integer not null,
     name text not null,
@@ -40,7 +46,7 @@ create table if not exists steps (
     confirmed_at text
 );
 create table if not exists tasks (
-    id integer primary key,
+    id integer primary key autoincrement,
     step_id integer not null references steps(id),
     position integer not null,
     name text not null,
@@ -49,7 +55,7 @@ create table if not exists tasks (
     added_by text not null default 'Agora'
 );
 create table if not exists agents (
-    id integer primary key,
+    id integer primary key autoincrement,
     task_id integer not null references tasks(id),
     name text not null,
     role text not null,
@@ -63,7 +69,7 @@ create table if not exists agents (
     spent_tokens integer not null default 0
 );
 create table if not exists messages (
-    id integer primary key,
+    id integer primary key autoincrement,
     agent_id integer not null references agents(id),
     sender text not null,                -- 'agent' or 'owner'
     text text not null,                  -- exactly what was sent or returned
@@ -77,7 +83,7 @@ create table if not exists prices (
     edited integer not null default 0    -- 1 once the owner changed it; a refresh then leaves it
 );
 create table if not exists material (
-    id integer primary key,
+    id integer primary key autoincrement,
     project_id integer not null references projects(id),
     kind text not null,                  -- 'file' or 'link'
     name text not null,
@@ -85,14 +91,14 @@ create table if not exists material (
     added_at text not null default (datetime('now'))
 );
 create table if not exists councils (
-    id integer primary key,
+    id integer primary key autoincrement,
     task_id integer not null references tasks(id),
     name text not null,
     comparison text,                     -- JSON: points the members share and differ on
     created_at text not null default (datetime('now'))
 );
 create table if not exists requests (
-    id integer primary key,
+    id integer primary key autoincrement,
     agent_id integer not null references agents(id),   -- the agent that asks
     message_id integer not null references messages(id),
     kind text not null default 'add agent',
@@ -103,7 +109,7 @@ create table if not exists requests (
     council_id integer references councils(id)
 );
 create table if not exists subtasks (
-    id integer primary key,
+    id integer primary key autoincrement,
     task_id integer not null references tasks(id),
     position integer not null,
     name text not null,
@@ -119,7 +125,7 @@ create table if not exists subtasks (
     reason text                          -- why the owner rejected it
 );
 create table if not exists files (
-    id integer primary key,
+    id integer primary key autoincrement,
     project_id integer not null references projects(id),
     path text not null,
     action text not null,                -- made, changed, deleted
@@ -129,13 +135,13 @@ create table if not exists files (
     at text not null default (datetime('now'))
 );
 create table if not exists conversations (
-    id integer primary key,
+    id integer primary key autoincrement,
     council_id integer not null references councils(id),
     name text not null,
     members text not null default '[]'   -- JSON: agent ids; the canvas lines come from these
 );
 create table if not exists talk (
-    id integer primary key,
+    id integer primary key autoincrement,
     council_id integer not null references councils(id),
     conversation_id integer not null,
     round integer not null default 0,
@@ -149,7 +155,7 @@ create table if not exists talk (
     created_at text not null default (datetime('now'))
 );
 create table if not exists council_files (
-    id integer primary key,
+    id integer primary key autoincrement,
     council_id integer not null references councils(id),
     path text not null,
     members text not null default '[]'   -- JSON: agent ids it is given to
@@ -173,7 +179,7 @@ create table if not exists trash (
     deleted_at text not null default (datetime('now'))
 );
 create table if not exists snapshots (
-    id integer primary key,
+    id integer primary key autoincrement,
     kind text not null,                  -- step or task
     item_id integer not null,
     project_id integer not null,
@@ -183,7 +189,7 @@ create table if not exists snapshots (
     at text not null default (datetime('now'))
 );
 create table if not exists paths (
-    id integer primary key,
+    id integer primary key autoincrement,
     kind text not null,                  -- agent or council
     item_id integer not null,
     name text not null,
@@ -191,7 +197,7 @@ create table if not exists paths (
     created_at text not null default (datetime('now'))
 );
 create table if not exists visuals (
-    id integer primary key,
+    id integer primary key autoincrement,
     level text not null,
     level_id integer not null,
     title text not null,
@@ -453,3 +459,78 @@ def setup() -> None:
                 con.execute(statement)
             except sqlite3.OperationalError:
                 pass   # a table from before that lacks the column; the screens still work
+    _keep_ids_apart()
+
+
+def _keep_ids_apart() -> None:
+    """Once, for a data file made before ids were kept apart: each table in
+    KEPT_IDS is built again so that it never gives a deleted row's id to a new
+    row. Every row keeps its id and its content. A copy of the file is made
+    first, next to it. Nothing is changed unless all of it worked."""
+    import re
+    import shutil
+    file = str(config.database_file())
+    con = sqlite3.connect(file, isolation_level=None)
+    con.row_factory = sqlite3.Row
+    try:
+        again = lambda sql: re.sub(r"(?i)\bid\s+integer\s+primary\s+key\b", "id integer primary key autoincrement", sql, count=1)
+        old = [(r["name"], r["sql"]) for r in con.execute("select name, sql from sqlite_master where type = 'table'")
+               if r["name"] in KEPT_IDS and "autoincrement" not in r["sql"].lower() and again(r["sql"]) != r["sql"]]
+        if not old:
+            return
+        if any(con.execute(f"select 1 from {name} limit 1").fetchone() for name, _ in old):
+            shutil.copy2(file, file + ".before-ids")
+        con.execute("pragma foreign_keys = off")
+        broken = {tuple(r) for r in con.execute("pragma foreign_key_check")}
+        con.execute("begin immediate")
+        try:
+            for name, sql in old:
+                made = re.sub(r"(?i)^\s*create\s+table\s+(if\s+not\s+exists\s+)?[\"`\[]?%s[\"`\]]?" % name,
+                              f"create table ids_{name}", again(sql), count=1)
+                indexes = [r["sql"] for r in con.execute(
+                    "select sql from sqlite_master where type = 'index' and tbl_name = ? and sql is not null", (name,))]
+                con.execute(made)
+                con.execute(f"insert into ids_{name} select * from {name}")
+                con.execute(f"drop table {name}")
+                con.execute(f"alter table ids_{name} rename to {name}")
+                for index in indexes:
+                    con.execute(index)
+            if {tuple(r) for r in con.execute("pragma foreign_key_check")} - broken:
+                raise sqlite3.IntegrityError("A link between two tables was lost while the tables were built again.")
+            _lift_sequences(con)
+            con.execute("commit")
+        except Exception:
+            con.execute("rollback")
+            raise
+    finally:
+        con.close()
+
+
+def _lift_sequences(con) -> None:
+    """A new row's id stands above every id still in Deleted, and above every
+    id a lasting record (a call, a question) still names."""
+    import json
+    floor = dict.fromkeys(KEPT_IDS, 0)
+    ids = lambda rows: [r["id"] for r in rows if isinstance(r, dict) and isinstance(r.get("id"), int)]
+    for row in con.execute("select data from trash"):
+        try:
+            data = json.loads(row["data"] or "{}")
+        except ValueError:
+            continue
+        if "conversation" in data:                  # a deleted conversation: its own row, and its files
+            data = {"conversations": [data["conversation"]], "council_files": data.get("files", [])}
+        for table, rows in data.items():
+            if table in floor and isinstance(rows, list):
+                floor[table] = max([floor[table]] + ids(rows))
+    named = (("calls", "agent_id", "agents"), ("calls", "message_id", "messages"), ("calls", "talk_id", "talk"),
+             ("calls", "conversation_id", "conversations"), ("calls", "project_id", "projects"),
+             ("questions", "council_id", "councils"), ("questions", "agent_id", "agents"),
+             ("questions", "conversation_id", "conversations"), ("questions", "project_id", "projects"))
+    for record, column, table in named:
+        floor[table] = max(floor[table], con.execute(f"select max({column}) from {record}").fetchone()[0] or 0)
+    for table, least in floor.items():
+        have = con.execute("select seq from sqlite_sequence where name = ?", (table,)).fetchone()
+        if have is None and least:
+            con.execute("insert into sqlite_sequence (name, seq) values (?, ?)", (table, least))
+        elif have is not None and have[0] < least:
+            con.execute("update sqlite_sequence set seq = ? where name = ?", (least, table))

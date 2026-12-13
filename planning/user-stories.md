@@ -63,7 +63,7 @@ flowchart LR
 flowchart LR
   C1[C1-C2 call] --> C3[C3-C9, C23-C27 seats, way, canvas] --> C10[C10-C12 discuss]
   C10 <--> C13[C13-C14 step in]
-  C10 --> C15[C15-C17 outcome] --> C18[C18-C19 decide]
+  C10 --> C15[C15-C17 result] --> C18[C18-C19 decide]
   C18 --> C20[C20 call again] -.-> C1
   C18 --> C21[C21-C22 next step]
 ```
@@ -78,25 +78,25 @@ flowchart LR
 | C6 | 2.2, 3.6 | Choose an agent's provider, model, and reasoning effort, and change them mid-conversation, so each runs on what fits. |
 | C7 | 2.2 | See exactly what each member is given and add more at the start, on the member's page in the council, where I also change its instructions, model, effort and limit, so nothing reaches a member unseen. |
 | C8 | 2.2 | See a summarizer in every council by default, as a non-voting seat that speaks once in each round of the conversations where I leave its dot, after the member I pick: it sums up the round, and the whole conversation once no member has more to add. I can remove it, and see and change its instructions, model, effort and limit like any member's, so I can give it a use of my own. Members read it; it wakes no one. Agora passes the turn, not the summarizer. |
-| C9 | 2.3 | See the recommended way of discussing with its reason, pick another from a library, change its rounds in a table, have Agora fill the table from my description, and save my own ways, so the format fits the question. |
+| C9 | 2.3 | See the recommended way of discussion with its reason, pick another from a library, change its rounds in a table, have Agora fill the table from my description, and save my own ways, so the format fits the question. |
 | C10 | 2.4 | Read each member's turn of a round, written without seeing the other turns of that round, so I see their views before they influence each other. |
 | C11 | 2.4, 3.4 | Follow the discussion live as a chat app: a list of conversations, each with its own members, and all messages in time order as the first entry, the chosen one shown with every member's words unchanged, rounds marked, votes where they were cast, and Agora's own lines (questions collected, who has nothing to add, why it ended) as short lines, so nothing is summarized away. |
 | C12 | 2.4 | In each conversation, have the rounds follow one another by themselves until every member in it says it has nothing to add; then choose to go on, by writing in it or asking for a new round, or to end that conversation. I can also end it early. So it neither stops short nor runs on. |
 | C13 | 2.5 | Speak in any conversation to all or some of its members, which starts a new round in that conversation only, start a new conversation, which runs on its own and does not disturb the others, and add or remove its members, with a warning under a message that no one receives, so my view reaches whom I intend. |
 | C14 | 2.5 | Edit any message in the discussion, a member's or my own, and send it, which continues the discussion from the edited message; or restore to just before a message, where the removed message fills the send box as its sender; or fork from there, so a wrong premise does not carry on. |
-| C15 | 2.6 | See short what they agree on, where they differ, and their open questions, each with who raised it, so I decide quickly. |
+| C15 | 2.6 | See short what they agree on, where they differ, and what they left undecided, each with who raised it, so I decide quickly. |
 | C16 | 2.6 | Go from any point to the member's own words, so I can check it was not reworded. |
 | C17 | 2.6 | Edit a point before deciding it, so it says what I mean. |
-| C18 | 2.7 | See each conversation's own result when it ends, and decide the council's outcome, suggested from all of them once all have ended, as a list of points that Agora suggests, each opening out in place with its votes and reasons, and accept or reject each, edit it first (C17), add points of my own, and confirm the whole as the result, so every decision is mine. |
+| C18 | 2.7 | See each conversation's own result when it ends, and decide the council's result, suggested from all of them once all have ended, as a list of points that Agora suggests, each opening out in place with its votes and reasons, and accept or reject each, edit it first (C17), add points of my own, and confirm the whole as the result, so every decision is mine. |
 | C19 | 2.7 | See each vote and its reason when members are split, so I decide knowing both sides. |
-| C20 | 2.8 | Call a council again with same or fresh members, with or without the earlier outcome, so the old answer weighs only as I choose. |
+| C20 | 2.8 | Call a council again with same or fresh members, with or without the earlier result, so the old answer weighs only as I choose. |
 | C21 | 2.9 | After a step is marked finished, pick, change, or send to a council one of at least two next-step options, each with reason and known end, or finish the project, so I choose, not drift. |
 | C22 | 2.9, 3.5 | Define what success means for a step, task, or subtask, or approve one an agent or council defined, so its end can be checked. |
-| C23 | 2.2, 2.3 | Open a council and see three tabs, Setup, Discussion, and Outcome, each opening its own view, with Setup showing one part at a time (Members, Way of discussion, Files, Shared prompt, Saved setups). The Members part is a canvas of seats, files, and links, opening on Agora's recommended setup; each seat is the member's ID card, showing its name, role and background, model and effort, state, spend, count of what waits on me, and whether it votes, so I shape it by seeing it. |
+| C23 | 2.2, 2.3 | Open a council and see three tabs, Setup, Discussion, and Result, each opening its own view, with Setup showing one part at a time (Members, Way of discussion, Files, Shared prompt, Saved setups). The Members part is a canvas of seats, files, and links, opening on Agora's recommended setup; each seat is the member's ID card, showing its name, role and background, model and effort, state, spend, count of what waits on me, and whether it votes, so I shape it by seeing it. |
 | C24 | 2.3 | Choose which members hear which, by clicking a member's dot for a conversation on the canvas or by adding or removing a conversation's members, the two always kept the same, and add, rename or delete a conversation, with everyone hearing everyone unless I change it, so the discussion flows as I intend. |
 | C25 | 2.2 | See a warning when a setup leaves a member unheard or hearing nobody, so I don't run a council that cannot work. |
 | C26 | 2.2, 2.8 | Save a council's setup and use it again, in this project or another, so I don't rebuild it. |
-| C27 | 2.2 | Give a council a shared prompt that every member receives on top of its own, so they all start from the same brief, with or without a moderator. |
+| C27 | 2.2 | Give a council a shared prompt that every member receives on top of its own, so they all start from the same brief, with or without a summarizer. |
 | C28 | 2.5 | Answer the members' questions one by one, each shown with who asked it, at most two per member per round, and mark each as necessary or unnecessary with my reason, so members learn when to ask. |
 | C29 | 2.2 | Change the order in which the members' turns are posted, separately for each conversation, so each discussion reads in the order I want. |
 
@@ -148,7 +148,7 @@ flowchart TD
 | D26 | 3.8 | Go from anything decided or built to the discussion behind it, so I can see why. |
 | D27 | 3.9 | Delete a project, step, council, agent, task, or file after a warning that everything inside goes too, so I clear what I don't need safely. |
 | D28 | 3.9 | Copy a project, step, council, agent, task, or file and paste it where it fits, in this project or another, so I reuse it without touching the original. |
-| D29 | 3.9 | Restore an item from Deleted to exactly where it was, which Agora keeps track of (its path and place), together with what it depends on, choosing to override what is there now or to fork a new path, so a delete costs nothing if I was wrong. |
+| D29 | 3.9 | Restore an item from Deleted to exactly where it was, which Agora keeps track of (its path and place), together with what it depends on, choosing to replace what was made in its place since, which moves to Deleted, or to fork a new path, so a delete costs nothing if I was wrong. |
 | D30 | 3.9 | Remove an item from Deleted for good, conversations included, so nothing of it is kept or used again. |
 | D31 | 3.10 | Open the visuals of the level I am in, a project, a step, a task, a council, or an agent, from its three-dot menu, so I see that part at a glance. |
 | D32 | 3.11 | Connect a model provider once, for all projects, with its API key, and replace or remove the key, so agents run on providers I control. |
@@ -224,10 +224,10 @@ flowchart LR
 | Settings live inside each project and hold its limits, sharing, API keys, and cost calculation. There is no app-wide settings. | D3, D32, D33, D34 |
 | Each project has its own Waiting on me. From all projects, each project shows a count that expands to its list. | D23, D39 |
 | What visuals show was defined bottom up, so no level repeats the one below: agent, then council and task, then project, then all projects. Spend per member is its own tab. | D31, D40 to D46 |
-| A council is set up and edited on a canvas with a side panel, like the components panel of a diagram editor: seats, prompts, the moderator, files linked to seats, and who hears whom. It opens with Agora's recommendation. An edit while the council runs stops and restarts that round. Odd setups warn. A setup can be saved and reused. How it works on small screens is a matter for building, not for now. | C23, C24, C25, C26 |
-| A council may have no moderator. Besides the moderator's prompt there is a shared prompt every member receives. | C8, C27 |
+| A council is set up and edited on a canvas with a side panel, like the components panel of a diagram editor: seats, prompts, the summarizer, files linked to seats, and who hears whom. It opens with Agora's recommendation. An edit while the council runs stops and restarts that round. Odd setups warn. A setup can be saved and reused. How it works on small screens is a matter for building, not for now. | C23, C24, C25, C26 |
+| A council may have no summarizer. Besides the summarizer's prompt there is a shared prompt every member receives. | C8, C27 |
 | A task's requirements are those discussed and agreed when the task is defined. | D45 |
-| With no moderator, how the turn passes is defined in the initial setup prompt. | C27 |
+| Agora passes the turn in every council, with or without a summarizer. | C8 |
 | How finished parts are joined: the agents suggest and I agree. | P7 |
 | Downloading and forking a repo are one story with getting results out. Pushing includes a force push. | D10 |
 | A force push and a hard reset each warn before they run. | D10, D38 |
@@ -331,13 +331,13 @@ Not yet decided: whether the other levels' fixed visuals (a council's timeline, 
 
 | Decision | Stories |
 |---|---|
-| A council's screen is three cards, Setup, Discussion, and Outcome, then Files, Visuals, Past, and Settings. | C23 |
-| Setup is the canvas. Each member is an ID card: name, role and background, model and effort, state, spend, waiting count, and whether it votes. Beside it: things to add, the way of discussing, and saving the setup. | C23, C3 to C9, C24 to C27 |
-| The discussion is a chat app: conversations listed on the left, the chosen one in the middle, its members on the right. Rounds are marked, first turns are marked as written alone, votes sit where they were cast, and the moderator's turns are short lines. | C10, C11, C19 |
+| A council's screen is three cards, Setup, Discussion, and Result, then Files, Visuals, Past, and Settings. | C23 |
+| Setup is the canvas. Each member is an ID card: name, role and background, model and effort, state, spend, waiting count, and whether it votes. Beside it: things to add, the way of discussion, and saving the setup. | C23, C3 to C9, C24 to C27 |
+| The discussion is a chat app: conversations listed on the left, the chosen one in the middle, its members on the right. Rounds are marked, first turns are marked as written alone, votes sit where they were cast, and the summarizer's turns are short lines. | C10, C11, C19 |
 | I can mention a member, start a conversation, and add or remove its members. A message that no one receives carries a warning. Who hears whom is the same on the canvas and in the conversations, always. | C13, C24, C25, D20 |
 | Any message can be edited; then the discussion restarts from there or forks. | C14, D13 |
 | Ending the discussion or asking for another round is done inside the discussion. | C12 |
-| The outcome is a list of points that open out in place: votes, reasons, a way to the members' own words, and accept, reject, or edit. | C15 to C19 |
+| The result is a list of points that open out in place: votes, reasons, a way to the members' own words, and accept, reject, or edit. | C15 to C19 |
 | A council can be paused on its own. This reverses the earlier decision. | D11 |
 | A council's visuals are a picture of its setup, the timeline, the spend per member, and diagrams I generate. The timeline is one horizontal line of events only: round starts and ends, votes, and the conclusion. A fork is another path leaving the main one; steps discarded by a restart are grayed out. | D42, D43, D52 |
 | The conversation list starts with all messages in time order, each marked with its conversation. | C11 |
@@ -363,7 +363,7 @@ The person asked for this level to be done without a grilling. Each line follows
 |---|---|
 | The top bar holds where I am, spend against the limit, and three buttons: Pause, Stop, Delete. There is no Actions menu. | D7, D11, D18, D21, D27, D47 |
 | A three-dot button in the top bar leads to the level's other views: Files (Repo on a project), Visuals, Past, and Settings. These are no longer cards on the overview. This changes "cards replace tabs" for these four. | D8, D25, D31 |
-| The overview keeps the cards that are the work itself: Steps; Tasks, Councils, and Plan; Subtasks; Setup, Discussion, and Outcome; and for an agent its conversation, ID card, Setup, and What it made. | D48, D44, C23, D19 |
+| The overview keeps the cards that are the work itself: Steps; Tasks, Councils, and Plan; Subtasks; Setup, Discussion, and Result; and for an agent its conversation, ID card, Setup, and What it made. | D48, D44, C23, D19 |
 | Each item has a three-dot menu on its row in the level above, grouped: Run (Pause, Stop), History (Restore, Fork), Reuse (Copy), Remove (Delete). A file's row has Reuse and Remove. | D27, D28, U18, D49, D13, D22 |
 | Restore and Fork are the names. In a conversation each message has Edit and a small menu with Restore and Fork. Restore goes to just before the message and puts it in the send box as its sender; Edit and Fork do not fill the box. The send box lets me choose whom I write as, at any time. | D22, C14, D20 |
 | An item is copied from where it appears and pasted where it goes: a Paste button on the card that receives it. | D28, D51 |
@@ -399,14 +399,14 @@ Each was merged into a screen that already exists; no screen was added.
 | A file's menu has Source, which opens the discussion the file came from. The file menu is grouped: History (Source), Reuse (Copy), Remove (Delete). | D26 |
 | The Repo's toolbar keeps Add files, New file, and Download. Everything else is in one grouped menu: Branch (switch, new), Repo (push, force push, fork), Roll back (soft, hard). | D10, D36, D38 |
 | Each ID card on the canvas says why the member sits, and has a menu with Run, Reuse, and Remove. It has no Restore or Fork. | C3, C4 |
-| The moderator's ID card says what it may do and leads to its prompt. | C8 |
+| The summarizer's ID card says what it may do and leads to its prompt. | C8 |
 | A seat that is not linked shows a warning beside the canvas. | C25 |
 | A conversation only I am in shows "No one received this" under each message. | C13 |
 | A council's discussion and an agent's conversation have a Path menu to switch between forks. | D36 |
 | In the plan, the Who of a task is a menu: another agent, a new agent, or a new council. | D15 |
 | Settings show provider, model, and effort, with the levels the chosen model offers. Claude, OpenAI, and Gemini models come first. Speed and time limits are gone, on the project and on the task. | D34, D16, D54 |
 | Restoring a row to an earlier point asks which point: its start, or the end of a task in it. | U18 |
-| A deleted item goes back exactly where it was; Agora keeps its path and place. I choose to override what is there now or to fork a new path. This changes the earlier line that a restored item always returns as a new path. | D29 |
+| A deleted item goes back exactly where it was; Agora keeps its path and place. I choose to replace what was made in its place since, which moves to Deleted, or to fork a new path. This changes the earlier line that a restored item always returns as a new path. | D29 |
 
 ## Decided by the person on who works on a subtask (2026-12-08)
 
@@ -434,16 +434,16 @@ Each was merged into a screen that already exists; no screen was added.
 | A new agent's suggested background is three to five sentences: experience, what it knows well, and how it looks at problems. | U13 |
 | Forking a project makes a linked copy of it, a new path, which the Path menu switches to; forking a conversation or a discussion makes a path of it. A path is never a git branch. | C14, D13, D22, D36 |
 | In a council, two members hear each other only when they share a conversation, so the canvas and the conversations always agree. A new seat joins the first conversation, so everyone hears everyone until the owner changes it. | C13, C24, C25 |
-| A way of discussing is a table that Agora's code runs: for each round who writes, what they are told, whether they see this round's earlier turns and whether names are shown; whether the last round repeats; and what the result is. No model decides who speaks, what a member sees or when the rounds stop. The description members are given is written by code from the table. A member's own prompt never replaces its brief. | C9, C27 |
+| A way of discussion is a table that Agora's code runs: for each round who writes, what they are told, whether they see this round's earlier turns and whether names are shown; whether the last round repeats; and what the result is. No model decides who speaks, what a member sees or when the rounds stop. The description members are given is written by code from the table. A member's own prompt never replaces its brief. | C9, C27 |
 | Each member has one page with three tabs: Instructions (its own words, which the owner can change or have Agora write), Files (what it can read, given from the computer or the project, to one member or several), and Full prompt (everything it receives, part by part). | C5, C7, D12 |
-| Speaking order, the moderator's place and files belong to a conversation, not to the whole council. The canvas is a grid of members and conversations; one conversation is always selected, and order, files and state are shown for it. | C24, C29, D12 |
-| The conversations of a council are separate discussions: each has its own members, speaking order, files, rounds and result, and a member that sits in two is two instances that each read only their own conversation. They share the members' instructions and the way of discussing. A change to one restarts only that one; adding one disturbs none. The council's result is suggested from all of them once all have ended. | C12, C13, C18, C24 |
+| Speaking order, the summarizer's place and files belong to a conversation, not to the whole council. The canvas is a grid of members and conversations; one conversation is always selected, and order, files and state are shown for it. | C24, C29, D12 |
+| The conversations of a council are separate discussions: each has its own members, speaking order, files, rounds and result, and a member that sits in two is two instances that each read only their own conversation. They share the members' instructions and the way of discussion. A change to one restarts only that one; adding one disturbs none. The council's result is suggested from all of them once all have ended. | C12, C13, C18, C24 |
 | Every turn of a council's member has a kind: add, pass or ask. A turn of no kind is a pass. A member that passed is asked again only after a turn of kind add or a message from me. | C11, C12 |
-| A council's member, the moderator, a worker and the agent that says my idea back each keep a session with their provider, so only what is new is sent; Agora's record stays the truth and a fresh session starts when the record changed. Other agents start fresh each time. | Decision |
+| A council's member, the summarizer, a worker and the agent that says my idea back each keep a session with their provider, so only what is new is sent; Agora's record stays the truth and a fresh session starts when the record changed. Other agents start fresh each time. | Decision |
 | On each message an agent wrote I can open what that turn cost: new input, cache written, cache read and output, for the turn and so far. | Decision |
 | The setup Agora suggests for a council includes a short name, each member's instructions and a shared prompt. I can have Agora write the shared prompt from my ideas and earlier tasks, and edit it before saving. | C9, C23 |
 | Agora keeps one glossary of naming rules with before-and-after examples (app/agora/glossary.md): short ordinary terms of one to three words, the word people already use, no sentences as labels. Its rules are given to every agent, council members included, as rules for names only. | Rules |
-| Agora itself runs every council's rounds, the same way, and is shown as Agora: all members write at the same time, Agora collects their questions (at most two per member per round) and the owner answers, the turns are posted in the speaking order, and the next round starts. When no member has anything to add, the rounds stop and wait for the owner, who goes on or ends the discussion; only then does Agora suggest the result. The ways are Discussion, Debate and Vote; the moderator is an optional seat. | C8, C10, C12, C28, C29 |
+| Agora itself runs every council's rounds, the same way, and is shown as Agora: all members write at the same time, Agora collects their questions (at most two per member per round) and the owner answers, the turns are posted in the speaking order, and the next round starts. When no member has anything to add, the rounds stop and wait for the owner, who goes on or ends the discussion; only then does Agora suggest the result. The ways come from a library (C9); the summarizer is a seat the owner can remove (C8). | C8, C10, C12, C28, C29 |
 | Every question a member asks is kept for good with its project, council and role, also when these are deleted. The owner's marks (necessary or unnecessary, with a reason) are shown to members of all projects as examples. | C28 |
 
 ## Settled by the agent from the features' own words
@@ -466,7 +466,7 @@ The person said these were bookkeeping, not product questions. The person can ov
 | Kind | Items |
 |---|---|
 | Agent and system acts | choosing the next step closes the current step, creates its result file and its discussion file, opens the new step, and shows it (C21); a pasted step becomes the next step of the project it lands in; a pasted item's agents say their part back against that project's understanding before it runs; an item restored from Deleted goes back exactly where it was, overriding what is there now or forking a new path, as I choose; agents told on reopen (U18); members speak alone first; members end the discussion; the council is disbanded; the discussion is saved in the log and the step's file is created when the step ends (2.8); an agent restates its task, readable in D19 (question 13) |
-| Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8); an edit to a council's setup while it runs stops and restarts that round; going back to a step is done by overriding or by forking, and nothing else; a council can be paused on its own, and pausing its step or task pauses it too; restoring an item restores what it depends on, not what depends on it; a pasted item is at most in the state it had where it was copied; with no moderator, how the turn passes is defined in the council's shared prompt (C27) |
+| Rules | agents may not steer each other; no check runs unless chosen; a council's members do not carry out the work it decided (2.8); an edit to a council's setup while it runs stops and restarts that round; going back to a step is done by overriding or by forking, and nothing else; a council can be paused on its own, and pausing its step or task pauses it too; restoring an item restores what it depends on, not what depends on it; a pasted item is at most in the state it had where it was copied; Agora passes the turn in every council, with or without a summarizer (C8) |
 | Definitions | on every level the overview holds the cards that are the work itself, and the main card leads down a level and carries the count of what waits on me; the level's files, visuals, past (history and deleted), and settings are behind the three-dot button in the top bar; a level shows its own things and everything below it; all projects is only the list; the levels are all projects, project, step, task or council, agent; Understanding is the first step of every project; several agents working out the understanding are a council (1.6); an agent reused elsewhere is a separate agent with its own context; a project's paths are separate from its repo's branches; each thing lives at one level and the levels above show it rolled up (files in the project, success in the step and its part in each task, proof in the task and the whole-check in the step) |
 | Qualities | short first, expandable; no notifications; words unchanged |
 | Acceptance notes | pause and stop act between model calls, and a call in flight is finished or cancelled visibly; "words unchanged" means the stored text is what the model returned; the settings of C4 to C9 are made on the council's canvas (C23); D19's conversation includes what other agents sent it; D35: only the failing agent waits |

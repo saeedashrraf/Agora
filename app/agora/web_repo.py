@@ -1,6 +1,7 @@
 """Screens and actions for files and the repo, and importing a project (slice 6)."""
 
 import mimetypes
+from urllib.parse import quote
 
 from fastapi import File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
@@ -59,13 +60,13 @@ async def repo_action(project_id: int, action: str, branch: str = Form(""), addr
             repo.push(project_id, force=action == "force-push")
         elif action == "fork":
             folder = store.get_project(project_id)["folder"]
-            return RedirectResponse(f"/import?kind=folder&address={folder}", status_code=303)
+            return RedirectResponse(f"/import?kind=folder&address={quote(folder)}", status_code=303)
         elif action in ("soft-reset", "hard-reset"):
             repo.reset(project_id, hard=action == "hard-reset")
         else:
             raise HTTPException(404, "There is no such action.")
     except ValueError as error:
-        return RedirectResponse(f"/projects/{project_id}/repo?problem={error}", status_code=303)
+        return RedirectResponse(f"/projects/{project_id}/repo?problem={quote(str(error))}", status_code=303)
     return RedirectResponse(f"/projects/{project_id}/repo", status_code=303)
 
 
@@ -119,7 +120,10 @@ async def new_file(project_id: int, path: str = Form(...)):
         raise HTTPException(400, "A file must be inside the project's folder.")
     if target.exists():
         raise HTTPException(409, "There is a file there already.")
-    repo.write_file(project_id, path, b"", f"New file {path}")
+    try:
+        repo.write_file(project_id, path, b"", f"New file {path}")
+    except (ValueError, OSError) as error:
+        raise HTTPException(400, f"That file could not be made: {error}")
     return RedirectResponse(f"/projects/{project_id}/open/{path.strip().lstrip('/')}", status_code=303)
 
 

@@ -1,6 +1,8 @@
 """Visuals, the device code for a phone, model providers and their keys, and
 settings for all projects (slices 11 to 13)."""
 
+from urllib.parse import quote
+
 from fastapi import Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
@@ -64,7 +66,7 @@ async def visuals_action(level: str, level_id: int, action: str, text: str = For
         else:
             raise HTTPException(404, "There is no such action.")
     except providers.ProviderError as error:
-        return RedirectResponse(f"/visuals/{level}/{level_id}?problem={error}", status_code=303)
+        return RedirectResponse(f"/visuals/{level}/{level_id}?problem={quote(str(error))}", status_code=303)
     return back
 
 
@@ -119,7 +121,7 @@ async def device_form(request: Request, problem: str = ""):
 
 
 @router.post("/device")
-async def device_code(code: str = Form(...), name: str = Form("A phone")):
+async def device_code(code: str = Form(...), name: str = Form("Phone")):
     token = devices.pair(code, name)
     if not token:
         return RedirectResponse("/device?problem=That code is not right. Look at Settings on your computer.", status_code=303)

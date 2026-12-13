@@ -5,7 +5,7 @@
 {% if request.query_params.get("problem") %}<p class="fail">{{ request.query_params.get("problem") }}</p>{% endif %}
 
 {% if task_map %}
-<section class="slab card"><h2>The task map</h2>
+<section class="slab card"><h2>Task map</h2>
   <div class="scrollx"><svg viewBox="0 0 {{ 260 + 180 * [task_map.subtasks|length, 1]|max }} 230" role="img" aria-label="The task before, this task, its subtasks and who works on each">
     {% if task_map.before %}<a href="/tasks/{{ task_map.before.id }}"><rect x="10" y="20" width="160" height="40" rx="6" class="node"/><text x="90" y="45" text-anchor="middle">{{ task_map.before.name[:22] }}</text></a>
     <line x1="170" y1="40" x2="200" y2="40" class="hears"/>{% endif %}
@@ -20,7 +20,8 @@
 {% endif %}
 
 {% if timeline %}
-<section class="slab card"><h2>The timeline</h2>
+<section class="slab card"><h2>Timeline</h2>
+  {% if not timeline.events %}<p class="note">Nothing has been said yet. Each turn and vote shows here once it is posted.</p>{% else %}
   <div class="scrollx"><svg viewBox="0 0 {{ timeline.width }} {{ 60 + 70 * timeline.paths|length }}" role="img" aria-label="Rounds, votes and the conclusion, in order">
     {% for path in timeline.paths %}{% set y = 50 + 70 * loop.index0 %}
       <line x1="10" y1="{{ y }}" x2="{{ timeline.width - 10 }}" y2="{{ y }}" class="hears"/>
@@ -32,18 +33,18 @@
     {% endfor %}
   </svg></div>
   <ul class="votes">{% for e in timeline.events if e.kind == "vote" %}<li id="v{{ loop.index }}"><b>{{ e.label }}</b>: {{ e.reason }}</li>{% endfor %}</ul>
-  <p class="note">A fork shows as a second line. Rounds thrown away by a restart are grey.</p>
+  <p class="note">A fork shows as a second line. Rounds thrown away by a restart are grey.</p>{% endif %}
 </section>
-<section class="slab card"><h2>What each member spent</h2>
+<section class="slab card"><h2>Spend</h2>
   {% set top = [council.seats|map(attribute="spent_tokens")|max or 1, 1]|max %}
   <ul class="bars">{% for s in council.seats %}<li><span>{{ s.name }}</span><i style="width:{{ 100 * s.spent_tokens / top }}%"></i><b>{{ spend(s, project) }}</b></li>{% endfor %}</ul></section>
-<section class="slab card"><h2>The setup</h2>
+<section class="slab card"><h2>Setup</h2>
   {% from "_ui.html" import conv_boxes %}{{ conv_boxes(council) }}
   <p class="note">Each box is a conversation. Members in the same box hear each other. Turns are posted in this order: {% for s in council.order %}{{ s.name }}{{ ", " if not loop.last }}{% endfor %}.</p></section>
 {% endif %}
 
 {% if convo %}
-<section class="slab card"><h2>The conversation as a tree</h2>
+<section class="slab card"><h2>Conversation tree</h2>
   <div class="scrollx"><svg viewBox="0 0 {{ convo.width }} {{ 40 + 60 * convo.lines|length }}" role="img" aria-label="Each message is a point to go back to; a fork is a second line">
     {% for line in convo.lines %}{% set y = 30 + 60 * loop.index0 %}
       <text x="4" y="{{ y - 10 }}" class="small">{{ line.name }}</text>
@@ -54,7 +55,7 @@
 {% endif %}
 
 {% if understanding %}
-<section class="slab card"><h2>Made while the understanding was worked out</h2>
+<section class="slab card"><h2>From Understanding</h2>
   {% for d in understanding %}<figure><figcaption>{{ d.title }} <small class="mut">{{ d.source }}</small></figcaption><pre class="mermaid">{{ d.diagram }}</pre></figure>{% endfor %}</section>
 {% endif %}
 
@@ -68,12 +69,12 @@
     <p><b>{{ d.title }}</b> <span class="mut">{{ d.reason }}</span></p>
     <input type="hidden" name="title" value="{{ d.title }}"><input type="hidden" name="reason" value="{{ d.reason }}">
     <details><summary>Edit it first</summary><textarea name="diagram" rows="5" class="mono" aria-label="The diagram">{{ d.diagram }}</textarea></details>
-    <button class="btn small pri">Make it</button></form>
+    <button class="btn small pri">Make</button></form>
   {% else %}<p class="note">No suggestion yet.</p>{% endfor %}
   <form method="post" action="/visuals/{{ kind }}/{{ kind_id }}/suggest"><button class="btn small">Suggest diagrams</button></form>
 </section>
-<section class="slab card"><h2>Ask for your own</h2>
-  <form class="compose" method="post" action="/visuals/{{ kind }}/{{ kind_id }}/ask"><textarea name="text" rows="2" required placeholder="What should the diagram show?" aria-label="What should the diagram show?"></textarea><button class="btn pri">Draw it</button></form></section>
+<section class="slab card"><h2>Ask for a diagram</h2>
+  <form class="compose" method="post" action="/visuals/{{ kind }}/{{ kind_id }}/ask"><textarea name="text" rows="2" required placeholder="What should the diagram show?" aria-label="What should the diagram show?"></textarea><button class="btn pri">Draw</button></form></section>
 <script type="module">
   try { const m = (await import("https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs")).default; m.initialize({startOnLoad: false}); await m.run({querySelector: ".mermaid"}); } catch (e) { /* offline: the diagram's text stays readable */ }
 </script>

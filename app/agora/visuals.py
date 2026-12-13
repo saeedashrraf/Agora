@@ -16,7 +16,7 @@ def stored(level: str, level_id: int) -> list[dict]:
 def save(level: str, level_id: int, title: str, source: str, reason: str, diagram: str) -> int:
     with connect() as con:
         return con.execute("insert into visuals (level, level_id, title, source, reason, diagram) values (?, ?, ?, ?, ?, ?)",
-                           (level, level_id, title.strip() or "A diagram", source, reason, diagram.strip())).lastrowid
+                           (level, level_id, title.strip() or "Diagram", source, reason, diagram.strip())).lastrowid
 
 
 def from_understanding(project_id: int) -> list[dict]:

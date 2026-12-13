@@ -330,14 +330,14 @@ document.addEventListener("change", dirtyWay);
   function tell(message) {
     var win = document.createElement("dialog");
     win.className = "slab win";
-    win.innerHTML = "<h3>That did not work</h3><p></p><p class='note'>Nothing else was changed.</p>" +
+    win.innerHTML = "<h3>Problem</h3><p></p><p class='note'>Nothing else was changed.</p>" +
       "<form method='dialog'><p class='acts'><button class='btn pri'>Close</button></p></form>";
     win.querySelector("p").textContent = message;
     document.body.appendChild(win);
     win.addEventListener("close", function () { win.remove(); });
     win.showModal();
   }
-  function show(html, url, push) {
+  function show(html, url, push, sent) {
     var fresh = new DOMParser().parseFromString(html, "text/html");
     document.querySelectorAll("body > dialog").forEach(function (d) { if (d.open) d.close(); d.remove(); });
     PARTS.forEach(function (sel) {
@@ -345,7 +345,11 @@ document.addEventListener("change", dirtyWay);
       if (a && b) {
         morph(a, b, true);
         Array.prototype.forEach.call(b.attributes, function (at) { a.setAttribute(at.name, at.value); });
-        a.querySelectorAll("form").forEach(function (f) { f.reset(); });      // fields show what Agora now holds
+        a.querySelectorAll("form").forEach(function (f) {
+          var box = f !== sent && f.hasAttribute("data-draft") && f.querySelector("textarea"), typed = box && box.value;
+          f.reset();                                                          // fields show what Agora now holds,
+          if (typed && !box.value) box.value = typed;                         // but words not sent yet stay in their box
+        });
       }
     });
     document.title = fresh.title || document.title;
@@ -358,9 +362,9 @@ document.addEventListener("change", dirtyWay);
     if (target && target.nodeName === "DIALOG") { document.body.appendChild(target); target.showModal(); }
     else if (target) { target.scrollIntoView({block: "nearest"}); }
   }
-  function load(url, push) {
+  function load(url, push, sent) {
     return fetch(url.pathname + url.search, {headers: {"X-Agora-In-Place": "1"}}).then(function (r) {
-      return r.text().then(function (html) { if (r.ok) show(html, url, push); else location.href = url.href; });
+      return r.text().then(function (html) { if (r.ok) show(html, url, push, sent); else location.href = url.href; });
     });
   }
   function failed(html) {
@@ -376,13 +380,14 @@ document.addEventListener("change", dirtyWay);
     e.preventDefault();
     var action = (by && by.getAttribute("formaction")) || form.getAttribute("action") || location.href;
     var data = new FormData(form, by && by.name ? by : undefined);
+    if (by && by.name && !data.has(by.name)) data.append(by.name, by.value);      // a browser that leaves the pressed button out
     var body = form.enctype === "multipart/form-data" ? data : new URLSearchParams(data);
     fetch(action, {method: "POST", body: body, headers: {"X-Agora-In-Place": "1"}}).then(function (r) {
       var kind = r.headers.get("content-type") || "";
       if (r.ok && kind.indexOf("json") !== -1) {
         return r.json().then(function (where) {
           var url = new URL(where.go, location.href);
-          if (samePage(url)) return load(url, false);
+          if (samePage(url)) return load(url, false, form);
           location.href = url.href;
         });
       }

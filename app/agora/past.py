@@ -147,14 +147,21 @@ def move_folder(source: Path, target: Path) -> None:
                          f"that has it open, then try again. ({error.strerror}: {error.filename})") from None
 
 
-def delete(kind: str, item_id: int, data: dict | None = None) -> int:
+def delete(kind: str, item_id: int, data: dict | None = None, replaced_by: tuple[str, int] | None = None) -> int:
     """Move the item, and everything inside it, to Deleted. A project's folder
     moves first: if it cannot, nothing changes. data: its rows as they were
-    before its agents were stopped for deleting. Returns its trash id."""
+    before its agents were stopped for deleting. With it Agora keeps the last
+    id given out in each table, so a later restore knows what was made since;
+    and, when a restored item pushed this one out, which item that was.
+    Returns its trash id."""
     label, place, project_id = _place(kind, item_id)
     data = data or rows(kind, item_id)
     data.pop("snapshots", None) if kind != "project" else None
+    if replaced_by:
+        data["replaced_by"] = list(replaced_by)
     with connect() as con:
+        data["since"] = {r["name"]: r["seq"] for r in con.execute("select name, seq from sqlite_sequence")
+                         if r["name"] in [table for table, _ in PLACE.values()]}
         trash_id = con.execute("insert into trash (kind, item_id, project_id, label, place, also, data)"
                                " values (?, ?, ?, ?, ?, ?, ?)",
                                (kind, item_id, project_id, label, place, _also(data, kind), json.dumps(data))).lastrowid
@@ -196,6 +203,11 @@ def deleted(project_id: int | None = None, kind: str | None = None) -> list[dict
         data = json.loads(item.pop("data"))
         if item["kind"] == "project":
             item["owner"] = data["projects"][0]["owner"]
+        item["what"] = ("Conversation" if "conversation" in data else "Messages") if item["kind"] in ("talk", "messages") \
+            else item["kind"].capitalize()                     # its kind, in the words the pages use
+        if item["kind"] == "talk" and item["place"].startswith("A council's"):      # a row from before these were named
+            item["label"] = item["label"].removeprefix("The conversation ")
+            item["place"] = (store._level_row("council", item["item_id"]) or {}).get("name", "a council")
     return out
 
 
@@ -216,8 +228,16 @@ def restore(trash_id: int) -> tuple[str, int | None]:
     else:
         for parent in _missing_parents(data):
             restore(parent)
+        if _taken(data):                    # only in a data file from before ids were kept apart
+            if row["kind"] != "project":
+                raise ValueError("Its place was taken by something made after it was deleted, so it cannot go back "
+                                 "where it was. Use New path instead.")
+            return "project", _restore_as_copy(trash_id, data)
         with connect() as con:
             _insert(con, data)
+            for agent in data.get("agents", []) if row["kind"] == "agent" else []:      # its subtask is its own again
+                con.execute("update subtasks set agent_id = ? where id = ? and (agent_id is null or agent_id not in"
+                            " (select id from agents))", (agent["id"], agent.get("subtask_id")))
             if row["kind"] == "project" and _trash_dir(trash_id).exists():
                 folder = Path(data["projects"][0]["folder"])
                 if folder.exists():
@@ -229,6 +249,75 @@ def restore(trash_id: int) -> tuple[str, int | None]:
     if _trash_dir(trash_id).exists():
         remove_tree(_trash_dir(trash_id))
     return row["kind"], row["item_id"]
+
+
+# Where an item sits: its table, and the column that names what it sits in.
+PLACE = {"step": ("steps", "project_id"), "task": ("tasks", "step_id"), "subtask": ("subtasks", "task_id"),
+         "council": ("councils", "task_id"), "agent": ("agents", "task_id")}
+
+
+def in_its_place(trash_id: int) -> list[dict]:
+    """What restoring a deleted item replaces: every item of its kind made in
+    its place since it was deleted, and the item whose own restore pushed it
+    out. Its place: a step's project, a task's step, a subtask's or a council's
+    task, a seat's council, a file's path; for a task's own agent, the same job
+    in the same task. A project replaces nothing. Each as kind, id and name."""
+    with connect() as con:
+        row = con.execute("select * from trash where id = ?", (trash_id,)).fetchone()
+    data = json.loads(row["data"]) if row else {}
+    if not row or row["kind"] not in PLACE:
+        target = store.inside(row["project_id"], data["path"]) if row and row["kind"] == "file" else None
+        return [{"kind": "file", "id": row["project_id"], "name": data["path"]}] if target and target.exists() else []
+    kind = row["kind"]
+    table, parent = PLACE[kind]
+    item = next((r for r in data.get(table, []) if r["id"] == row["item_id"]), None)
+    if not item:
+        return []
+    where, values = f"{parent} = ?", [item[parent]]
+    if kind == "agent":                                 # a seat: its council's seats; a task's agent: the same job
+        where += " and council_id is ? and subtask_id is ? and mode = ?"
+        values += [item.get("council_id"), item.get("subtask_id"), item.get("mode")]
+    name = "'Step ' || number || ' ' || name" if kind == "step" else "name"
+    since, by = (data.get("since") or {}).get(table), data.get("replaced_by")
+    found = []
+    with connect() as con:
+        if since is not None:
+            found = [dict(r) for r in con.execute(f"select id, {name} name from {table} where {where} and id > ? order by id",
+                                                  values + [since])]
+        if by and by[0] == kind and by[1] not in [f["id"] for f in found]:
+            found += [dict(r) for r in con.execute(f"select id, {name} name from {table} where {where} and id = ?",
+                                                   values + [by[1]])]
+    inside = {r["id"] for r in data.get(table, [])}
+    return [dict(f, kind=kind) for f in found if f["id"] not in inside]
+
+
+def keeps_track(trash_id: int) -> bool:
+    """Whether Agora recorded, when this was deleted, what had been made until then."""
+    with connect() as con:
+        row = con.execute("select kind, data from trash where id = ?", (trash_id,)).fetchone()
+    return bool(row) and (row["kind"] == "file" or "since" in json.loads(row["data"]))
+
+
+def _taken(data: dict) -> bool:
+    """Whether a row to put back has an id that something made later now holds."""
+    with connect() as con:
+        return any(con.execute(f"select 1 from {table} where id = ?", (item["id"],)).fetchone()
+                   for table in ORDER for item in data.get(table, []))
+
+
+def _restore_as_copy(trash_id: int, data: dict) -> int:
+    """A deleted project whose ids were since given to newer items comes back
+    whole under new ids, with its folder, and what is there now stays untouched.
+    Its restore points do not come with it. Returns its new id."""
+    data.pop("snapshots", None)
+    new_id = clone(data, {})["projects"][data["projects"][0]["id"]]
+    target = config.home() / "projects" / f"{new_id}-{store._slug(store.get_project(new_id)['name'])}"
+    if _trash_dir(trash_id).exists():
+        move_folder(_trash_dir(trash_id), target)
+    with connect() as con:
+        con.execute("update projects set folder = ? where id = ?", (str(target), new_id))
+        con.execute("delete from trash where id = ?", (trash_id,))
+    return new_id
 
 
 def _missing_parents(data: dict) -> list[int]:
@@ -441,7 +530,7 @@ def fork_project(project_id: int, name: str, maps: dict | None = None) -> int:
     data = rows("project", project_id)
     data.pop("snapshots", None)
     root = store.get_project(project_id)["path_of"] or project_id
-    data["projects"][0] = dict(data["projects"][0], path_of=root, path_name=name.strip() or "A new path")
+    data["projects"][0] = dict(data["projects"][0], path_of=root, path_name=name.strip() or "New path")
     made = clone(data, {})
     if maps is not None:
         maps.update(made)
@@ -500,7 +589,7 @@ def _hide(agent_id: int, ids: list[int], label: str) -> None:
     _, place, project_id = _place("agent", agent_id)
     with connect() as con:
         con.execute("insert into trash (kind, item_id, project_id, label, place, also, data) values ('messages', ?, ?, ?, ?, ?, ?)",
-                    (agent_id, project_id, label, place, f"{len(ids)} messages", json.dumps({"hide": ids})))
+                    (agent_id, project_id, label, place, f"{len(ids)} message{'' if len(ids) == 1 else 's'}", json.dumps({"hide": ids})))
         con.executemany("update messages set hidden = 1 where id = ?", [(i,) for i in ids])
 
 
@@ -521,7 +610,7 @@ def go_back_to(message_id: int) -> str:
     Deleted, and its text waits in the send box. Changes that agent only."""
     with connect() as con:
         old = dict(con.execute("select * from messages where id = ?", (message_id,)).fetchone())
-    _hide(old["agent_id"], _later(old["agent_id"], message_id), "Messages after going back")
+    _hide(old["agent_id"], _later(old["agent_id"], message_id), "Messages after a restore")
     with connect() as con:
         con.execute("update agents set draft = ?, state = 'Asks you' where id = ?", (old["text"], old["agent_id"]))
     return old["text"]
@@ -532,7 +621,7 @@ def fork_from(message_id: int, name: str) -> int:
     with connect() as con:
         old = dict(con.execute("select * from messages where id = ?", (message_id,)).fetchone())
         path_id = con.execute("insert into paths (kind, item_id, name, from_id) values ('agent', ?, ?, ?)",
-                              (old["agent_id"], name.strip() or "A new path", message_id)).lastrowid
+                              (old["agent_id"], name.strip() or "New path", message_id)).lastrowid
         for m in con.execute("select * from messages where agent_id = ? and hidden = 0 and path_id = ? and id <= ?"
                              " order by id", (old["agent_id"], old["path_id"], message_id)).fetchall():
             con.execute("insert into messages (agent_id, sender, text, kind, looked_up, created_at, path_id)"

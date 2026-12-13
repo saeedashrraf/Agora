@@ -29,7 +29,7 @@ def test_PR06_the_path_menu_lists_and_switches_paths_apart_from_branches(agora):
     start(agora)
     fork = int(location(agora.post("/projects/1/fork", data={"name": "Try B"}, follow_redirects=False)).split("/")[2])
     bar = agora.get("/projects/1?part=bar").text
-    assert "The original path" in bar and "Try B" in bar and f'href="/projects/{fork}"' in bar
+    assert "Original path" in bar and "Try B" in bar and f'href="/projects/{fork}"' in bar
     assert repo.state(1)["branch"] == repo.state(fork)["branch"]          # paths are not branches
     assert store.get_project(fork)["folder"] != store.get_project(1)["folder"]
 
@@ -111,7 +111,7 @@ def test_PR15_visuals_show_diagrams_made_while_understanding(agora):
     start(agora)
     store.add_message(1, "agent", "Here is how I see it:\n```mermaid\nflowchart TD\n A --> B\n```")
     page = agora.get("/visuals/project/1").text
-    assert "Made while the understanding was worked out" in page and "A --&gt; B" in page
+    assert "From Understanding" in page and "A --&gt; B" in page
     assert "Understanding, from Listener" in page
 
 
@@ -127,7 +127,7 @@ def test_PR16_F26_agora_suggests_diagrams_to_make_as_they_are_or_edited_or_ask_y
     made = visuals.stored("project", 1)
     assert [m["source"] for m in made] == ["Agora", "You asked"] and "X --> Y" in made[0]["diagram"]
     for level, level_id in (("step", 1), ("task", 1), ("agent", 1)):
-        assert "Ask for your own" in agora.get(f"/visuals/{level}/{level_id}").text
+        assert "Ask for a diagram" in agora.get(f"/visuals/{level}/{level_id}").text
 
 
 @req("PR-19")

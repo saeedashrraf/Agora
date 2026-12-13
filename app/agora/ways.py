@@ -32,8 +32,8 @@ LIBRARY = {
                     _row("What is the best argument against your side? Answer it.")]),
     "Vote": _way("A short view from each, then a vote.", "Use it when you need a decision, not more talk.",
                  [_row("What do you think, in a few words? Do not vote yet."),
-                  _row("Cast your vote now, with your reason, on a VOTE line."),
-                  _row("Only if you changed your mind: cast your vote again, with your reason, on a VOTE line.")], result="tally"),
+                  _row("Vote now, with your reason, on a VOTE line."),
+                  _row("Changed your mind? Vote again, with your reason, on a VOTE line.")], result="tally"),
     "Blind round": _way("Views without names, then everyone thinks again.", "Use it when a loud voice might sway the rest.",
                         [_row("What do you think, and why?", names=False),
                          _row("Read the other views. Do you still think the same? Say why.", names=False)]),
@@ -75,7 +75,7 @@ def who_words(row: dict) -> str:
 def line(row: dict) -> str:
     """A round's settings in a few plain words."""
     kind = row["who"].partition(":")[0]
-    how = "" if kind == "only" else ", one after the other" if row["sees"] == "turn" else ", all at once"
+    how = "" if kind == "only" else ", in turn" if row["sees"] == "turn" else ", all at once"
     return who_words(row) + how + ("" if row["names"] else ", names hidden")
 
 

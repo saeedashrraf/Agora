@@ -18,8 +18,8 @@ def test_T03_a_subtask_opens_out_to_success_checks_and_ticked_requirements(agora
     step = worked(agora)
     task = work_tasks(step)[0]
     page = agora.get(f"/tasks/{task['id']}").text
-    assert "What success means:</b> The page shows the bookings." in page
-    assert "Its success checks" in page and "Open the page" in page
+    assert "Success:</b> The page shows the bookings." in page
+    assert "Success checks" in page and "Open the page" in page
     assert '<li class="met"><span aria-hidden="true">✓</span> Lists the bookings' in page
 
 
@@ -79,13 +79,15 @@ def test_T08_an_unchecked_finished_subtask_offers_a_second_agents_check(agora):
     step = worked(agora)
     task = work_tasks(step)[0]
     sub = task["subtasks"][0]
-    assert "Have a second agent check it" in agora.get(f"/tasks/{task['id']}").text
+    assert ">Second check</button>" in agora.get(f"/tasks/{task['id']}").text
     before = len(store.agents_in("task", task["id"]))
     agora.post(f"/subtasks/{sub['id']}/check")
     agora.quiet()
     assert len(store.agents_in("task", task["id"])) == before + 1
+    checker = store.get_agent(work.subtask(sub["id"])["checker_id"])                       # a short name; the role says what it checks
+    assert checker["name"] == "Checker 1" and checker["role"] == f"Checks {sub['name']} and changes nothing"
     assert work.subtask(sub["id"])["verdict"]["met"] is True
-    assert "A second agent's check" in agora.get(f"/tasks/{task['id']}").text
+    assert '<p class="grp">Second check</p>' in agora.get(f"/tasks/{task['id']}").text
 
 
 @req("T-09")
@@ -156,5 +158,5 @@ def test_T16_the_task_map_shows_before_this_subtasks_met_and_who_opens_them(agor
     step = worked(agora)
     task = work_tasks(step)[1]
     page = agora.get(f"/visuals/task/{task['id']}").text
-    assert "The task map" in page and "Build the first version" in page and "Write the guide" in page
+    assert "<h2>Task map</h2>" in page and "Build the first version" in page and "Write the guide" in page
     assert "1 of 1 met" in page and f'href="/agents/{task["subtasks"][0]["agent_id"]}"' in page

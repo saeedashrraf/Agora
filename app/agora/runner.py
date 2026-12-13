@@ -511,7 +511,7 @@ async def _moderate(found: dict, conv: dict, whole: bool = False) -> None:
                      f"Your turn, round {found['round']}, in the conversation {conv['name']}."})
     try:
         async with _places():
-            reply = await say(mod, (mod.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {found['question']}",
+            reply = await say(mod, (mod.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {councils.question_of(found)}",
                               messages, conv["id"], found["epoch"], tail=1)
     except providers.ProviderError as error:
         return store.set_agent(mod["id"], "Failed", str(error))
@@ -532,9 +532,9 @@ async def _result(found: dict, convs: list[dict]) -> list[dict]:
     speaker = found["moderator"] or (found["members"][0] if found["members"] else None)
     extra = "List the options as points, ordered from the most supported to the least." if found["table"]["result"] == "ranking" else ""
     try:
-        text = await call(found["project_id"], "outcome", words or found["question"], speaker["id"] if speaker else None, extra)
+        text = await call(found["project_id"], "outcome", words or councils.question_of(found), speaker["id"] if speaker else None, extra)
     except providers.ProviderError as error:
-        return [{"text": f"No outcome: {error}", "state": "open", "raised_by": "Agora", "votes": []}]
+        return [{"text": f"No result: {error}", "state": "open", "raised_by": "Agora", "votes": []}]
     return prompts.parse(text).get("points", [])
 
 

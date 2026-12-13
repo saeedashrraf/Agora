@@ -116,6 +116,12 @@ async def options_to_council(step_id: int):
     """Send the options to a council: a task in the finished step where a council weighs them."""
     row = _step_row(step_id)
     options = steps.options_of(row)
+    from .db import connect
+    with connect() as con:                              # asked before: the council that is already there
+        there = con.execute("select c.id from councils c join tasks t on t.id = c.task_id where t.step_id = ?"
+                            " and t.name = 'Choose the next step' and c.state != 'Ended' order by c.id", (step_id,)).fetchone()
+    if there:
+        return _back(f"/councils/{there[0]}", row["project_id"])
     task_id = steps.add_task(step_id, "Choose the next step", "The owner picks the next step.")
     question = "Which next step should we take? The options:\n" + "\n".join(
         f"- {o['name']}: {o.get('reason', '')} (done when: {o.get('end', '')})" for o in options)
@@ -257,6 +263,8 @@ async def change_prompt(agent_id: int, prompt: str = Form(...)):
     if agent["mode"] in ("member", "moderator"):      # it reads its instructions afresh on its next turn
         from . import councils
         councils.changed(agent["council_id"])
+        if councils.get(agent["council_id"])["state"] == "Running":
+            runner.run_round(agent["council_id"], restart=True)      # the round starts again
         return _back(f"/agents/{agent_id}", agent["project_id"])
     store.add_message(agent_id, "owner", "I changed your instructions. From now on:\n\n" + prompt.strip(), kind="reply")
     store.resume_agent(agent_id)

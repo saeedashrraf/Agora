@@ -16,7 +16,7 @@
 {% macro paste(clip, kind, target_kind, target_id) %}
 {% if clip and clip.kind == kind %}
 <form class="inline" method="post" action="/paste/{{ target_kind }}/{{ target_id }}">
-  <select name="as" aria-label="Paste how"><option value="stood">As it stood</option><option value="setup">Its setup only</option></select>
+  <select name="as" aria-label="Paste how"><option value="stood">As it stood</option><option value="setup">Setup only</option></select>
   <button class="btn small"><svg class="ic"><use href="#i-in"/></svg>Paste</button></form>
 {% endif %}
 {% endmacro %}
@@ -44,11 +44,11 @@
   <h2><svg class="ic"><use href="#i-source"/></svg>{{ title }} <span class="mut n">{{ files|length }}</span></h2>
   <ul class="rows">
   {% for f in files[:8] %}
-  <li class="row"><a class="name" href="/projects/{{ project.id }}/open/{{ f.path }}">{{ f.path }}<small>{{ f.who }}, {{ f.at }}</small></a>
+  <li class="row"><a class="name" href="/projects/{{ project.id }}/open/{{ f.path }}">{{ f.path|soft }}<small>{{ f.who }}, {{ f.at }}</small></a>
     {{ file_menu(project, f) }}</li>
   {% else %}<li class="note">No file yet.</li>{% endfor %}
   </ul>
-  <p class="note"><a href="/projects/{{ project.id }}/repo">All files and the repo</a></p>
+  <p class="note"><a class="lone" href="/projects/{{ project.id }}/repo">Repo</a></p>
 </section>
 {% endmacro %}
 
@@ -71,11 +71,11 @@
     <p class="q">{{ q.question }}</p>
     <div class="options">{% for o in q.options %}<button class="btn small" name="text" value="{{ o }}">{{ o }}</button>{% endfor %}</div>
     <input name="own" placeholder="Or your own answer" aria-label="Your own answer">
-    <fieldset class="markq"><legend>Was it necessary to ask? Members learn from your mark.</legend>
+    <fieldset class="markq"><legend>Your mark</legend>
       <label class="tick"><input type="radio" name="mark" value="necessary"> Necessary</label>
       <label class="tick"><input type="radio" name="mark" value="unnecessary"> Unnecessary</label>
       <input name="why" placeholder="Why, in a few words" aria-label="Why it was or was not necessary"></fieldset>
-    <p class="note">Your answer goes only to {{ q.member }}. Pick an option to answer with it at once.</p>
+    <p class="note">Your answer goes only to {{ q.member }}. Pick an option to answer with it at once. Your mark says whether it was necessary to ask; members learn from it.</p>
     <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Later</button>
       <button class="btn pri">{{ "Answer and next" if n > 1 else "Answer" }}</button></p>
   </form>
@@ -99,8 +99,8 @@
 {% endmacro %}
 
 {% macro cost_box(c) %}{% if c %}
-<details class="rm cost"><summary title="What this turn cost">{% if c.turn.money %}${{ "%.4f"|format(c.turn.money) }}{% else %}{{ "{:,}".format(c.turn.tokens) }} tokens{% endif %}</summary><div class="pop slab">
-  <table class="costt"><caption>What this turn cost</caption>
+<details class="rm cost"><summary title="Turn cost">{% if c.turn.money %}${{ "%.4f"|format(c.turn.money) }}{% else %}{{ "{:,}".format(c.turn.tokens) }} tokens{% endif %}</summary><div class="pop slab">
+  <table class="costt"><caption>Turn cost</caption>
     <tr><th scope="col"></th><th scope="col">This turn</th><th scope="col">So far</th></tr>
     {% for label, tokens, money in (("New input", "tokens_in", "money_in"), ("Cache written", "cache_write", "money_write"), ("Cache read", "cache_read", "money_read"), ("Output", "tokens_out", "money_out")) %}
     <tr><th scope="row">{{ label }}</th>{% for part in (c.turn, c.so_far) %}<td>{{ "{:,}".format(part[tokens]) }}<small>${{ "%.4f"|format(part[money]) }}</small></td>{% endfor %}</tr>{% endfor %}

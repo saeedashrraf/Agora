@@ -29,7 +29,7 @@ def pair(typed: str, name: str) -> str | None:
         return None
     token = secrets.token_urlsafe(32)
     with connect() as con:
-        con.execute("insert into devices (token, name) values (?, ?)", (token, name.strip() or "A device"))
+        con.execute("insert into devices (token, name) values (?, ?)", (token, name.strip() or "Device"))
     new_code()
     return token
 

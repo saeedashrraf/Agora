@@ -1,5 +1,5 @@
 {# The send box: a message, and material to add. draft fills it (after Stop, or a suggested answer). #}
-<form id="compose" class="compose-box" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
+<form id="compose" class="compose-box" data-draft hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
       hx-encoding="multipart/form-data"
       hx-on::after-request="if (event.detail.successful) { this.elements.text.value = ''; this.elements.files.value = ''; this.elements.links.value = ''; this.querySelector('details').open = false; }">
   {% if draft and suggested %}<p class="note">A suggested answer. Check it and change it before sending.</p>{% endif %}
@@ -19,7 +19,7 @@
 </form>
 <details class="attach diagram"><summary><svg class="ic"><use href="#i-chip"/></svg>Ask for a diagram</summary>
   <form class="inline" method="post" action="/visuals/agent/{{ agent.id }}/ask">
-    <select name="kind" aria-label="A suggested kind" onchange="this.form.text.value = this.value"><option value="">A suggested kind…</option>
-      <option>A flowchart of what {{ agent.name }} described</option><option>A timeline of the plan</option><option>A map of the parts and how they connect</option></select>
-    <input name="text" required placeholder="Or say what it should show" aria-label="What the diagram should show"><button class="btn small">Draw it</button></form>
+    <select name="kind" aria-label="A suggested kind" onchange="this.form.text.value = this.value"><option value="">Kind…</option>
+      <option value="A flowchart of what {{ agent.name }} described">Flowchart</option><option value="A timeline of the plan">Timeline</option><option value="A map of the parts and how they connect">Map of parts</option></select>
+    <input name="text" required placeholder="Or say what it should show" aria-label="What the diagram should show"><button class="btn small">Draw</button></form>
 </details>
