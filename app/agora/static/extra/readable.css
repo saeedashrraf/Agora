@@ -1,0 +1,25 @@
+/* Readable replies: the marks an agent writes for structure, drawn in the message */
+.md { max-width: 75ch; }
+.md > * { margin: 0; }
+.md > * + * { margin-top: 8px; }
+.md .lead1 { font-weight: 700; }
+.md .mdh { font-weight: 800; font-size: 14px; }
+.md ul, .md ol { padding-left: 22px; display: grid; gap: 3px; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md li::marker { color: var(--quiet); }
+.md code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .9em;
+  background: color-mix(in srgb, var(--ink) 7%, transparent); padding: 1px 5px; border-radius: 4px; }
+.md pre.code { background: #FFFAF0; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 6px;
+  padding: 10px 12px; overflow: auto; max-height: 360px; font-size: 13px; line-height: 1.5; white-space: pre; }
+.md pre.code code { background: none; padding: 0; font-size: inherit; }
+.md blockquote { padding-left: 12px; border-left: 3px solid var(--gold); color: var(--quiet); }
+.md hr { border: 0; border-top: 1px dashed color-mix(in srgb, var(--ink) 35%, transparent); }
+.md a { overflow-wrap: anywhere; }
+.mdtwrap { overflow-x: auto; max-width: 100%; }
+.md table { border-collapse: collapse; font-size: 14px; }
+.md th { text-align: left; font-size: 12.5px; color: var(--quiet); border-bottom: 1px solid var(--ink); padding: 2px 14px 4px 0; }
+.md td { border-bottom: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); padding: 5px 14px 5px 0; vertical-align: top; }
+.said.md.fold:not(.open) { display: block; max-height: 7.4em; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.sumtext.md { white-space: normal; }

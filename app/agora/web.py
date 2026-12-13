@@ -704,6 +704,8 @@ for _screens in (web_work, web_councils, web_past, web_repo, web_more):
 # A feature's own screens live in their own web_*.py and are found here, so adding one touches no other file.
 import importlib as _importlib  # noqa: E402
 import pkgutil as _pkgutil  # noqa: E402
+import sys as _sys  # noqa: E402
 for _info in sorted(_pkgutil.iter_modules([str(HERE)]), key=lambda i: i.name):
     if _info.name.startswith("web_") and _info.name not in ("web_councils", "web_more", "web_past", "web_repo", "web_work"):
-        app.include_router(_importlib.import_module(f"{__package__}.{_info.name}").router)
+        _name = f"{__package__}.{_info.name}"           # loaded again when this module is, so it uses this one's pages
+        app.include_router((_importlib.reload(_sys.modules[_name]) if _name in _sys.modules else _importlib.import_module(_name)).router)

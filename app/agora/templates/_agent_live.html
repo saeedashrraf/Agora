@@ -37,7 +37,7 @@
   {% if message.sender == "agent" %}{% from "_ui.html" import cost_box %}{{ cost_box(costs.get(message.id)) }}{% endif %}
   {% if message.sender == "owner" %}
   <p class="who"><b>You</b> <span>{% if message.kind in ("comment", "expand") %}{% set k = message.text.count("\n- “") %}{{ "commented on" if message.kind == "comment" else "asked for more on" }} {{ k }} line{{ "s" if k != 1 }}{% endif %}{{ ", " if message.kind in ("comment", "expand") }}{{ message.created_at }}</span></p>
-  <p class="said {{ 'fold brief' if message.text|length > 500 }}" {% if message.text|length > 500 %}title="Click to show all of it"{% endif %}>{{ message.text }}</p>
+  <div class="said md {{ 'fold brief' if message.text|length > 500 }}" {% if message.text|length > 500 %}title="Click to show all of it"{% endif %}>{{ message.text|md }}</div>
   {% else %}
   {% set said = read_say_back(message.text) %}
   {% set latest = message.id == last_say.id %}
@@ -143,7 +143,8 @@
   {% elif got.lines %}
   <ul class="ev">{% for l in got.lines %}<li><b>{{ l.result }}</b>: {{ l.line }}. {{ l.evidence }}</li>{% endfor %}</ul>
   {% else %}
-  <p class="note">{% if agent.mode == "understand" %}The agent did not answer in the agreed form. {% endif %}Its words, unchanged:</p>
+  {% if agent.mode == "understand" %}<p class="note">The agent did not answer in the agreed form.</p>{% endif %}
+  <div class="said md {{ 'fold brief' if message.text|length > 700 }}" {% if message.text|length > 700 %}title="Click to show all of it"{% endif %}>{{ message.text|md }}</div>
   {% endif %}
   <details class="rawbox"><summary>Plain text</summary><pre class="raw">{{ message.text }}</pre></details>
   {% endif %}
