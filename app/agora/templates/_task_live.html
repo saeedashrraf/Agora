@@ -69,16 +69,16 @@
     <p><b>Success:</b> {{ s.success or "Not said." }}</p>
     {% if s.checks %}<p class="grp">Success checks</p><ul>{% for c in s.checks %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
     <p class="grp">Requirements</p>
-    <ul class="reqs">{% for r in s.requirements %}<li class="{{ 'met' if r.met }}"><span aria-hidden="true">{{ "✓" if r.met else "○" }}</span> {{ r.text }}<span class="sr">{{ ", met" if r.met else ", not met" }}</span></li>{% else %}<li class="mut">None listed.</li>{% endfor %}</ul>
+    <ul class="reqs">{% for r in s.requirements %}<li class="{{ 'met' if r.met }}"><span aria-hidden="true">{{ "✓" if r.met else "○" }}</span> {{ r.text|mdi }}<span class="sr">{{ ", met" if r.met else ", not met" }}</span></li>{% else %}<li class="mut">None listed.</li>{% endfor %}</ul>
     {% if s.report %}
     <p class="grp">Evidence</p>
-    <p>{{ s.report.summary }}</p>
+    <p>{{ s.report.summary|mdi }}</p>
     <ul class="ev">{% for x in s.report.checked or [] %}<li>Checked against success: {{ x }}</li>{% endfor %}
       {% for x in s.report.ran or [] %}<li>Ran or looked at: {{ x }}</li>{% endfor %}</ul>
     {% endif %}
-    {% if s.verdict %}<p class="grp">Second check</p><p><b>{{ "Met" if s.verdict.met else "Not met" }}.</b> {{ s.verdict.notes }}</p>
+    {% if s.verdict %}<p class="grp">Second check</p><p><b>{{ "Met" if s.verdict.met else "Not met" }}.</b> {{ s.verdict.notes|mdi }}</p>
       <ul class="ev">{% for x in s.verdict.disagree or [] %}<li>Disagrees: {{ x }}</li>{% endfor %}</ul>{% endif %}
-    {% if s.reason %}<p class="note">Sent back: {{ s.reason }}</p>{% endif %}
+    {% if s.reason %}<p class="note">Sent back: {{ s.reason|mdi }}</p>{% endif %}
   </details>
     <span class="acts subacts">
     {% if s.state == "Saying back" and agent and agent.state == "Asks you" %}

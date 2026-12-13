@@ -177,7 +177,7 @@ flowchart TD
 | D55 | 3.2, 3.5 | Add a task to a step myself; the step can be marked finished only when all its tasks are done, so work I think of later still belongs to the step. |
 | D57 | 3.10 | In a task's visuals, see a map of the task: its subtasks, linked to the agents or councils that work on them, to each other, and to the task before it, with progress shown, so I see where the task stands at a glance. |
 | D58 | 3.11 | See, in Settings for all projects, how much of my Claude plan is used: the 5-hour window, the weekly windows, and each model's own window such as Fable's, each as a percentage with when it resets, so I know how much room is left before agents stop. |
-| D60 | 3.4, 3.6 | Read an agent's reply with its lists, tables, code and links drawn as such and its main point first, so I take it in at a glance. |
+| D60 | 3.4, 3.6 | Read an agent's reply with all its formatting drawn as such (titles, bold, italics, lists, tables, code, quotes and links) and its main point first, so I take it in at a glance. |
 | D61 | 3.6, 3.10 | Ask for a diagram in a conversation and see it drawn there, beside what was said, with its source a click away, so a picture never sends me elsewhere or shows as code. |
 | D64 | 3.2, 3.7 | Ask a question about my project and get a short answer from its own record, each part linked to where it was said, so I find the why without reading everything. |
 | D65 | 3.2, 3.4, 3.6 | Find any project, step, task, council or agent by its name, and anything that was said, from any page with one key, so I get to it without clicking through the tree. |

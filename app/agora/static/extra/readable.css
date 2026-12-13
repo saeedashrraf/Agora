@@ -3,7 +3,26 @@
 .md > * { margin: 0; }
 .md > * + * { margin-top: 8px; }
 .md .lead1 { font-weight: 700; }
-.md .mdh { font-weight: 800; font-size: 14px; }
+.md .mdh { font-weight: 800; font-size: 14.5px; line-height: 1.25; }
+.md .mdh1 { font-size: 21px; }
+.md .mdh2 { font-size: 18px; }
+.md .mdh3 { font-size: 16px; }
+.md .mdh5, .md .mdh6 { color: var(--quiet); }
+.md > * + .mdh { margin-top: 14px; }
+.md li > ul, .md li > ol { margin-top: 3px; }
+.md li > p + p, .md li > p + ul, .md li > p + ol { margin-top: 6px; }
+.md li > p { margin: 0; }
+.md li.task { list-style: none; margin-left: -20px; }
+.md li.task input { margin: 0 7px 0 0; vertical-align: -1px; accent-color: var(--blue); }
+.md mark { background: color-mix(in srgb, var(--gold) 50%, transparent); color: inherit; padding: 0 2px; border-radius: 2px; }
+.md s { color: var(--quiet); }
+.md kbd { font: inherit; font-size: .9em; border: 1px solid var(--ink); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+.md blockquote > * { margin: 0; }
+.md blockquote > * + * { margin-top: 6px; }
+.md .ta-c { text-align: center; }
+.md .ta-r { text-align: right; }
+.md pre.code[data-lang]:not([data-lang=""]):not([data-lang="mermaid"])::before { content: attr(data-lang); display: block;
+  font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 6px; }
 .md ul, .md ol { padding-left: 22px; display: grid; gap: 3px; }
 .md ul { list-style: disc; }
 .md ol { list-style: decimal; }

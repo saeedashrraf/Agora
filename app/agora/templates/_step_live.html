@@ -35,7 +35,7 @@
   <h3>What next?</h3>
   {% for o in options %}
   <form class="option slab" method="post" action="/steps/{{ step.id }}/next">
-    <p><b>{{ o.name }}</b> <span class="mut">{{ o.reason }}</span><br><small>End: {{ o.end }}</small></p>
+    <p><b>{{ o.name }}</b> <span class="mut">{{ o.reason|mdi }}</span><br><small>End: {{ o.end }}</small></p>
     <details><summary>Change it first</summary>
       <label>Name <input name="name" value="{{ o.name }}" required></label>
       <label>End <input name="end" value="{{ o.end }}"></label></details>

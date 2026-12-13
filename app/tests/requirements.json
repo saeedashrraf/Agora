@@ -780,7 +780,7 @@
   "stories": "Decision"
  },
  "N-39": {
-  "text": "Messages must show the marks an agent writes for structure: lists, bold, italics, code, tables, quotes, short headings and links. Anything else must stay plain text, nothing in a message may run on the page, and a link may go only to http or https.",
+  "text": "Messages must show the marks an agent writes for structure and emphasis: titles in their sizes, bold, italics, both together, struck-through and highlighted text, code in a line and in a block, lists (bulleted, numbered, nested, and with tick boxes), tables with their columns' alignment, quotes, rules, links and line breaks. A picture is shown as a link. The lines of a reply's form show the marks inside a line. Anything else must stay plain text, nothing in a message may run on the page, and a link may go only to http, https or mailto.",
   "stories": "D60, N-27"
  },
  "N-40": {
