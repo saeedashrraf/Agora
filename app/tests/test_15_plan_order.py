@@ -17,10 +17,10 @@ def _ordered(agora):
 @req("S-13")
 def test_S13_the_plan_shows_each_task_and_subtask_with_its_end_its_order_and_who_works_on_it(agora):
     plan, tasks = _ordered(agora)
-    for shown in ("End: Five models are listed and scored.", "Starts when you agree", "After: Survey, Pick the model",      # tasks
-                  '<b class="who">Council: Model review board</b>',                                                         # a task worked on directly
-                  'List the models <b class="who">Research scientist</b>', "After: List the models. Each is scored.",       # subtasks
-                  'Write the page <b class="who">Technical writer</b>'):
+    for shown in ("<small>End: Five models are listed and scored.</small>", "Starts when you agree", "After: Survey, Pick the model",   # tasks
+                  '<b class="who council">Council: Model review board</b>', "works on it directly",                          # a task with no subtasks
+                  'List the models <b class="who ">Research scientist</b>', "<td>After: List the models. </td><td>Each is scored.</td>",   # subtasks
+                  'Write the page <b class="who ">Technical writer</b>'):
         assert shown in plan, shown
     assert "Worker" not in plan
     assert [a["name"] for a in tasks["Survey"]["alone"]] == ["Research scientist"]                       # named by its job, as in a real team

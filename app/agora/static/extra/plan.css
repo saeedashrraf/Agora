@@ -1,0 +1,32 @@
+/* The plan: each task and subtask with its end, its order and who works on it. */
+.form:has(.ptasks) { max-width: 1040px; }
+.ptasks { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 12px; }
+.ptask { border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 8px; background: #FFFAF0; padding: 12px 14px; }
+.ptask header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ptask h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.pnum { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+.pafter { font-size: 12.5px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); border-radius: 999px; padding: 1px 10px; background: color-mix(in srgb, var(--gold) 22%, #fff); }
+.pafter.now { background: #fff; color: var(--quiet); }
+.ptask .planlink { margin-left: auto; }
+.pend { margin: 6px 0 0 36px; } .pend small { font-size: 13.5px; color: var(--quiet); }
+.pdirect { margin: 8px 0 0 36px; font-size: 14px; }
+.who { font-weight: 700; font-size: 13px; border-radius: 6px; padding: 1px 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); white-space: nowrap; }
+.who.council { background: color-mix(in srgb, var(--terra) 16%, transparent); }
+.psubs { width: calc(100% - 36px); margin: 10px 0 0 36px; border-collapse: collapse; font-size: 13.5px; }
+.psubs th { text-align: left; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); font-weight: 700; padding: 4px 10px 4px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.psubs td { padding: 7px 10px 7px 0; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+.psubs tr:last-child td { border-bottom: 0; }
+.psubs td:first-child { font-weight: 700; } .psubs td:first-child .who { display: none; }
+.psubs td:nth-child(3) { color: var(--quiet); white-space: nowrap; }
+@media (max-width: 860px) {
+  .pend, .pdirect { margin-left: 0; } .psubs { width: 100%; margin-left: 0; }
+  .psubs thead, .psubs .mob-hide { display: none; }
+  .psubs tr { display: grid; gap: 2px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent); }
+  .psubs td { padding: 0; border: 0; } .psubs td:first-child .who { display: inline-block; margin-left: 6px; }
+  .psubs td:nth-child(3) { white-space: normal; }
+}
+@media (min-width: 861px) {
+  .psubs { table-layout: fixed; }
+  .psubs th:nth-child(1) { width: 26%; } .psubs th:nth-child(2) { width: 24%; } .psubs th:nth-child(3) { width: 24%; }
+  .psubs td:nth-child(3) { white-space: normal; }
+}

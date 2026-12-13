@@ -11,19 +11,28 @@
   <h2>Success</h2>
   <p class="note">What must be true when this step is done, one line each. You can change them. {{ "Lines an agent wrote wait for you to agree them." if proposed }}</p>
   <textarea name="success" rows="4" aria-label="Success, one line each" {{ "readonly" if not proposed }}>{{ shown_plan.success|join("\n") }}</textarea>
-  <h2>Tasks</h2>
-  <ul class="rows">
+  <h2>Tasks <span class="mut n">{{ shown_plan.tasks|length }}</span></h2>
+  <p class="note">Each task and subtask: its end, what it comes after, and who works on it.</p>
+  {% macro who(s) %}<b class="who {{ 'council' if s.by == 'council' }}">{{ ("Council: " if s.by == "council") ~ (s.who or ("a council" if s.by == "council" else "an agent")) }}</b>{% endmacro %}
+  {% macro order(names) %}{% if names %}<span class="pafter">After: {{ names|join(", ") }}</span>{% else %}<span class="pafter now">Starts when you agree</span>{% endif %}{% endmacro %}
+  <ol class="ptasks">
   {% for raw in shown_plan.tasks %}
   {% set t = raw|laid_out %}
   {% set live = step.tasks|selectattr("name", "equalto", t.name)|first %}
-  {% macro who(s) %}<b class="who">{{ ("Council: " if s.by == "council") ~ (s.who or ("a council" if s.by == "council" else "an agent")) }}</b>{% endmacro %}
-  <li class="row"><span class="name">{{ t.name }}<small>End: {{ t.end }}</small>
-    <small>{% if t.direct %}{{ who(t.subtasks[0]) }} · {% endif %}{{ "After: " ~ t.after|join(", ") if t.after else "Starts when you agree" }}</small></span>
-    {% if live %}<a href="/tasks/{{ live.id }}" class="planlink" title="Open the task">{{ live.agents|length }} agent{{ "s" if live.agents|length != 1 }}, {{ live.councils|length }} council{{ "s" if live.councils|length != 1 }}</a>
-    {% else %}{% set nc = t.subtasks|selectattr("by", "equalto", "council")|list|length %}<span class="mut">{{ t.subtasks|length - nc }} agent{{ "s" if t.subtasks|length - nc != 1 }}, {{ nc }} council{{ "s" if nc != 1 }}</span>{% endif %}</li>
-  {% if not t.direct %}<li class="subs"><ul>{% for s in t.subtasks %}<li>{{ s.name }} {{ who(s) }} <small class="mut">{{ "After: " ~ s.after|join(", ") ~ ". " if s.after }}{{ s.success }}</small></li>{% endfor %}</ul></li>{% endif %}
+  <li class="ptask">
+    <header><span class="pnum" aria-hidden="true">{{ loop.index }}</span><h3>{{ t.name }}</h3>{{ order(t.after) }}
+      {% if live %}<a href="/tasks/{{ live.id }}" class="planlink" title="Open the task">{{ live.agents|length }} agent{{ "s" if live.agents|length != 1 }}, {{ live.councils|length }} council{{ "s" if live.councils|length != 1 }}</a>
+      {% else %}{% set nc = t.subtasks|selectattr("by", "equalto", "council")|list|length %}<span class="planlink mut">{{ t.subtasks|length - nc }} agent{{ "s" if t.subtasks|length - nc != 1 }}, {{ nc }} council{{ "s" if nc != 1 }}</span>{% endif %}</header>
+    <p class="pend"><small>End: {{ t.end }}</small></p>
+    {% if t.direct %}<p class="pdirect">{{ who(t.subtasks[0]) }} <span class="mut">works on it directly</span></p>
+    {% else %}
+    <table class="psubs"><thead><tr><th>Subtask</th><th>Who</th><th>Order</th><th>End</th></tr></thead><tbody>
+      {% for s in t.subtasks %}<tr><td>{{ s.name }} {{ who(s) }}</td><td class="mob-hide">{{ who(s) }}</td>
+        <td>{{ "After: " ~ s.after|join(", ") ~ ". " if s.after else "Starts with its task" }}</td><td>{{ s.success }}</td></tr>{% endfor %}
+    </tbody></table>{% endif %}
+  </li>
   {% endfor %}
-  </ul>
+  </ol>
   <h2>Success checks</h2>
   <p class="note">Agora recommends these. Tick the ones to run; only the ticked ones run.</p>
   <ul class="rows">
