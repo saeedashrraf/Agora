@@ -84,8 +84,8 @@
   "stories": "D7, D18, D47"
  },
  "F-10": {
-  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings, and on a project also Brief. An agent has Visuals and Past only.",
-  "stories": "D8, D25, D31, D63"
+  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings, and on a project also Brief and Ask. An agent has Visuals and Past only.",
+  "stories": "D8, D25, D31, D63, D64"
  },
  "F-11": {
   "text": "Every step, task, council, and subtask shown in a list must have a three-dot menu on its row, grouped as Run (Pause or Resume, Stop), (Copy), and (Delete).",
