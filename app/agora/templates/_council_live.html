@@ -5,6 +5,7 @@
   {% set undecided = (council.outcome or [])|rejectattr("decided")|list|length %}
   <a class="{{ 'on' if view == 'outcome' }}" href="?view=outcome">Result{% if undecided %}<span class="count" title="{{ undecided }} wait on you">{{ undecided }}</span>{% endif %}</a>
   <a class="more" href="/visuals/council/{{ council.id }}">Visuals</a>
+  <a class="more" href="/councils/{{ council.id }}/replay">Replay</a>
 </nav>
 {% if view in ("setup", "members") %}
 <nav class="subtabs" aria-label="Parts of the setup">

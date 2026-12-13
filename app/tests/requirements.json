@@ -84,8 +84,8 @@
   "stories": "D7, D18, D47"
  },
  "F-10": {
-  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings, and on a project also Brief and Ask. An agent has Visuals and Past only.",
-  "stories": "D8, D25, D31, D63, D64"
+  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings, and on a project also Brief and Ask, and on a council also Replay. An agent has Visuals and Past only.",
+  "stories": "D8, D25, D31, D63, D64, C30"
  },
  "F-11": {
   "text": "Every step, task, council, and subtask shown in a list must have a three-dot menu on its row, grouped as Run (Pause or Resume, Stop), (Copy), and (Delete).",
@@ -854,5 +854,13 @@
  "N-44": {
   "text": "When I open an agent's conversation, or a council's discussion with all its messages, a line must mark where the messages that came since I last opened it start, and a link at the top must say how many there are and jump to the line. My own messages are never new. The line stays while the page updates live, and messages that arrive while I watch count as seen.",
   "stories": "D66"
+ },
+ "CL-38": {
+  "text": "A council must have a Replay that shows its discussion round by round: a slider and a Play button move through the rounds, and for each point voted on, a grid shows each member's vote in each round, each linked to the turn it was cast in, with the count for and against after the round shown.",
+  "stories": "C30"
+ },
+ "CL-39": {
+  "text": "Replay must mark each change of vote, and list the changes with the member, the round, the vote before and after, and the reason the member gave. A change towards what most of the other members had voted in the rounds before must be marked as such.",
+  "stories": "C30, Rule 5"
  }
 }

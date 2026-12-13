@@ -1,0 +1,27 @@
+/* Replay: votes by round */
+.replay { display: grid; gap: 14px; max-width: 980px; }
+.rctl { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; position: sticky; top: 8px; z-index: 5; }
+.rctl input[type=range] { flex: 1; min-width: 160px; accent-color: var(--terra); }
+.rctl output { font-weight: 800; min-width: 120px; }
+.rsum { margin: 0; font-weight: 600; }
+.rtally { margin: 0 0 8px; }
+.rwrap { overflow-x: auto; }
+.rgrid { border-collapse: collapse; min-width: 100%; }
+.rgrid th, .rgrid td { padding: 6px 10px; text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--line) 40%, transparent); white-space: nowrap; }
+.rgrid thead th { font-size: 12.5px; color: var(--quiet); }
+.rgrid .later { opacity: .18; }
+.rgrid td.later a { pointer-events: none; }
+a.rv { display: inline-block; min-width: 72px; padding: 2px 10px; border-radius: 99px; font-weight: 700; font-size: 13.5px;
+  text-align: center; text-decoration: none; border: 2px solid transparent; color: var(--ink); background: color-mix(in srgb, var(--quiet) 16%, transparent); }
+a.rv.for { background: color-mix(in srgb, var(--blue) 22%, transparent); }
+a.rv.against { background: color-mix(in srgb, var(--terra) 24%, transparent); }
+a.rv.changed { border-color: var(--ink); box-shadow: 0 0 0 3px var(--gold); }
+.rchanges ul, .rsaid ul { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.rchanges li.later { display: none; }
+.rjoin { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 99px; background: var(--gold); font-size: 12.5px; font-weight: 700; }
+@media (max-width: 640px) {
+  .rctl { gap: 10px; }
+  .rctl output { min-width: 0; }
+  .rgrid th, .rgrid td { padding: 6px 4px; }
+  a.rv { min-width: 0; padding: 2px 7px; font-size: 12.5px; }
+}

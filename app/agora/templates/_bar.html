@@ -28,6 +28,7 @@
     {% elif level == "council" %}<a class="mi" href="/councils/{{ level_id }}?view=setup&sub=files"><svg class="ic"><use href="#i-source"/></svg>Files</a>{% endif %}
     {% if level == "project" %}<a class="mi" href="/projects/{{ project.id }}/brief"><svg class="ic"><use href="#i-source"/></svg>Brief</a>{% endif %}
     {% if level == "project" %}<a class="mi" href="/projects/{{ project.id }}/ask"><svg class="ic"><use href="#i-chip"/></svg>Ask</a>{% endif %}
+    {% if level == "council" %}<a class="mi" href="/councils/{{ level_id }}/replay"><svg class="ic"><use href="#i-play"/></svg>Replay</a>{% endif %}
     <a class="mi" href="/visuals/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-chip"/></svg>Visuals</a>
     <a class="mi" href="/past/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-up"/></svg>Past</a>
     {% if level != "agent" %}<a class="mi" href="/settings/{{ level }}/{{ level_id }}"><svg class="ic"><use href="#i-settings"/></svg>Settings</a>{% endif %}

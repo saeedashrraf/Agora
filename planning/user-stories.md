@@ -99,6 +99,7 @@ flowchart LR
 | C27 | 2.2 | Give a council a shared prompt that every member receives on top of its own, so they all start from the same brief, with or without a summarizer. |
 | C28 | 2.5 | Answer the members' questions one by one, each shown with who asked it, at most two per member per round, and mark each as necessary or unnecessary with my reason, so members learn when to ask. |
 | C29 | 2.2 | Change the order in which the members' turns are posted, separately for each conversation, so each discussion reads in the order I want. |
+| C30 | 3.4 | Replay a council round by round and see who changed their vote and why, so I can tell whether a member was persuaded or just went along with the others. |
 
 ## 3. The dashboard
 

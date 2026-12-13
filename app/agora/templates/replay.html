@@ -1,0 +1,42 @@
+{% extends "framed.html" %}
+{% block title %}Replay · {{ council.name|bare }}{% endblock %}
+{% block main %}
+<h1>Replay</h1>
+<p class="lead">How each member voted, round by round. Move the slider or press Play. A ring marks a change of vote.</p>
+{% if not rounds %}<p class="slab card note">No round has been talked through yet, so there is nothing to replay.</p>
+{% else %}
+{% set last = rounds|last %}
+<div class="replay" data-replay>
+  <div class="slab card rctl">
+    <button class="btn" type="button" data-play aria-pressed="false"><svg class="ic"><use href="#i-play"/></svg><span>Play</span></button>
+    <input type="range" min="{{ rounds|first }}" max="{{ last }}" step="1" value="{{ last }}" aria-label="Round" data-round-pick>
+    <output aria-live="polite" data-round-said>Round {{ last }} of {{ last }}</output>
+  </div>
+  {% if changes %}<p class="rsum">{{ changes|length }} change{{ "s" if changes|length != 1 }} of vote{% if joined %}, {{ "all" if joined == changes|length else joined }} towards what most of the others had voted{% endif %}. Read the reasons below.</p>
+  {% else %}<p class="rsum">No member changed its vote.</p>{% endif %}
+  {% for p in points %}
+  <section class="slab card rpoint">
+    <h2 class="small">{{ p.text }}</h2>
+    {% for r in rounds %}<p class="rtally" data-tally="{{ r }}" {{ "hidden" if r != last }}>After round {{ r }}: <b>{{ p.tally[r]["for"] }} for</b>, <b>{{ p.tally[r]["against"] }} against</b></p>{% endfor %}
+    <div class="rwrap"><table class="rgrid">
+      <thead><tr><th scope="col">Member</th>{% for r in rounds %}<th scope="col" data-round="{{ r }}">Round {{ r }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for m in p.members %}<tr><th scope="row">{{ m.name }}</th>
+        {% for r in rounds %}{% set c = m.cells[r] %}<td data-round="{{ r }}">{% if c %}<a class="rv {{ c.vote if c.vote in ('for', 'against') }} {{ 'changed' if c.changed }}" href="{{ c.link }}"
+          title="{{ c.reason }}">{{ c.vote|capitalize }}</a>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% endfor %}
+  {% if changes %}<section class="slab card rchanges">
+    <h2 class="small">Changes of vote</h2>
+    <ul>{% for c in changes %}<li data-round="{{ c.round }}"><b>{{ c.member }}</b>, round {{ c.round }}: {{ c.before }} → <b>{{ c.after }}</b> on “{{ c.point }}”.
+      {% if c.joined %}<span class="rjoin">Towards most of the others</span>{% endif %}<br><span class="mut">Its reason:</span> {{ c.reason }} <a href="{{ c.link }}">Open</a></li>{% endfor %}</ul>
+  </section>{% endif %}
+  <section class="slab card rsaid">
+    {% for r in rounds %}<div data-said="{{ r }}" {{ "hidden" if r != last }}>
+      <h2 class="small">Said in round {{ r }}</h2>
+      <ul>{% for t in said if t.round == r %}<li><b>{{ t.who }}{{ ", summary" if t.summary }}:</b> {{ t.text }} <a href="{{ t.link }}">Open</a></li>{% endfor %}</ul>
+    </div>{% endfor %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}
