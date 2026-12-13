@@ -99,7 +99,6 @@ flowchart LR
 | C27 | 2.2 | Give a council a shared prompt that every member receives on top of its own, so they all start from the same brief, with or without a summarizer. |
 | C28 | 2.5 | Answer the members' questions one by one, each shown with who asked it, at most two per member per round, and mark each as necessary or unnecessary with my reason, so members learn when to ask. |
 | C29 | 2.2 | Change the order in which the members' turns are posted, separately for each conversation, so each discussion reads in the order I want. |
-| C30 | 3.4 | Replay a council round by round and see who changed their vote and why, so I can tell whether a member was persuaded or just went along with the others. |
 
 ## 3. The dashboard
 
@@ -178,15 +177,10 @@ flowchart TD
 | D55 | 3.2, 3.5 | Add a task to a step myself; the step can be marked finished only when all its tasks are done, so work I think of later still belongs to the step. |
 | D57 | 3.10 | In a task's visuals, see a map of the task: its subtasks, linked to the agents or councils that work on them, to each other, and to the task before it, with progress shown, so I see where the task stands at a glance. |
 | D58 | 3.11 | See, in Settings for all projects, how much of my Claude plan is used: the 5-hour window, the weekly windows, and each model's own window such as Fable's, each as a percentage with when it resets, so I know how much room is left before agents stop. |
-| D59 | 3.4, 3.6 | See every part an agent is sent with its words against a budget, and keep Agora's own prompts short and in the glossary's words, so agents follow them well and cost less. |
 | D60 | 3.4, 3.6 | Read an agent's reply with its lists, tables, code and links drawn as such and its main point first, so I take it in at a glance. |
 | D61 | 3.6, 3.10 | Ask for a diagram in a conversation and see it drawn there, beside what was said, with its source a click away, so a picture never sends me elsewhere or shows as code. |
-| D62 | 3.11 | Be told, as I type a name, which of the glossary's rules it breaks, with a shorter name to take, and read the glossary in Agora, so names stay short and the same everywhere. |
-| D63 | 3.2, 3.7 | Read my whole project on one page, top-down: where it stands, its idea, its steps, every decision with who made it and why, and what waits on me, and find it saved in the repo at each turning point, so I can catch up or hand it over. |
 | D64 | 3.2, 3.7 | Ask a question about my project and get a short answer from its own record, each part linked to where it was said, so I find the why without reading everything. |
 | D65 | 3.2, 3.4, 3.6 | Find any project, step, task, council or agent by its name, and anything that was said, from any page with one key, so I get to it without clicking through the tree. |
-| D66 | 3.4, 3.6 | When I come back to an agent or a council, see where the messages I have not seen start and jump there, so I don't read again what I have read. |
-| D67 | 3.4, 3.6 | Keep a council's tabs and the message box in reach while I read a long discussion, so I don't scroll back to move around or to answer. |
 
 ## 4. Proof
 

@@ -37,7 +37,7 @@
   <form class="option slab" method="post" action="/steps/{{ step.id }}/next">
     <p><b>{{ o.name }}</b> <span class="mut">{{ o.reason }}</span><br><small>End: {{ o.end }}</small></p>
     <details><summary>Change it first</summary>
-      <label>Name <input data-name-check name="name" value="{{ o.name }}" required></label>
+      <label>Name <input name="name" value="{{ o.name }}" required></label>
       <label>End <input name="end" value="{{ o.end }}"></label></details>
     <button class="btn pri small">Start this step</button>
   </form>
@@ -80,7 +80,7 @@
     {% if step.state != "Finished" %}
     <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Add task</summary>
       <form class="form flat" method="post" action="/steps/{{ step.id }}/tasks">
-        <label for="nt-{{ step.id }}">Name</label><input data-name-check id="nt-{{ step.id }}" name="name" required>
+        <label for="nt-{{ step.id }}">Name</label><input id="nt-{{ step.id }}" name="name" required>
         <label for="ng-{{ step.id }}">End</label><input id="ng-{{ step.id }}" name="goal" placeholder="How you can tell it is done">
         <p class="go"><button class="btn pri small">Add</button></p></form></details>
     {{ paste(clip, "task", "step", step.id) }}
@@ -104,7 +104,7 @@
       <form class="form flat" method="post" action="/projects/{{ project.id }}/understanding/agents">
         <p class="note">Each joins the Listener in a council and says the idea back first. Fill one row per agent.</p>
         {% for n in range(3) %}<fieldset class="slab"><legend>Agent {{ n + 1 }}</legend>
-          <input data-name-check name="name-{{ n }}" placeholder="Name" aria-label="Agent {{ n + 1 }} name">
+          <input name="name-{{ n }}" placeholder="Name" aria-label="Agent {{ n + 1 }} name">
           <input name="role-{{ n }}" placeholder="Role" aria-label="Agent {{ n + 1 }} role">
           <textarea name="background-{{ n }}" rows="2" placeholder="Background: experience, what it knows well, how it looks at problems" aria-label="Agent {{ n + 1 }} background"></textarea></fieldset>{% endfor %}
         <p class="go"><button class="btn pri small">Add</button></p></form></details>
@@ -112,7 +112,7 @@
     {% if step.state != "Finished" and step.tasks %}
     <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Call a council</summary>
       <form class="form flat" method="post" action="/councils/call">
-        <label for="cq-{{ step.id }}">Question</label><textarea id="cq-{{ step.id }}" name="question" rows="2" required data-budget="{{ budgets.Question }}"></textarea>
+        <label for="cq-{{ step.id }}">Question</label><textarea id="cq-{{ step.id }}" name="question" rows="2" required></textarea>
         <label for="cf-{{ step.id }}">Files</label><textarea id="cf-{{ step.id }}" name="files" rows="2" placeholder="The ones that matter, one to a line. For example docs/understanding.md"></textarea>
         <label for="ct-{{ step.id }}">In the task</label><select id="ct-{{ step.id }}" name="task_id">{% for t in step.tasks %}<option value="{{ t.id }}" {{ "selected" if loop.last }}>{{ t.name }}</option>{% endfor %}</select>
         <p class="note">Agora then suggests the seats and the way of discussion. Nothing starts until you start it.</p>

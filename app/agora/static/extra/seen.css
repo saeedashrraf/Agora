@@ -1,8 +1,0 @@
-/* New since: the line where unseen messages start, and the link that jumps to it */
-.newjump { margin: 0 0 10px; }
-.newjump a { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 99px; font-weight: 700;
-  font-size: 14px; background: var(--terra); color: #fff; text-decoration: none; }
-.newjump a::after { content: "↓"; }
-.newline { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--terra); font-size: 13px; font-weight: 800;
-  scroll-margin-top: 90px; }
-.newline::before, .newline::after { content: ""; flex: 1; height: 2px; background: var(--terra); }

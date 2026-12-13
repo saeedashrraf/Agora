@@ -7,7 +7,7 @@ the Planner, proposes the plan. Nothing else starts until the owner agrees it.
 import json
 from pathlib import Path
 
-from . import prompts, store, turning
+from . import prompts, store
 from .db import connect
 
 
@@ -206,7 +206,6 @@ def finish_step(step_id: int) -> list[str]:
     repo.commit(project["id"], f"Finish step {n}", "Agora", paths=paths)
     with connect() as con:
         con.execute("update steps set state = 'Finished', finished_at = datetime('now') where id = ?", (step_id,))
-    turning.point(project["id"])
     return paths
 
 

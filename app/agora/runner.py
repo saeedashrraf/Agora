@@ -511,7 +511,7 @@ async def _moderate(found: dict, conv: dict, whole: bool = False) -> None:
                      f"Your turn, round {found['round']}, in the conversation {conv['name']}."})
     try:
         async with _places():
-            reply = await say(mod, councils.full_prompt(found, mod),
+            reply = await say(mod, (mod.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {councils.question_of(found)}",
                               messages, conv["id"], found["epoch"], tail=1)
     except providers.ProviderError as error:
         return store.set_agent(mod["id"], "Failed", str(error))

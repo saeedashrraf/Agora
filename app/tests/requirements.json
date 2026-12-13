@@ -84,8 +84,8 @@
   "stories": "D7, D18, D47"
  },
  "F-10": {
-  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings, and on a project also Brief and Ask, and on a council also Replay. An agent has Visuals and Past only.",
-  "stories": "D8, D25, D31, D63, D64, C30"
+  "text": "A three-dot button in the top bar must lead to the level's other views: Files (Repo on a project), Visuals, Past, and Settings, and on a project also Ask. An agent has Visuals and Past only.",
+  "stories": "D8, D25, D31, D64"
  },
  "F-11": {
   "text": "Every step, task, council, and subtask shown in a list must have a three-dot menu on its row, grouped as Run (Pause or Resume, Stop), (Copy), and (Delete).",
@@ -779,22 +779,6 @@
   "text": "On each message an agent wrote, the owner must be able to open what that turn cost: new input, cache written, cache read and output, each in tokens and in money, for that turn and for that agent so far in that conversation, and whether the session was continued or started fresh and how many messages were sent.",
   "stories": "Decision"
  },
- "N-35": {
-  "text": "Agora must keep one file of prompting rules, app/agora/prompting.md: its rules, a word budget for each part of a prompt, the reply shape and the words to use. Every prompt Agora writes itself must keep within its budget, and a test checks each one.",
-  "stories": "D59, Rule 2, Rule 4"
- },
- "N-36": {
-  "text": "The Full prompt tab must show each part a member or the summarizer is sent, with its words against its budget, the total, and which parts are over. A box for instructions, a shared prompt or a council's question must count its words against its budget as the owner types.",
-  "stories": "D59"
- },
- "N-37": {
-  "text": "Members and the summarizer must be told the reply shape: the main point first, in one line of at most 25 words, then at most seven points, details last, and a diagram only when the person asks for one. Agents that fill in a form must be told to put the main point first in every text field.",
-  "stories": "D59, Rule 2"
- },
- "N-38": {
-  "text": "The kinds of turn must be sent to a member once, in its rules. Each turn must carry only a one-line reminder of them.",
-  "stories": "D59"
- },
  "N-39": {
   "text": "Messages must show the marks an agent writes for structure: lists, bold, italics, code, tables, quotes, short headings and links. Anything else must stay plain text, nothing in a message may run on the page, and a link may go only to http or https.",
   "stories": "D60, N-27"
@@ -815,26 +799,6 @@
   "text": "Diagrams must be drawn by Agora's own copy of the drawing library, loaded only on a page that has a diagram, without asking another site, and with the library's strict security level.",
   "stories": "D61"
  },
- "N-42": {
-  "text": "When the owner types a name (a task, a subtask, a seat, a conversation, a way, a setup, a path, a project or a new agent), Agora must say as they type which of the glossary's rules it breaks, and offer a shorter name where one keeps every rule.",
-  "stories": "D62, N-32"
- },
- "N-43": {
-  "text": "A Glossary page must list the glossary's rules and its fixes, newest first, with a box to find a name. Settings for all projects and every name check must lead to it.",
-  "stories": "D62, N-32"
- },
- "PR-20": {
-  "text": "Brief must show the project on one page, top-down: where it stands, its idea and understanding, its steps with their state, its decisions, what waits on the owner and what is still open. It must be built from Agora's record, without asking a model.",
-  "stories": "D63, Rule 7"
- },
- "PR-21": {
-  "text": "Brief must list every decision in the order it was made, by step: the understanding confirmed, agents approved or declined, plans agreed, council points kept or rejected, answers to members, subtasks accepted or sent back, the way of joining, the whole accepted, steps finished and next steps chosen. Each shows who decided, its reason where there is one, and a link to where it was made.",
-  "stories": "D63, Rule 5"
- },
- "PR-22": {
-  "text": "Agora must write the brief to docs/brief.md in the project's repo at each turning point (the understanding confirmed, a council's result confirmed, a step finished) and when the owner asks.",
-  "stories": "D63, Rule 7"
- },
  "PR-23": {
   "text": "Ask must answer a question about the project from the project's own record only: Agora finds the passages that match the question best, sends only those to an agent, and the agent answers from them, citing each by its number. When they do not answer the question, the answer must say so.",
   "stories": "D64, Rule 7"
@@ -850,21 +814,5 @@
  "F-30": {
   "text": "Find must show first the items whose name holds every word typed (projects, steps, tasks, subtasks, councils and agents), each with where it is, and then what was said that holds every word, newest first, each with who said it and where. The words found are marked, and each result opens the place it is about.",
   "stories": "D65"
- },
- "N-44": {
-  "text": "When I open an agent's conversation, or a council's discussion with all its messages, a line must mark where the messages that came since I last opened it start, and a link at the top must say how many there are and jump to the line. My own messages are never new. The line stays while the page updates live, and messages that arrive while I watch count as seen.",
-  "stories": "D66"
- },
- "CL-38": {
-  "text": "A council must have a Replay that shows its discussion round by round: a slider and a Play button move through the rounds, and for each point voted on, a grid shows each member's vote in each round, each linked to the turn it was cast in, with the count for and against after the round shown.",
-  "stories": "C30"
- },
- "CL-39": {
-  "text": "Replay must mark each change of vote, and list the changes with the member, the round, the vote before and after, and the reason the member gave. A change towards what most of the other members had voted in the rounds before must be marked as such.",
-  "stories": "C30, Rule 5"
- },
- "N-45": {
-  "text": "On a long page, a council's tabs must stay at the top of the screen, and the message box must stay at the bottom: an agent's on any screen, a council's on a wide one. The floating Pause and Stop must sit above the box. On a narrow screen, a council's conversations must sit in one row.",
-  "stories": "D67"
  }
 }

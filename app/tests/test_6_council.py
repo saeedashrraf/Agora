@@ -614,7 +614,7 @@ def test_CL23_agora_collects_questions_and_an_answer_goes_only_to_the_asker(agor
     assert [t["speaker"] for t in councils.talk(council)][:2] == ["Builder", "Customer"]
     assert "Has a question" not in agora.get(f"/councils/{council}").text
     assert prompts.asks("ASK: a? | x\nASK: b?\nASK: c?")[:prompts.MAX_ASKS] == [{"text": "a?", "options": ["x"]}, {"text": "b?", "options": []}]
-    assert "at most 2 questions a round" in councils.brief(found, found["members"][0])
+    assert "at most 2 questions in a round" in councils.brief(found, found["members"][0])
 
 
 @req("CL-36")

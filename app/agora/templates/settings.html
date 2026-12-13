@@ -8,7 +8,7 @@
 <form class="slab card form" method="post" action="/settings/{{ settings_of }}/{{ item.id }}">
   {% if settings_of == "project" %}
   <label for="name">Name</label>
-  <input data-name-check id="name" name="name" type="text" value="{{ item.name }}" required>
+  <input id="name" name="name" type="text" value="{{ item.name }}" required>
   {% endif %}
 
   <label for="limit_amount">Spend limit</label>

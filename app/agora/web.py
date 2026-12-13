@@ -28,7 +28,6 @@ templates.env.globals["extra_js"] = [n for n in EXTRA if n.endswith(".js")]
 templates.env.globals["version"] = _hashlib.sha1(b"".join(
     (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js", *("extra/" + n for n in EXTRA)))).hexdigest()[:10]
 templates.env.globals["paths_of"] = lambda project_id: past.project_paths(project_id)
-templates.env.globals["budgets"] = prompts.prompting()["budgets"]          # word budgets of the parts of a prompt
 templates.env.filters["soft"] = lambda path: Markup("/<wbr>").join(str(path).split("/"))     # a long path breaks after a folder
 templates.env.filters["bare"] = lambda name: str(name or "").removeprefix("Council: ")     # in a list of councils the lead-in only repeats
 

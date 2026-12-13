@@ -28,17 +28,14 @@
   <p class="lead1">{{ d.title }}</p><pre class="code" data-lang="mermaid"><code>{{ d.diagram }}</code></pre>
   <p class="note"><a href="/visuals/agent/{{ agent.id }}">In Visuals</a></p></div></div>{% endmacro %}
 {% set dias = chat_diagrams(agent.id) if chat_diagrams is defined else [] %}{% set shown_dias = namespace(i=0) %}
-{% set fresh = fresh_of(messages, seen_since(request, "agent", agent.id, messages)) if seen_since is defined else [] %}
-{% if fresh %}<p class="newjump"><a href="#new">{{ fresh|length }} new since you last looked</a></p>{% endif %}
 {% for message in messages %}
-{% if fresh and message.id == fresh[0].id %}<p class="newline" id="new">New since you last looked</p>{% endif %}
 {% for d in dias[shown_dias.i:] if d.made_at < message.created_at %}{{ dia_card(d, shown_dias.i + 1 == dias|length) }}{% set shown_dias.i = shown_dias.i + 1 %}{% endfor %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}" id="m{{ message.id }}">
   <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">
     <form method="post" action="/messages/{{ message.id }}/edit" hx-get="/messages/{{ message.id }}/box" hx-trigger="toggle from:closest details once" hx-target="find .slot" hx-swap="innerHTML">
       <span class="slot"></span><button class="mi">Edit</button></form>
     <form method="post" action="/messages/{{ message.id }}/restore"><button class="mi">Restore</button></form>
-    <form method="post" action="/messages/{{ message.id }}/fork"><input data-name-check name="name" placeholder="Path name" aria-label="Path name"><button class="mi">Fork</button></form>
+    <form method="post" action="/messages/{{ message.id }}/fork"><input name="name" placeholder="Path name" aria-label="Path name"><button class="mi">Fork</button></form>
   </div></details>
   <span class="av" aria-hidden="true">{{ "Y" if message.sender == "owner" else agent.name[:1] }}</span>
   <div class="body">
@@ -107,7 +104,7 @@
       <p class="note">How {{ agent.name }} would set it up. Change anything, then approve.</p>
       <div class="pair">
         <div class="grow-field"><label for="rq-name-{{ asked.id }}">Name</label>
-          <input data-name-check id="rq-name-{{ asked.id }}" type="text" name="name" value="{{ asked.name }}" required></div>
+          <input id="rq-name-{{ asked.id }}" type="text" name="name" value="{{ asked.name }}" required></div>
         <div class="grow-field"><label for="rq-model-{{ asked.id }}">Model</label>
           <select id="rq-model-{{ asked.id }}" name="model" hx-get="/settings/fields" hx-target="#rq-effort-{{ asked.id }}"
                   hx-trigger="change" hx-include="this" hx-vals='{{ {"eid": "rq-eff-" ~ asked.id}|tojson }}'>
