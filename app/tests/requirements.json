@@ -352,7 +352,7 @@
   "stories": "C5, U8"
  },
  "G-15": {
-  "text": "Setup must list what the agent is given, and let the owner give it more.",
+  "text": "The Material card must list what the agent is given, and let the owner give it more. A council's member keeps it in Setup.",
   "stories": "C7"
  },
  "G-16": {

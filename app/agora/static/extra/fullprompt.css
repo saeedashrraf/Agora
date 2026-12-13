@@ -1,10 +1,21 @@
 /* The agent's full prompt, and its thinking under each answer. */
-.fullprompt textarea { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; line-height: 1.5; width: 100%; }
-.fullprompt .perms { border: 0; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
-.fullprompt .perms legend { font-weight: 700; margin-bottom: 4px; }
-.fullprompt .perms .note { flex-basis: 100%; margin: 0; }
+.fullprompt { display: grid; gap: 14px; }
+.fp-lead { margin: 0; }
+.fp-part { border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 8px; background: #FFFAF0; padding: 10px 12px 12px; }
+.fp-part header { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; }
+.fp-part h3 { margin: 0; font-size: 15px; font-weight: 700; }
+.fp-part h3 label { margin: 0; font: inherit; }
+.fp-tag { font-size: 12px; color: var(--quiet); border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 999px; padding: 1px 9px; }
+.fp-tag.mine { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--ink); }
+.fullprompt textarea { font-family: ui-monospace, "Space Mono", monospace; font-size: 12.5px; line-height: 1.55; width: 100%; resize: vertical; }
+.fullprompt .note { margin: 6px 0 0; }
+.fp-perms { display: flex; flex-wrap: wrap; gap: 8px; }
+.fp-perm { display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 999px; background: #fff; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; }
+.fp-perm input { width: auto; margin: 0; }
+.fp-perm:has(input:checked) { border-color: var(--ink); background: color-mix(in srgb, var(--gold) 22%, #fff); }
+.fp-save { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; margin: 0; padding: 10px 0;
+  background: linear-gradient(to top, #F5ECDA 70%, transparent); }
 details.think { margin-top: 6px; }
-details.think > summary { cursor: pointer; font-size: 13px; color: var(--quiet); }
-details.think .md { font-size: 13.5px; color: var(--quiet); border-left: 2px solid var(--quiet); padding-left: 10px; margin-top: 4px; }
-.fullprompt .perms label.opt { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; width: auto; margin: 0; }
-.fullprompt .perms label.opt input { width: auto; margin: 0; }
+details.think > summary { cursor: pointer; font-size: 13px; color: var(--quiet); width: fit-content; }
+details.think .md { font-size: 13.5px; color: var(--quiet); border-left: 2px solid color-mix(in srgb, var(--ink) 25%, transparent); padding-left: 10px; margin-top: 4px; }

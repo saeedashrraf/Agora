@@ -50,7 +50,7 @@
     </form>
   </details>
   <details class="slab card idset">
-    <summary><svg class="ic"><use href="#i-pen"/></svg>Setup</summary>
+    <summary><svg class="ic"><use href="#i-pen"/></svg>{{ "Setup" if sent else "Material" }}</summary>
     {% if sent %}
     <form class="form flat" method="post" action="/agents/{{ agent.id }}/prompt">
       <label for="ag-prompt">Instructions</label>
@@ -60,7 +60,7 @@
       <p class="go"><button class="btn small">Save and send</button></p>
     </form>
     {% endif %}
-    <p class="grp">Material</p>
+    {% if sent %}<p class="grp">Material</p>{% endif %}
     <ul class="given">{% for g in given %}<li><a href="{{ '/projects/' ~ project.id ~ '/open/' ~ g.target if g.kind == 'file' else g.target }}">{{ g.name }}</a></li>
       {% else %}<li class="mut">The idea and the conversation only.</li>{% endfor %}</ul>
     <p class="note">To give it more, attach material to a message below.</p>

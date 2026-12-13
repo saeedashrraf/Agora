@@ -208,3 +208,5 @@ The examples below are fixes we made, kept so the same mistakes do not come back
 | Say-back | Expand ticked | Expand |
 | Say-back | Your comment on this line | Your comment |
 | Agent setup | Save and send | Save |
+| Agent page | Setup, when it holds only material | Material |
+| Diagram | Zoom in, Zoom out, Reset, Larger as words | +, −, 1:1, ⤢, each named on hover |

@@ -1,16 +1,27 @@
 {# An agent's full prompt: everything it is given on its next turn, each part editable. #}
-<form class="form flat fullprompt" method="post" action="/agents/{{ agent.id }}/full-prompt">
-  <p class="note">Everything {{ agent.name }} is given with your next message. A change is used from your next message; nothing already sent changes.</p>
-  <label for="fp-prompt">Instructions</label>
-  <textarea id="fp-prompt" name="prompt" rows="12">{{ full.instructions }}</textarea>
-  <fieldset class="perms"><legend>Permissions</legend>
-    {% for p in full.permissions %}<label class="opt"><input type="checkbox" name="perm" value="{{ p.key }}" {{ "checked" if p.on }}> {{ p.label }}</label>{% endfor %}
+<form class="fullprompt" method="post" action="/agents/{{ agent.id }}/full-prompt">
+  <p class="note fp-lead">What {{ agent.name }} gets with your next message. A change is used from then on; nothing already sent changes.</p>
+
+  <section class="fp-part">
+    <header><h3><label for="fp-prompt">Instructions</label></h3><span class="fp-tag {{ 'mine' if full.own_prompt }}">{{ "Yours" if full.own_prompt else "Agora's" }}</span></header>
+    <textarea id="fp-prompt" name="prompt" rows="10" spellcheck="false">{{ full.instructions }}</textarea>
+  </section>
+
+  <section class="fp-part">
+    <header><h3 id="fp-perms">Permissions</h3><span class="fp-tag {{ 'mine' if full.own_tools }}">{{ "Yours" if full.own_tools else "Agora's" }}</span></header>
+    <div class="fp-perms" role="group" aria-labelledby="fp-perms">
+      {% for p in full.permissions %}<label class="fp-perm"><input type="checkbox" name="perm" value="{{ p.key }}" {{ "checked" if p.on }}><span>{{ p.label }}</span></label>{% endfor %}
+    </div>
     <p class="note">In the project folder only.</p>
-  </fieldset>
-  <label for="fp-messages">Messages</label>
-  <textarea id="fp-messages" name="messages" rows="20">{{ full.messages }}</textarea>
-  <input type="hidden" name="shown" value="{{ full.messages }}">
-  <p class="note">{% if full.edited %}Your edit of the messages, then what came after it.{% else %}As they happened: each of its turns holds what it did inside the turn, then its answer.{% endif %}</p>
-  <p class="go"><button class="btn pri small">Save</button>{% if full.edited or full.own_tools or full.own_prompt %}
-    <button class="btn small ghost" name="reset" value="1">Reset</button>{% endif %}</p>
+  </section>
+
+  <section class="fp-part">
+    <header><h3><label for="fp-messages">Messages</label></h3><span class="fp-tag {{ 'mine' if full.edited }}">{{ "Edited" if full.edited else "As sent" }}</span></header>
+    <textarea id="fp-messages" name="messages" rows="18" spellcheck="false">{{ full.messages }}</textarea>
+    <input type="hidden" name="shown" value="{{ full.messages }}">
+    <p class="note">{% if full.edited %}Your edit, then what came after it.{% else %}Each of its turns: what it did, then its answer.{% endif %}</p>
+  </section>
+
+  <p class="fp-save"><button class="btn pri">Save</button>{% if full.edited or full.own_tools or full.own_prompt %}
+    <button class="btn ghost" name="reset" value="1" title="Back to Agora's instructions, permissions and messages">Reset</button>{% endif %}</p>
 </form>

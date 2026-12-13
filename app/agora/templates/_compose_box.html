@@ -9,8 +9,8 @@
     <button class="btn pri" name="kind" value="reply">Send</button>
   </div>
   <div class="ticked" aria-live="polite"></div>
-  <p class="tickbar"><span class="note">Each ticked line goes with your message, with your comment under it.</span>
-    <button class="btn small" name="kind" value="expand">Expand</button></p>
+  <p class="tickbar"><span class="note">Ticked lines go with your message, each with your comment.</span>
+    <button class="btn small ghost" name="kind" value="expand" title="Ask for more on the ticked lines">Expand</button></p>
   <p class="fail sendfail" hidden></p>
   {% if council and council.seats|length > 1 %}
   <label class="opt">Write as <select name="as_member"><option value="">You</option>

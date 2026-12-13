@@ -130,13 +130,13 @@ def test_G14_setup_holds_model_effort_limit_and_the_model_changes_mid_conversati
 
 
 @req("G-15")
-def test_G15_setup_lists_what_it_is_given_and_more_can_be_given(agora):
+def test_G15_the_material_card_lists_what_it_is_given_and_more_can_be_given(agora):
     start(agora)
-    assert '<p class="grp">Material</p>' in agora.get("/agents/1").text
+    assert '</svg>Material</summary>' in agora.get("/agents/1").text
     agora.post("/agents/1/messages", data={"text": "See this", "links": "https://example.com/rules"},
                files=[("files", ("rules.txt", b"Be kind", "text/plain"))])
     page = agora.get("/agents/1").text
-    assert "rules.txt" in page.split('<p class="grp">Material</p>')[1] and "https://example.com/rules" in page
+    assert "rules.txt" in page.split('</svg>Material</summary>')[1] and "https://example.com/rules" in page
 
 
 @req("G-16")

@@ -16,15 +16,17 @@
     n.dataset.line = line;
     var q = document.createElement("p");
     q.className = "quote";
-    q.textContent = line;
+    q.appendChild(document.createElement("span")).textContent = line;
     var hid = document.createElement("input");
     hid.type = "hidden"; hid.name = "line"; hid.value = line;
     var note = document.createElement("textarea");
-    note.name = "note"; note.rows = 2; note.placeholder = "Your comment"; note.setAttribute("aria-label", "Your comment on this line");
+    note.name = "note"; note.rows = 2; note.placeholder = "Your comment"; note.setAttribute("aria-label", "Your comment");
     var rm = document.createElement("button");
-    rm.type = "button"; rm.className = "dia-btn untick"; rm.textContent = "Remove";
+    rm.type = "button"; rm.className = "untick"; rm.textContent = "\u00d7";
+    rm.setAttribute("aria-label", "Remove"); rm.title = "Remove";
     rm.addEventListener("click", function () { n.remove(); sync(); });
-    n.append(q, hid, note, rm);
+    q.appendChild(rm);
+    n.append(q, hid, note);
     f.querySelector(".ticked").appendChild(n);
     note.focus();
   }

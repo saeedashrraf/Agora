@@ -19,11 +19,19 @@
     });
     return loading;
   }
-  function button(label, act) {
+  // A button of the diagram's toolbar; with a mark, the mark is shown and the name is its label and tip.
+  function button(label, act, mark) {
     var b = document.createElement("button");
-    b.type = "button"; b.className = "dia-btn"; b.textContent = label;
+    b.type = "button"; b.className = "dia-btn" + (mark ? " dia-ic" : ""); b.textContent = mark || label;
+    if (mark) { b.setAttribute("aria-label", label); b.title = label; }
     b.addEventListener("click", act);
     return b;
+  }
+  function group(bar) {                                  // the zoom buttons sit together at the end of the toolbar
+    var g = document.createElement("span");
+    g.className = "dia-tools";
+    bar.appendChild(g);
+    return g;
   }
   // Zoom with the buttons, or with Ctrl and the wheel; move by dragging. Reset puts it back.
   function zoomable(box, bar) {
@@ -55,8 +63,9 @@
     function stop() { from = null; box.classList.remove("moving"); }
     box.addEventListener("pointerup", stop);
     box.addEventListener("pointercancel", stop);
-    bar.append(button("Zoom in", function () { zoom(1.25); }), button("Zoom out", function () { zoom(1 / 1.25); }),
-               button("Reset", function () { s = 1; x = 0; y = 0; apply(); }));
+    group(bar).append(button("Zoom out", function () { zoom(1 / 1.25); }, "\u2212"),
+                      button("Zoom in", function () { zoom(1.25); }, "+"),
+                      button("Reset", function () { s = 1; x = 0; y = 0; apply(); }, "1:1"));
   }
   function larger(svg) {
     var win = document.createElement("dialog");
@@ -85,7 +94,10 @@
           pre.parentNode.insertBefore(fig, pre);
           var cap = document.createElement("figcaption");
           cap.appendChild(document.createElement("b")).textContent = "Diagram";
-          cap.appendChild(button("Source", function () { fig.classList.toggle("showsrc"); }));
+          var shows = cap.appendChild(button("Source", function () {
+            var on = fig.classList.toggle("showsrc");
+            shows.classList.toggle("on", on); shows.setAttribute("aria-pressed", on);
+          }));
           fig.append(box, cap, pre);
         } else {
           pre.parentNode.insertBefore(box, pre);
@@ -96,8 +108,8 @@
           box.setAttribute("aria-label", "Diagram");
           if (inChat) {
             var cap = fig.querySelector("figcaption");
-            cap.appendChild(button("Larger", function () { larger(out.svg); }));
             zoomable(box, cap);
+            cap.querySelector(".dia-tools").appendChild(button("Larger", function () { larger(out.svg); }, "\u2922"));
           } else {
             pre.hidden = true;
             var bar = document.createElement("p");

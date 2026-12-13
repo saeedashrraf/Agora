@@ -15,7 +15,7 @@ def test_G13_the_full_prompt_shows_every_part_and_an_edit_is_used_from_the_next_
     start(agora)
     page = agora.get("/agents/1?view=prompt").text
     assert ">Conversation</a>" in page and ">Full prompt</a>" in page
-    for part in (">Instructions</label>", "<legend>Permissions</legend>", ">Messages</label>",
+    for part in (">Instructions</label>", 'id="fp-perms">Permissions</h3>', ">Messages</label>",
                  "You are an agent in the first step", "Read files", "Run commands", "The person said:", "You said:"):
         assert part in page, part
     assert 'action="/agents/1/prompt"' not in agora.get("/agents/1").text           # one place for the instructions
@@ -32,7 +32,7 @@ def test_G13_the_full_prompt_shows_every_part_and_an_edit_is_used_from_the_next_
     assert held[0] == {"sender": "context", "text": "The person said:\nA barber shop page, for walk-ins only."}
     assert held[1]["text"] == "Customers" and len(held) == 3                        # the edit, what came after it, its answer
     page = agora.get("/agents/1?view=prompt").text
-    assert "for walk-ins only." in page and "Your edit of the messages" in page
+    assert "for walk-ins only." in page and "Your edit, then what came after it." in page and ">Edited</span>" in page
     agora.post("/agents/1/full-prompt", data={"reset": "1"})
     agent = store.get_agent(1)
     assert agent["prompt"] is None and agent["tools"] is None and agent["context"] is None
