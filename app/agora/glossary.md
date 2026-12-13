@@ -204,9 +204,3 @@ The examples below are fixes we made, kept so the same mistakes do not come back
 | Problem | That did not work | Problem |
 | Round | Cast your vote now, with your reason, on a VOTE line. | Vote now, with your reason, on a VOTE line. |
 | Round | Only if you changed your mind: cast your vote again, with your reason, on a VOTE line. | Changed your mind? Vote again, with your reason, on a VOTE line. |
-| Say-back | Send comments | Send |
-| Say-back | Expand ticked | Expand |
-| Say-back | Your comment on this line | Your comment |
-| Agent setup | Save and send | Save |
-| Agent page | Setup, when it holds only material | Material |
-| Diagram | Zoom in, Zoom out, Reset, Larger as words | +, −, 1:1, ⤢, each named on hover |

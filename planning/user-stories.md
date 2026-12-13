@@ -40,14 +40,14 @@ flowchart LR
 |---|---|---|
 | U1 | 1.1, 3.1 | Start a new project on one page by typing a rough idea, choosing a starting model and its effort from the list Agora fetches from the provider, then a spend limit in money or in tokens, with that model's prices shown as a hint, and an optional name, all changeable later in Settings, so I need no finished goal first. |
 | U2 | 1.1 | Attach files, links, or an imported project to the idea, so the agent works from my material. |
-| U3 | 1.2 | Read the say-back in the agent's conversation, or in the council's discussion, with every assumption it made and anything it thinks worth flagging pointed out, so I catch its assumptions. It can put questions to me there, each with options to pick (U12). |
+| U3 | 1.2 | Read the say-back in the agent's conversation, or in the council's discussion, with every assumption and flag still open pointed out, and none I already settled, so I catch its assumptions without rereading old ones. It can put questions to me there, each with options to pick (U12). |
 | U4 | 1.2 | See what it looked up and open each source, so I can check its reading. |
-| U6 | 1.3 | Comment on one or more parts of the say-back, each with its own comment, sent together, so each correction lands only where it belongs. |
+| U6 | 1.3 | Comment on one or more parts of the say-back, each with its own comment, sent together with my general comments in one message, so each correction lands only where it belongs. |
 | U7 | 1.3 | Reply to the say-back as a whole, so I can redirect it at once. |
-| U8 | 1.3 | Edit the say-back text directly, so fixing it is faster than explaining. |
-| U9 | 1.3 | Add material during the loop, so the next say-back uses what I forgot. |
+| U8 | 1.3 | Edit the say-back text directly, in its message or in the agent's full prompt, so fixing it is faster than explaining. |
+| U9 | 1.3 | Add material during the loop, shown in the message that brought it and read by the agent before it answers, so the next say-back uses what I forgot. |
 | U10 | 1.4 | Ask it to expand one or more parts at once, so I get detail only where I want it. |
-| U11 | 1.4 | Ask for a diagram, picking a suggested kind or naming my own, so I see the idea my way. |
+| U11 | 1.4 | Ask for a diagram, picking a suggested kind or naming my own, or write one myself, in the conversation, where the agent and I both see it, drawn and zoomable, so I see the idea my way. |
 | U12 | 1.5, 2.5, 3.7 | Answer an agent's question where it waits, by an option or my own words, so gaps are filled by me, not guessed. |
 | U13 | 1.6, 3.5, 3.7 | Approve or decline a request to add an agent, seeing its job, its reason, and how the agent asking would set it up (name, role, provider, model, and effort), which I can edit before approving. On approval a council of the two is created in the current task; on decline the agent goes on alone. So agents join only when needed. |
 | U14 | 1.6 | Add one or more agents myself, so I bring in a view I know is missing. |
@@ -74,7 +74,7 @@ flowchart LR
 | C2 | 2.1, 2.8, 3.7 | Approve or decline an agent's request to call a council or to call one again, so councils sit only when I agree. |
 | C3 | 2.2 | See the recommended seats, each with its background and reason, so I know why each member sits. |
 | C4 | 2.2, 3.4 | Add, remove, or change a seat, before or during the council, so it has the views I want. |
-| C5 | 2.2, 2.5, 3.4, 3.6 | Set or edit any agent's system prompt and setup, so it works as I intend. |
+| C5 | 2.2, 2.5, 3.4, 3.6 | See and edit everything any agent is given (its instructions, permissions and messages) and its setup, with a change used from its next message, so it works as I intend. |
 | C6 | 2.2, 3.6 | Choose an agent's provider, model, and reasoning effort, and change them mid-conversation, so each runs on what fits. |
 | C7 | 2.2 | See exactly what each member is given and add more at the start, on the member's page in the council, where I also change its instructions, model, effort and limit, so nothing reaches a member unseen. |
 | C8 | 2.2 | See a summarizer in every council by default, as a non-voting seat that speaks once in each round of the conversations where I leave its dot, after the member I pick: it sums up the round, and the whole conversation once no member has more to add. I can remove it, and see and change its instructions, model, effort and limit like any member's, so I can give it a use of my own. Members read it; it wakes no one. Agora passes the turn, not the summarizer. |
@@ -138,7 +138,7 @@ flowchart TD
 | D16 | 3.5 | Set a task's own spend limit, and the provider, model, and effort its new agents start with, overriding the step's and the project's, so it stays within what I allow. |
 | D17 | 3.5 | See a task's progress as its subtasks and their ticked requirements, so I know how far it is. |
 | D18 | 3.5 | Pause, resume, or stop a task, acting on every agent in it, so one piece of work halts without stopping the project. |
-| D19 | 2.5, 3.6 | Open any agent straight onto its full conversation, with its ID card beside it, cards for its setup and prompts and for what it made, and its visuals and its past in the three-dot menu, so nothing about it is a black box. A council's member or summarizer opens on its page in the council instead. |
+| D19 | 2.5, 3.6 | Open any agent straight onto its full conversation, with its ID card beside it, a Full prompt tab beside the conversation, its thinking under each answer, closed until I expand it, cards for its model, its material and what it made, and its visuals and its past in the three-dot menu, so nothing about it is a black box. A council's member or summarizer opens on its page in the council instead. |
 | D20 | 2.5, 3.6 | Message, redirect, or tell any agent what to say, council members included, by choosing in the send box whom I write as, so I steer it directly. |
 | D21 | 3.6 | Pause, stop, or resume one agent, so I correct it without stopping the rest. Pausing lets the call it is making finish; stopping throws that call away and puts the message it was answering back in the send box, for me to edit and send again. |
 | D22 | 3.6 | On any message in an agent's conversation, restore to just before it or fork from there; on restore the removed message fills the send box as its sender, for me to edit, or to delete and write something new, so I undo its wrong turn and keep the others' work. |
@@ -447,19 +447,6 @@ Each was merged into a screen that already exists; no screen was added.
 | Agora keeps one glossary of naming rules with before-and-after examples (app/agora/glossary.md): short ordinary terms of one to three words, the word people already use, no sentences as labels. Its rules are given to every agent, council members included, as rules for names only. | Rules |
 | Agora itself runs every council's rounds, the same way, and is shown as Agora: all members write at the same time, Agora collects their questions (at most two per member per round) and the owner answers, the turns are posted in the speaking order, and the next round starts. When no member has anything to add, the rounds stop and wait for the owner, who goes on or ends the discussion; only then does Agora suggest the result. The ways come from a library (C9); the summarizer is a seat the owner can remove (C8). | C8, C10, C12, C28, C29 |
 | Every question a member asks is kept for good with its project, council and role, also when these are deleted. The owner's marks (necessary or unnecessary, with a reason) are shown to members of all projects as examples. | C28 |
-
-## Decided by the person on the Listener's chat (2026-12-13)
-
-From a run on a real project. The discussion is in [ux/discussion.md](../ux/discussion.md) and in the chat of that day.
-
-| Decision | Stories | Requirements |
-|---|---|---|
-| One message box. Ticking a line of the say-back adds it to the box with a comment under it; one Send carries my own text and every comment. Expand stays, for the ticked lines. | U6, U7, U10 | G-04 |
-| An assumption or flag I settled is removed: the agent lists only what is still open. | U3, U6 | G-22 |
-| Diagrams live in the chat. Either side can put one in any message, both see it, and it is drawn with zoom and move. Asking for a diagram is a message to the agent. Files attached to a message are shown in it, and the agent reads them. | U2, U9, U11 | G-08, G-18, G-22, G-23 |
-| The agent's thinking is shown under its answer. | D19 | G-20 |
-| A Full prompt tab beside Conversation shows everything the agent has: instructions, permissions, and each message, with what it did inside each turn. Every part can be edited. An edit is used from the next message and changes nothing already sent. | C5, U8 | G-13 |
-| Restoring at message 3 takes the agent's memory back to what it was at message 2, which holds message 1: nothing after is seen, only the past. The same holds for an edit. | D22, U8, U18 | G-21 |
 
 ## Settled by the agent from the features' own words
 

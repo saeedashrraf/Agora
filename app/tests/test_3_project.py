@@ -113,6 +113,11 @@ def test_PR15_visuals_show_diagrams_made_while_understanding(agora):
     page = agora.get("/visuals/project/1").text
     assert "From Understanding" in page and "A --&gt; B" in page
     assert "Understanding, from Listener" in page
+    agora.post("/agents/1/messages", data={"text": "Like this:\n\nflowchart LR\n  F[Field] --> P[Papers]\n\nand draw a diagram"})
+    agora.quiet()
+    page = agora.get("/visuals/project/1").text
+    assert "Understanding, from you" in page and "F[Field] --&gt; P[Papers]" in page        # one the owner wrote, without fences
+    assert "I[Your idea] --&gt; S[Say-back]" in page                                       # one the Listener gave with its say-back
 
 
 @req("PR-16", "F-26")

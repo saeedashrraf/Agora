@@ -68,8 +68,8 @@ def test_G21_restore_and_edit_take_its_memory_back_to_the_turn_before(agora):
     assert "Make it daily" in held and "Make it monthly" not in held and "Make it weekly" not in held
 
 
-@req("G-22")
-def test_G22_it_lists_only_what_is_open_and_gives_and_reads_diagrams(agora):
+@req("G-03", "G-18")
+def test_G03_G18_it_lists_only_what_is_open_and_gives_and_reads_diagrams(agora):
     from agora import runner, store
     start(agora)
     prompt = runner.default_prompt(store.get_agent(1))
@@ -82,8 +82,8 @@ def test_G22_it_lists_only_what_is_open_and_gives_and_reads_diagrams(agora):
     assert mine.count('data-lang="mermaid"') >= 2                                          # the owner's, drawn in the owner's message
 
 
-@req("G-23")
-def test_G23_files_attached_to_a_message_are_shown_in_it_and_read(agora):
+@req("G-08")
+def test_G08_files_attached_to_a_message_are_shown_in_it_and_read(agora):
     from agora import runner, store
     start(agora)
     agora.post("/agents/1/messages", data={"text": "Here are my notes"},

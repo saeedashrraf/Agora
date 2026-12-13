@@ -20,16 +20,24 @@ def save(level: str, level_id: int, title: str, source: str, reason: str, diagra
 
 
 def from_understanding(project_id: int) -> list[dict]:
-    """Diagrams written while the understanding was worked out, marked with where they came from."""
+    """Diagrams written while the understanding was worked out, the owner's and the
+    agents', with or without fences, each marked with where it came from."""
+    from . import md, say_back
     out = []
     with connect() as con:
-        rows = con.execute("select m.text, a.name from messages m join agents a on a.id = m.agent_id"
+        rows = con.execute("select m.text, m.sender, a.name from messages m join agents a on a.id = m.agent_id"
                            " join tasks t on t.id = a.task_id join steps s on s.id = t.step_id"
-                           " where s.project_id = ? and a.mode = 'understand' and m.hidden = 0", (project_id,)).fetchall()
+                           " where s.project_id = ? and a.mode = 'understand' and m.hidden = 0 order by m.id", (project_id,)).fetchall()
     for row in rows:
-        for n, found in enumerate(re.findall(r"```mermaid\s*(.+?)```", row["text"], re.S), 1):
-            out.append({"title": f"Diagram {n} by {row['name']}", "source": f"Understanding, from {row['name']}",
-                        "diagram": found.strip(), "reason": ""})
+        said = say_back.read(row["text"]) if row["sender"] == "agent" else None
+        words = said.understood if said and said.readable else row["text"]
+        found = re.findall(r"```mermaid\s*(.+?)```", md.fence_diagrams(words), re.S)
+        if said and said.diagram:
+            found.append(said.diagram)
+        who = row["name"] if row["sender"] == "agent" else "you"
+        for n, diagram in enumerate(found, 1):
+            out.append({"title": f"Diagram {n} by {who}", "source": f"Understanding, from {who}",
+                        "diagram": diagram.strip(), "reason": ""})
     return out
 
 

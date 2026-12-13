@@ -224,11 +224,11 @@
   "stories": "D55, U17"
  },
  "G-03": {
-  "text": "An agent that starts work must first say its task back. Each assumption it made and anything it thinks worth flagging must be marked, and what it looked up must be linked.",
-  "stories": "U3, U4"
+  "text": "An agent that starts work must first say its task back. Each assumption it made and anything it thinks worth flagging must be marked, only those still open, leaving out what the owner settled, and what it looked up must be linked.",
+  "stories": "U3, U4, U6"
  },
  "G-04": {
-  "text": "Each part of the latest say-back must be one the owner can tick. A ticked part joins the message box with a box for a comment under it. Send carries the owner's own text and every ticked part with its comment, all in one message, each comment answering its own part only. Expand asks for more detail on each ticked part.",
+  "text": "Each part of the latest say-back must be one the owner can tick. A ticked part joins the message box with a box for a comment under it. Send carries the owner's general comments and every ticked part with its comment, all in one message, each comment answering its own part only. Expand asks for more detail on each ticked part.",
   "stories": "U6, U7, U10"
  },
  "G-05": {
@@ -240,8 +240,8 @@
   "stories": "U13"
  },
  "G-08": {
-  "text": "The send box must let the owner write to the agent, choose whom to write as, attach material, and ask for a diagram of a suggested kind or of their own. In Understanding, asking for a diagram is a message to the agent, so the agent draws it and sees it.",
-  "stories": "D20, U7, U9, U11"
+  "text": "The send box must let the owner write to the agent, choose whom to write as, attach material, shown in its message and read by the agent, and ask for a diagram of a suggested kind or of their own. In Understanding, asking for a diagram is a message to the agent, so the agent draws it and sees it.",
+  "stories": "D20, U2, U7, U9, U11"
  },
  "S-08": {
   "text": "The Tasks card must list the step's tasks and the Councils card its councils, each with its state and its count of items that wait on the owner.",
@@ -788,8 +788,8 @@
   "stories": "D60, Rule 2"
  },
  "G-18": {
-  "text": "A diagram an agent writes as a mermaid block must be drawn in place in its message, in a conversation or a discussion, with its source a click away and a larger view. One that cannot be drawn must show its source and say so.",
-  "stories": "D61, Rule 1"
+  "text": "A diagram written as a mermaid block, by an agent or the owner, with or without its fences, must be drawn in place in its message, in a conversation or a discussion, with its source a click away and a larger view, and the agent reads it. The agent that says the idea back may give one with its say-back, drawn under it. One that cannot be drawn must show its source and say so.",
+  "stories": "D61, U11, Rule 1"
  },
  "G-19": {
   "text": "A diagram the owner asks for from a conversation must be drawn in that conversation, at the time it was made, and kept in Visuals. Asking must not leave the conversation.",
@@ -800,19 +800,11 @@
   "stories": "D61"
  },
  "G-20": {
-  "text": "An agent's thinking in a turn, as the provider shows it, must be kept with its answer and shown under it, closed until opened.",
+  "text": "An agent's thinking in a turn, as the provider shows it, must be kept with its answer and shown under it, closed until the owner expands it.",
   "stories": "D19"
  },
  "G-21": {
   "text": "Restoring or editing a message must take the agent's memory back to what it was after its last turn before that message, with what it read up to there and nothing after. Its next turn continues from there. Where the provider cannot do this, the agent starts again from the messages left.",
   "stories": "D22, U8, U18"
- },
- "G-22": {
-  "text": "The agent that says the idea back must list only assumptions and flags still open, and leave out what the owner settled. It may give a diagram with its say-back, drawn under it, and it reads a diagram the owner writes in a message.",
-  "stories": "U3, U6, U11"
- },
- "G-23": {
-  "text": "Files attached to a message must be shown in that message, each opening the file, and the agent must read them before it answers.",
-  "stories": "U2, U9"
  }
 }
