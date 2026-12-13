@@ -23,7 +23,13 @@
 <form class="pathmenu" method="post" action="/agents/{{ agent.id }}/path"><label>Path
   <select name="path_id" onchange="this.form.requestSubmit()">{% for pth in paths %}<option value="{{ pth.id }}" {{ "selected" if pth.id == agent.path_id }}>{{ pth.name }}</option>{% endfor %}</select></label></form>
 {% endif %}
+{% macro dia_card(d, last) %}<div class="turn dia-turn" id="{{ 'dias' if last else 'dia' ~ d.id }}"><span class="av" aria-hidden="true">A</span><div class="body">
+  <p class="who"><b>Agora</b> <span>drew {{ "what you asked" if d.source == "You asked" else "a diagram" }}, {{ d.made_at }}</span></p>
+  <p class="lead1">{{ d.title }}</p><pre class="code" data-lang="mermaid"><code>{{ d.diagram }}</code></pre>
+  <p class="note"><a href="/visuals/agent/{{ agent.id }}">In Visuals</a></p></div></div>{% endmacro %}
+{% set dias = chat_diagrams(agent.id) if chat_diagrams is defined else [] %}{% set shown_dias = namespace(i=0) %}
 {% for message in messages %}
+{% for d in dias[shown_dias.i:] if d.made_at < message.created_at %}{{ dia_card(d, shown_dias.i + 1 == dias|length) }}{% set shown_dias.i = shown_dias.i + 1 %}{% endfor %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}" id="m{{ message.id }}">
   <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">
     <form method="post" action="/messages/{{ message.id }}/edit" hx-get="/messages/{{ message.id }}/box" hx-trigger="toggle from:closest details once" hx-target="find .slot" hx-swap="innerHTML">
@@ -165,6 +171,7 @@
   </div>
 </div>
 {% endfor %}
+{% for d in dias[shown_dias.i:] %}{{ dia_card(d, loop.last) }}{% endfor %}
 
 {% if start_work %}
 <form class="slab ask" method="post" action="/subtasks/{{ start_work }}/start"><p><b>{{ agent.name }} said its part back.</b> If it is right, let it start. It may write files and run commands in the project folder, and you see each one here.</p>

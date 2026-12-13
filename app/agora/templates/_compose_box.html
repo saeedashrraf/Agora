@@ -18,7 +18,7 @@
   </details>
 </form>
 <details class="attach diagram"><summary><svg class="ic"><use href="#i-chip"/></svg>Ask for a diagram</summary>
-  <form class="inline" method="post" action="/visuals/agent/{{ agent.id }}/ask">
+  <form class="inline" method="post" action="/visuals/agent/{{ agent.id }}/ask"><input type="hidden" name="back" value="/agents/{{ agent.id }}#dias">
     <select name="kind" aria-label="A suggested kind" onchange="this.form.text.value = this.value"><option value="">Kind…</option>
       <option value="A flowchart of what {{ agent.name }} described">Flowchart</option><option value="A timeline of the plan">Timeline</option><option value="A map of the parts and how they connect">Map of parts</option></select>
     <input name="text" required placeholder="Or say what it should show" aria-label="What the diagram should show"><button class="btn small">Draw</button></form>

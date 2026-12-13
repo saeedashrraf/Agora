@@ -179,6 +179,7 @@ flowchart TD
 | D58 | 3.11 | See, in Settings for all projects, how much of my Claude plan is used: the 5-hour window, the weekly windows, and each model's own window such as Fable's, each as a percentage with when it resets, so I know how much room is left before agents stop. |
 | D59 | 3.4, 3.6 | See every part an agent is sent with its words against a budget, and keep Agora's own prompts short and in the glossary's words, so agents follow them well and cost less. |
 | D60 | 3.4, 3.6 | Read an agent's reply with its lists, tables, code and links drawn as such and its main point first, so I take it in at a glance. |
+| D61 | 3.6, 3.10 | Ask for a diagram in a conversation and see it drawn there, beside what was said, with its source a click away, so a picture never sends me elsewhere or shows as code. |
 
 ## 4. Proof
 
