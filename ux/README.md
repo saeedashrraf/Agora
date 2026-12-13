@@ -12,41 +12,9 @@ Status: drawn by the agent on 2026-12-13 from the app on `main` (commit `66a3ac2
 
 ## Map
 
-Numbers are screens, listed [below](#screens).
+Numbers are screens, listed [below](#screens). Open `map.drawio.svg` in draw.io to edit it; GitHub shows it as a picture.
 
-```mermaid
-flowchart TD
-  AP["All projects<br/>01"] --> PR["Project<br/>08, 09"]
-  AP --> NP["New project<br/>02"]
-  AP --> IM["Import<br/>03"]
-  NP --> IM
-  AP -. "•••" .-> SA["Settings for all projects<br/>04"]
-  AP -. "•••" .-> DL["Deleted projects<br/>05"]
-  SA --> QA["Questions members asked<br/>06"]
-  PR --> ST["Step<br/>18, 19, 20"]
-  ST --> PL["Plan<br/>21"]
-  ST --> TA["Task<br/>27 to 31"]
-  ST --> CO["Council<br/>36 to 47"]
-  TA --> CO
-  TA --> AG["Agent<br/>51 to 55"]
-  ST --> AG
-  CO --> MI["Members' instructions<br/>41 to 44"]
-  CO --> QA
-
-  subgraph EV["On every level from Project down, behind •••"]
-    FI["Files 11, 22, 32<br/>Repo 10"]
-    VI["Visuals<br/>12, 23, 33, 48, 57"]
-    PA["Past<br/>13, 14, 24, 34, 49, 58"]
-    SE["Settings<br/>15, 25, 35, 50"]
-  end
-  PR -.-> EV
-  PR -. "•••" .-> FK["Fork<br/>16"]
-  ST -. "row •••" .-> RS["Restore points<br/>26"]
-  FI --> OF["A file<br/>17"]
-
-  classDef dup fill:#f6d6c8,stroke:#b5401f,stroke-width:2px
-  class FI,VI,PA,SE,DL,QA,PL dup
-```
+![Map of the screens](map.drawio.svg)
 
 Red boxes can be reached from more than one place, in more than one way. They are listed under [Duplicates](#duplicates).
 
