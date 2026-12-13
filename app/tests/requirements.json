@@ -850,5 +850,9 @@
  "F-30": {
   "text": "Find must show first the items whose name holds every word typed (projects, steps, tasks, subtasks, councils and agents), each with where it is, and then what was said that holds every word, newest first, each with who said it and where. The words found are marked, and each result opens the place it is about.",
   "stories": "D65"
+ },
+ "N-44": {
+  "text": "When I open an agent's conversation, or a council's discussion with all its messages, a line must mark where the messages that came since I last opened it start, and a link at the top must say how many there are and jump to the line. My own messages are never new. The line stays while the page updates live, and messages that arrive while I watch count as seen.",
+  "stories": "D66"
  }
 }

@@ -28,7 +28,10 @@
   <p class="lead1">{{ d.title }}</p><pre class="code" data-lang="mermaid"><code>{{ d.diagram }}</code></pre>
   <p class="note"><a href="/visuals/agent/{{ agent.id }}">In Visuals</a></p></div></div>{% endmacro %}
 {% set dias = chat_diagrams(agent.id) if chat_diagrams is defined else [] %}{% set shown_dias = namespace(i=0) %}
+{% set fresh = fresh_of(messages, seen_since(request, "agent", agent.id, messages)) if seen_since is defined else [] %}
+{% if fresh %}<p class="newjump"><a href="#new">{{ fresh|length }} new since you last looked</a></p>{% endif %}
 {% for message in messages %}
+{% if fresh and message.id == fresh[0].id %}<p class="newline" id="new">New since you last looked</p>{% endif %}
 {% for d in dias[shown_dias.i:] if d.made_at < message.created_at %}{{ dia_card(d, shown_dias.i + 1 == dias|length) }}{% set shown_dias.i = shown_dias.i + 1 %}{% endfor %}
 <div class="turn {{ 'me' if message.sender == 'owner' }}" id="m{{ message.id }}">
   <details class="rm msgm"><summary aria-label="More for this message">•••</summary><div class="pop slab">

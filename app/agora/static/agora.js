@@ -333,6 +333,7 @@ document.addEventListener("change", dirtyWay);
 (function () {
   var PARTS = ["main#main", "header.bar", "nav.tree"];
   function samePage(url) { return url.origin === location.origin && url.pathname === location.pathname; }
+  var shown = location.pathname + location.search;                    // the page on screen, without its #place
   function tell(message) {
     var win = document.createElement("dialog");
     win.className = "slab win";
@@ -365,6 +366,7 @@ document.addEventListener("change", dirtyWay);
     if (typeof toLabels === "function") toLabels();
     runAfter(document);
     history[push ? "pushState" : "replaceState"](null, "", url.pathname + url.search);
+    shown = url.pathname + url.search;
     var target = url.hash && document.querySelector(url.hash);
     if (target && target.nodeName === "DIALOG") { document.body.appendChild(target); target.showModal(); }
     else if (target) { target.scrollIntoView({block: "nearest"}); }
@@ -414,5 +416,8 @@ document.addEventListener("change", dirtyWay);
     e.preventDefault();
     load(url, true);
   });
-  window.addEventListener("popstate", function () { load(new URL(location.href), false); });
+  window.addEventListener("popstate", function () {
+    if (location.pathname + location.search === shown) return;          // a jump within the page, or back from one
+    load(new URL(location.href), false);
+  });
 })();

@@ -184,6 +184,7 @@ flowchart TD
 | D63 | 3.2, 3.7 | Read my whole project on one page, top-down: where it stands, its idea, its steps, every decision with who made it and why, and what waits on me, and find it saved in the repo at each turning point, so I can catch up or hand it over. |
 | D64 | 3.2, 3.7 | Ask a question about my project and get a short answer from its own record, each part linked to where it was said, so I find the why without reading everything. |
 | D65 | 3.2, 3.4, 3.6 | Find any project, step, task, council or agent by its name, and anything that was said, from any page with one key, so I get to it without clicking through the tree. |
+| D66 | 3.4, 3.6 | When I come back to an agent or a council, see where the messages I have not seen start and jump there, so I don't read again what I have read. |
 
 ## 4. Proof
 
