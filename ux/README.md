@@ -117,6 +117,16 @@ Computer width is 1440 pixels and phone width is 390, both shown at full page le
 | 56 | Agent: a council member | `/agents/8` | [56](screens/computer/56-agent-member.webp) | [56](screens/phone/56-agent-member.webp) |
 | 57 | Agent visuals | `/visuals/agent/1` | [57](screens/computer/57-agent-visuals.webp) | [57](screens/phone/57-agent-visuals.webp) |
 | 58 | Agent past | `/past/agent/1` | [58](screens/computer/58-agent-past.webp) | [58](screens/phone/58-agent-past.webp) |
+| 59 | Herald | `/agents/-1` | [59](screens/computer/59-herald.webp) | [59](screens/phone/59-herald.webp) |
+| 60 | Herald: Full prompt | `/agents/-1?view=prompt` | [60](screens/computer/60-herald-full-prompt.webp) | [60](screens/phone/60-herald-full-prompt.webp) |
+| 61 | Step with a Handover card | `/projects/1/steps/2` | [61](screens/computer/61-step-handover.webp) | [61](screens/phone/61-step-handover.webp) |
+| 62 | Step 2 plan, with order and who works on it | `/projects/1/steps/2/plan` | [62](screens/computer/62-step-plan-ordered.webp) | [62](screens/phone/62-step-plan-ordered.webp) |
+| 63 | Step 2, tasks that wait for others | `/projects/1/steps/2` | [63](screens/computer/63-step-ordered.webp) | [63](screens/phone/63-step-ordered.webp) |
+| 64 | Task: a subtask that waits for another | `/tasks/4` | [64](screens/computer/64-task-ordered.webp) | [64](screens/phone/64-task-ordered.webp) |
+| 65 | Agent: Full prompt | `/agents/1?view=prompt` | [65](screens/computer/65-agent-full-prompt.webp) | [65](screens/phone/65-agent-full-prompt.webp) |
+| 66 | Task: a council works on it | `/tasks/5` | [66](screens/computer/66-task-council.webp) | [66](screens/phone/66-task-council.webp) |
+
+Screens 59 to 66 were added on 2026-12-13, after the Herald, the Full prompt and the plan changes. Screens 01 to 58, the overview picture, the map and the Duplicates list are from before those changes.
 
 ## Gaps
 
