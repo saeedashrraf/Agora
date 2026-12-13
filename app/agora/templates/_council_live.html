@@ -313,7 +313,7 @@
       {{ cost_box(costs.get(t.id)) }}
       <p class="who"><b>{{ t.speaker or ("You as " ~ t.as_name if t.as_name else "You") }}</b>
         <span>{% if t.sender == "moderator" %}{{ "summary of the conversation, " if t.whole else "summary of the round, " }}{% endif %}{% if not conv %}in {{ t.conv }}, {% endif %}{{ t.created_at }}{% if t.to %}, only for {% for m in t.to %}{{ names.get(m, "a member") }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</span></p>
-      <p class="said">{{ t.text }}</p>
+      <div class="said md">{{ (t.text|novote if t.votes else t.text)|md }}</div>
       {% for v in t.votes %}<p class="vote">Vote cast here: <b>{{ v.point }}</b>, {{ v.vote }}. {{ v.reason }}</p>{% endfor %}
       {% if t.lonely %}<p class="fail">No one else is in this conversation, so no one received this.</p>{% endif %}
     </div>
@@ -345,7 +345,7 @@
     <p class="grp">Result</p>
     <ul class="respts">{% for p in pts %}<li><span>{{ p.text }}</span><span class="stamp sm {{ {'agree': 'done', 'differ': 'you'}.get(p.state, 'off') }}">{{ {"agree": "Agree", "differ": "Differ", "open": "Left undecided", "yours": "Your point"}.get(p.state, p.state) }}</span></li>{% else %}<li class="mut">No point.</li>{% endfor %}</ul>
     {% else %}<p class="note">{{ one.note }}</p>{% endif %}
-    {% if one.summary %}<p class="grp">Summary</p><p class="sumtext">{{ one.summary }}</p>{% endif %}
+    {% if one.summary %}<p class="grp">Summary</p><div class="sumtext md">{{ one.summary|md }}</div>{% endif %}
     <div class="acts2">
       {% if council.state != "Setup" and (one.resting or one.ended) %}<form method="post" action="/councils/{{ council.id }}/round"><input type="hidden" name="conversation_id" value="{{ one.id }}"><button class="btn small">New round</button></form>{% endif %}
       {% if council.state == "Running" and not one.ended %}<form method="post" action="/councils/{{ council.id }}/end" data-wait="Ending…"><input type="hidden" name="conversation_id" value="{{ one.id }}"><button class="btn small {{ 'pri' if one.resting else 'ghost' }}">{{ "End" if one.resting else "End early" }}</button></form>{% endif %}

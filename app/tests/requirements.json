@@ -778,5 +778,13 @@
  "N-34": {
   "text": "On each message an agent wrote, the owner must be able to open what that turn cost: new input, cache written, cache read and output, each in tokens and in money, for that turn and for that agent so far in that conversation, and whether the session was continued or started fresh and how many messages were sent.",
   "stories": "Decision"
+ },
+ "N-39": {
+  "text": "Messages must show the marks an agent writes for structure: lists, bold, italics, code, tables, quotes, short headings and links. Anything else must stay plain text, nothing in a message may run on the page, and a link may go only to http or https.",
+  "stories": "D60, N-27"
+ },
+ "N-40": {
+  "text": "When a message has more than its first line, the first line must stand out, and a long message must open out in place.",
+  "stories": "D60, Rule 2"
  }
 }
