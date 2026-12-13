@@ -1,0 +1,25 @@
+{# The Handover card on a step, a task or a subtask: what the Herald hands on to it. #}
+{% macro card(h, title="Handover") %}
+{% if h %}
+<section class="slab card handover {{ 'ask' if h.state in ('Draft', 'Asks you') }}" id="handover-{{ h.id }}">
+  <header><h2>{{ title }}</h2><span class="stamp sm {{ h.look }}">{{ h.label }}</span></header>
+  {% if h.state in ("Queued", "Writing") %}
+  <p class="note">Herald is writing it. The work starts once you approve it.</p>
+  {% elif h.state == "Asks you" %}
+  <p><b>Herald asks:</b> {{ h.question }}</p>
+  <p class="acts"><a class="btn pri small" href="/agents/{{ h.herald }}?h={{ h.id }}">Answer</a></p>
+  {% elif h.state == "Failed" %}
+  <p class="fail">Herald could not write it.</p>
+  <form method="post" action="/handovers/{{ h.id }}/again" class="acts"><input type="hidden" name="back" value="item"><button class="btn small">Ask again</button></form>
+  {% else %}
+  <div class="md">{{ h.brief|md }}</div>
+  {% if h.files %}<ul class="hfiles">{% for f in h.files %}<li><a href="/projects/{{ h.project_id }}/open/{{ f }}">{{ f }}</a></li>{% endfor %}</ul>{% endif %}
+  {% if h.state == "Draft" %}
+  <form method="post" action="/handovers/{{ h.id }}/approve" class="acts"><input type="hidden" name="back" value="item">
+    <button class="btn pri">Approve</button><a class="btn" href="/agents/{{ h.herald }}?h={{ h.id }}">Edit</a></form>
+  <p class="note">By Herald. The work starts once you approve it.</p>
+  {% else %}<p class="note">By <a href="/agents/{{ h.herald }}?h={{ h.id }}">Herald</a>, approved {{ h.approved_at }}.</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% endmacro %}

@@ -1,3 +1,4 @@
+{% from "_handover.html" import card as handover_card %}{{ handover_card(handover_of("step", step.id)) }}
 {% from "_run.html" import row_menu %}
 {% from "_ui.html" import paste, item_menu, files_card %}
 {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
@@ -55,7 +56,7 @@
     <h2><svg class="ic"><use href="#i-step"/></svg>Plan</h2>
     {% if step.number == 1 and not plan %}<p>Understanding has no plan to agree: its two tasks are fixed, Read the material and Say the idea back.</p>
     {% else %}
-    <p>{% if plan %}{{ plan.tasks|length }} task{{ "s" if plan.tasks|length != 1 }}, agreed.{% elif proposed %}{{ proposed.tasks|length }} tasks proposed.{% elif planner and planner.state == "Asks you" %}The Planner answered, but not with a plan Agora can read. <a href="/agents/{{ planner.id }}">Open its conversation</a> and ask it again.{% else %}The Planner is proposing it.{% endif %}</p>
+    <p>{% if plan %}{{ plan.tasks|length }} task{{ "s" if plan.tasks|length != 1 }}, agreed.{% elif proposed %}{{ proposed.tasks|length }} tasks proposed.{% elif planner and planner.state == "Asks you" %}The Planner answered, but not with a plan Agora can read. <a href="/agents/{{ planner.id }}">Open its conversation</a> and ask it again.{% else %}{{ "The Planner waits for the handover" if (handover_of("step", step.id) or {}).state in ("Queued", "Writing", "Asks you", "Draft", "Failed") else "The Planner is proposing it" }}.{% endif %}</p>
     <p><a class="btn small" href="/projects/{{ project.id }}/steps/{{ step.number }}/plan">Open the plan</a></p>
     {% endif %}
   </section>

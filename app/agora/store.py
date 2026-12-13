@@ -208,6 +208,7 @@ def create_project(idea: str, model: str, limit_amount: float, limit_unit: str,
     with connect() as con:
         con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
                     (agent_id, say_back.first_message(idea.strip(), paths, list(links))))
+    herald_of(project_id)                    # every project has its Herald from the start
     return {"project_id": project_id, "step_id": step_id, "agent_id": agent_id}
 
 
@@ -277,7 +278,7 @@ def get_step(project_id: int, number: int) -> dict | None:
                                 (step["id"],)):
             item = dict(task)
             item["agents"] = [dict(a) for a in con.execute(
-                "select * from agents where task_id = ? order by id", (task["id"],))]
+                "select * from agents where task_id = ? and mode != 'herald' order by id", (task["id"],))]
             item["waiting"] = sum(1 for a in item["agents"] if a["state"] == "Asks you")
             out["tasks"].append(item)
         out["waiting"] = sum(t["waiting"] for t in out["tasks"])
@@ -439,7 +440,7 @@ def project_tree(project_id: int) -> dict | None:
                     "select * from tasks where step_id = ? order by position", (step["id"],)):
                 task = dict(task_row)
                 task["agents"] = [dict(a) for a in con.execute(
-                    "select * from agents where task_id = ? order by id", (task["id"],))]
+                    "select * from agents where task_id = ? and mode != 'herald' order by id", (task["id"],))]
                 for agent in task["agents"]:
                     agent["waiting"] = 1 if agent["state"] == "Asks you" else 0
                 task["councils"] = []
@@ -456,7 +457,13 @@ def project_tree(project_id: int) -> dict | None:
             step["councils"] = [c for t in step["tasks"] for c in t["councils"]]
             _sum_up(step, step["tasks"])
             project["steps"].append(step)
-        project["waiting"] = sum(s["waiting"] for s in project["steps"])
+        herald = con.execute("select a.* from agents a join tasks t on t.id = a.task_id join steps s on s.id = t.step_id"
+                             " where s.project_id = ? and a.mode = 'herald'", (project_id,)).fetchone()
+        project["herald"] = dict(herald) if herald else None
+        if herald:                                  # what the Herald waits on the owner for
+            project["herald"]["waiting"] = con.execute(
+                "select count(*) from handovers where project_id = ? and state in ('Draft', 'Asks you')", (project_id,)).fetchone()[0]
+        project["waiting"] = sum(s["waiting"] for s in project["steps"]) + (project["herald"]["waiting"] if herald else 0)
         project["current"] = project["steps"][-1] if project["steps"] else None
         _mark_held(project)
         return project
@@ -918,3 +925,31 @@ def set_full_prompt(agent_id: int, tools: list[str] | None, context: str | None,
     with connect() as con:
         con.execute("update agents set tools = ?, context = ?, context_upto = ? where id = ?",
                     (json.dumps(tools) if tools is not None else None, context, upto if context else None, agent_id))
+
+
+def herald_of(project_id: int) -> int | None:
+    """The project's Herald, made when it is missing. One for each project; its
+    id is the project's below zero, so it never takes the number of an agent of a step."""
+    with connect() as con:
+        row = con.execute("select a.id from agents a join tasks t on t.id = a.task_id join steps s on s.id = t.step_id"
+                          " where s.project_id = ? and a.mode = 'herald'", (project_id,)).fetchone()
+        if row:
+            return row[0]
+        task = con.execute("select t.id from tasks t join steps s on s.id = t.step_id where s.project_id = ?"
+                           " order by s.number, t.position limit 1", (project_id,)).fetchone()
+        project = con.execute("select model, effort from projects where id = ?", (project_id,)).fetchone()
+        if not task or not project:
+            return None
+        new_id = -project_id                     # a project's number is never given twice, so neither is this
+        if con.execute("select 1 from agents where id = ?", (new_id,)).fetchone():
+            new_id = (con.execute("select min(id) from agents").fetchone()[0] or 0) - 1000
+        con.execute("insert into agents (id, task_id, name, role, model, effort, mode, state) values"
+                    " (?, ?, 'Herald', 'Hands earlier results on to each new item', ?, ?, 'herald', 'Idle')",
+                    (new_id, task[0], project["model"], project["effort"]))
+        return new_id
+
+
+def mark_handover(message_id: int, handover_id: int) -> None:
+    """Note which handover a message of the Herald's belongs to."""
+    with connect() as con:
+        con.execute("update messages set handover_id = ? where id = ?", (handover_id, message_id))

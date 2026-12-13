@@ -304,8 +304,8 @@
   "stories": "C21, D1"
  },
  "N-03": {
-  "text": "Each finished step must leave two files: its result, and the discussion behind it.",
-  "stories": "Rule 7"
+  "text": "Each finished step, confirmed task, accepted subtask and confirmed council result must leave two files: its result, and the discussion behind it.",
+  "stories": "D64, Rule 7"
  },
  "N-05": {
   "text": "No agent, council, or check may start without the owner's approval.",
@@ -806,5 +806,17 @@
  "G-21": {
   "text": "Restoring or editing a message must take the agent's memory back to what it was after its last turn before that message, with what it read up to there and nothing after. Its next turn continues from there. Where the provider cannot do this, the agent starts again from the messages left.",
   "stories": "D22, U8, U18"
+ },
+ "H-01": {
+  "text": "Every project must have one Herald, made with the project. It keeps one memory and one session for the whole project. It opens as any agent does, with its Full prompt and thinking; its page lists its handovers, one per item.",
+  "stories": "D62"
+ },
+ "H-02": {
+  "text": "When a step, task or subtask that follows others is made, the Herald must write its handover onto that item: a short brief, then the result files it names, with a line telling the reader to open them for more. It may first ask the owner which earlier work to use. The owner can edit the handover and must approve it; the item does not start before that.",
+  "stories": "D63"
+ },
+ "H-03": {
+  "text": "When an agent, a replacement or a council takes an item, Agora must put the item's approved handover at the top of its first message, unchanged. In a council every member reads it. A subtask also gets its task's handover, and a task its step's.",
+  "stories": "D63"
  }
 }

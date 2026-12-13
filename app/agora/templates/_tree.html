@@ -10,6 +10,11 @@
 <a href="/projects/{{ tree.id }}" class="t0 b {{ 'on' if here == ('project', tree.id) }}"
    {% if here == ('project', tree.id) %}aria-current="page"{% endif %}>
   <svg class="ic"><use href="#i-project"/></svg><span>{{ tree.name }}</span>{{ count(tree.waiting, "project", tree) }}</a>
+{% if tree.herald %}
+<a href="/agents/{{ tree.herald.id }}" class="t1 {{ 'on' if here == ('agent', tree.herald.id) }}"
+   {% if here == ('agent', tree.herald.id) %}aria-current="page"{% endif %}>
+  <svg class="ic"><use href="#i-agent"/></svg><span>Herald</span>{% if tree.herald.waiting %}<small class="n" title="{{ tree.herald.waiting }} wait on you">{{ tree.herald.waiting }}</small>{% endif %}</a>
+{% endif %}
 {% for s in tree.steps %}
 <a href="/projects/{{ tree.id }}/steps/{{ s.number }}" class="t1 {{ 'on' if here == ('step', s.id) }}"
    {% if here == ('step', s.id) %}aria-current="page"{% endif %}>

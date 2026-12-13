@@ -149,7 +149,8 @@ def create(task_id: int, question: str, suggested: dict, files: list[str] = (), 
                 con.execute("update agents set prompt = ? where id = ?", (seat["instructions"].strip(), made))
     if suggested.get("moderator", True):                  # the summarizer is there unless the owner removes it
         add_moderator(council_id)
-    for path in files:
+    from . import herald
+    for path in [*herald.files_for_task(task_id), *files]:      # every member reads the approved handovers above it
         add_file(council_id, path)
     return council_id
 
@@ -829,6 +830,8 @@ def confirm(council_id: int) -> None:
             p.setdefault("decided", "Accepted")
             p["decided"] = p["decided"] or "Accepted"
         con.execute("update councils set outcome = ?, confirmed = 1 where id = ?", (json.dumps(points), council_id))
+    from . import records
+    records.council_done(council_id)                   # its result and its discussion, as two files
 
 
 def call_again(council_id: int, same: bool, give_outcome: bool) -> int:

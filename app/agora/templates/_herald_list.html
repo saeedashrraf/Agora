@@ -1,0 +1,4 @@
+{% for h in handovers %}
+<a href="/agents/{{ agent.id }}?h={{ h.id }}" class="{{ 'on' if one and h.id == one.id }}" {% if one and h.id == one.id %}aria-current="true"{% endif %}>
+  <span>{{ h.name }}<small>{{ h.level|capitalize }}</small></span><span class="stamp sm {{ h.look }}">{{ h.label }}</span></a>
+{% else %}<p class="note">No handover yet. The first one is written when step 2 starts.</p>{% endfor %}

@@ -7,10 +7,12 @@
 <div class="agent">
   <section class="slab card talk">
     {% if full %}
-    <nav class="tabs" aria-label="Views of {{ agent.name }}"><a href="/agents/{{ agent.id }}" class="{{ 'on' if view != 'prompt' }}" {{ 'aria-current=page' if view != "prompt" }}>Conversation</a><a href="/agents/{{ agent.id }}?view=prompt" class="{{ 'on' if view == 'prompt' }}" {{ 'aria-current=page' if view == "prompt" }}>Full prompt</a></nav>
+    <nav class="tabs" aria-label="Views of {{ agent.name }}"><a href="/agents/{{ agent.id }}" class="{{ 'on' if view != 'prompt' }}" {{ 'aria-current=page' if view != "prompt" }}>{{ "Handovers" if agent.mode == "herald" else "Conversation" }}</a><a href="/agents/{{ agent.id }}?view=prompt" class="{{ 'on' if view == 'prompt' }}" {{ 'aria-current=page' if view == "prompt" }}>Full prompt</a></nav>
     {% else %}<h2 class="small">Conversation</h2>{% endif %}
     {% if view == "prompt" and full %}
     {% include "_full_prompt.html" %}
+    {% elif agent.mode == "herald" %}
+    {% include "_herald_live.html" %}
     {% else %}
     <div id="live" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=live">
       {% include "_agent_live.html" %}

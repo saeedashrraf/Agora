@@ -269,6 +269,24 @@ create table if not exists ways (         -- the owner's own ways of discussing,
     name text not null,
     data text not null                   -- JSON: the table of rounds
 );
+create table if not exists handovers (    -- what the Herald hands on to a step, a task or a subtask, kept on that item
+    id integer primary key autoincrement,
+    project_id integer not null,
+    level text not null,                  -- step, task, subtask
+    level_id integer not null,
+    name text not null,                   -- the item's name when the handover was asked for
+    state text not null default 'Queued', -- Queued, Writing, Asks you, Draft, Approved, Failed
+    brief text,
+    files text,                           -- JSON list of result files it names
+    question text,                        -- what the Herald asks the owner
+    options text,                         -- JSON list: the earlier work it offers to choose from
+    chosen text,                          -- JSON list: what the owner chose
+    note text,                            -- what the owner said with Ask again
+    thinking text,
+    made_at text not null default (datetime('now')),
+    approved_at text
+);
+
 create table if not exists saved (
     key text primary key,                -- e.g. 'models'
     value text not null,                 -- JSON
@@ -390,6 +408,7 @@ ADDED_COLUMNS = [
     ("agents", "tools", "text"),               # JSON: the permissions the owner set; null = the usual ones
     ("agents", "context", "text"),             # the messages as the owner edited them; null = as they happened
     ("agents", "context_upto", "integer"),     # the last message that edit covers
+    ("messages", "handover_id", "integer"),    # the handover a message of the Herald's belongs to
 ]
 
 

@@ -1,0 +1,40 @@
+{% if not one %}
+<p class="note">Herald writes a handover before a step, task or subtask that follows others starts. You approve each one.</p>
+{% else %}
+<p class="hfor"><b>{{ one.name }}</b> <span class="mut">{{ one.level|capitalize }}</span> <a class="lone" href="{{ one.url }}">Open</a></p>
+{% if one.question %}
+<div class="turn"><span class="av" aria-hidden="true">H</span><div class="body">
+  <p class="asks"><b>It asks:</b> {{ one.question }}</p>
+  {% if one.state == "Asks you" %}
+  <form method="post" action="/handovers/{{ one.id }}/answer">
+    <div class="fp-perms">{% for o in one.options %}<label class="fp-perm"><input type="checkbox" name="chosen" value="{{ o }}"><span>{{ o }}</span></label>{% endfor %}</div>
+    <p class="acts"><button class="btn pri small">Write</button></p>
+  </form>
+  {% elif one.chosen %}<p class="note">You chose: {{ one.chosen|join("; ") }}</p>{% endif %}
+</div></div>
+{% endif %}
+{% if one.state in ("Queued", "Writing") %}
+<p class="working"><span class="stamp go">Writing</span> Herald is reading the results and writing the handover.</p>
+{% elif one.state == "Failed" %}
+<p class="fail">Herald could not write it.</p>
+<form method="post" action="/handovers/{{ one.id }}/again" class="acts"><button class="btn small">Ask again</button></form>
+{% elif one.state in ("Draft", "Approved") %}
+<form class="ho" method="post" action="/handovers/{{ one.id }}/approve">
+  <header><h3><label for="ho-brief">Handover</label></h3><span class="stamp sm {{ one.look }}">{{ one.label }}</span></header>
+  <textarea id="ho-brief" name="brief" rows="5" {{ "readonly" if one.state == "Approved" }}>{{ one.brief }}</textarea>
+  <label for="ho-files" class="grp">Files</label>
+  {% if one.state == "Approved" %}
+  <ul class="hfiles">{% for f in one.files %}<li><a href="/projects/{{ project.id }}/open/{{ f }}">{{ f }}</a></li>{% else %}<li class="mut">None.</li>{% endfor %}</ul>
+  {% else %}
+  <textarea id="ho-files" name="files" rows="{{ [one.files|length, 2]|max }}" spellcheck="false" class="mono">{{ one.files|join("\n") }}</textarea>
+  <p class="note">Result files, one to a line. The reader opens them for more.</p>
+  {% endif %}
+  {% if one.state == "Draft" %}<p class="acts"><button class="btn pri">Approve</button></p>
+  {% else %}<p class="note">Approved {{ one.approved_at }}. {{ one.name }} got it at the top of its first message.</p>{% endif %}
+</form>
+{% if one.state == "Draft" %}
+<form method="post" action="/handovers/{{ one.id }}/again" class="again"><input name="note" placeholder="What to change" aria-label="What to change"><button class="btn small ghost">Ask again</button></form>
+{% endif %}
+{% endif %}
+{% if one.thinking %}<details class="think"><summary>Thinking</summary><div class="md">{{ one.thinking|md }}</div></details>{% endif %}
+{% endif %}

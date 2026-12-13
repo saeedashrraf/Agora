@@ -1,0 +1,9 @@
+{# The Herald's page: its handovers on the left, the open one on the right. #}
+<div class="hv">
+  <nav class="convs slab" aria-label="Handovers" data-events="/projects/{{ project.id }}/events" data-refresh="/agents/{{ agent.id }}?h={{ one.id if one else 0 }}&part=hlist">
+    {% include "_herald_list.html" %}
+  </nav>
+  {% if one and one.state in ("Queued", "Writing") %}
+  <div class="hone" data-events="/projects/{{ project.id }}/events" data-refresh="/agents/{{ agent.id }}?h={{ one.id }}&part=hone">{% include "_herald_one.html" %}</div>
+  {% else %}<div class="hone">{% include "_herald_one.html" %}</div>{% endif %}
+</div>

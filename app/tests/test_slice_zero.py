@@ -24,7 +24,8 @@ def fake_models():
 def agora(tmp_path, monkeypatch):
     monkeypatch.setenv("AGORA_HOME", str(tmp_path))
     monkeypatch.setenv("AGORA_PROVIDER", "stand-in")
-    from agora import providers, runner, web
+    from agora import herald, providers, runner, web
+    monkeypatch.setattr(herald, "AUTO", True)      # a handover is approved by itself, unless a test asks otherwise
     calls = []
 
     async def listed():

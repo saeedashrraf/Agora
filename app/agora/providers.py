@@ -202,8 +202,22 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
     really writes a file and says what it ran, so What it made can be tried."""
     last = messages[-1]["text"] if messages else ""
     first = messages[0]["text"] if messages else ""
+    if first.startswith("Handover from earlier work:") and "\n\n---\n\n" in first:
+        first = first.split("\n\n---\n\n", 1)[1]        # the item itself, below its handover
     done: list[dict] = []
-    if mode == "plan":
+    if mode == "herald":
+        listed = re.findall(r"^- (docs/\S+): (.+)$", last, re.M)
+        item = re.search(r"^(?:Step|Task|Subtask): (.+)$", last, re.M)
+        name = item.group(1) if item else "this item"
+        if "[ask]" in name and "The person chose" not in last:
+            answer = {"brief": "", "files": [], "question": {"text": f"Which earlier work should {name.split(',')[0]} use?",
+                                                              "options": [title for _, title in listed]}}
+        else:
+            chosen = re.search(r"The person chose this earlier work: (.+?)\. Write", last)
+            keep = [p for p, title in listed if not chosen or title in chosen.group(1)]
+            answer = {"brief": f"Earlier work is done: {len(listed)} result file{'s' if len(listed) != 1 else ''}. "
+                               "This is a stand-in, so the brief is canned.", "files": keep[-3:], "question": None}
+    elif mode == "plan":
         changed = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
         answer = {"plan": {
             "success": ["The first version works end to end."] + ([f"Changed as asked: {changed[-1]}"] if changed else []),
@@ -298,7 +312,8 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
     else:
         answer = {}
     text = json.dumps(answer, indent=1)
-    return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4, looked_up=done)
+    return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4, looked_up=done,
+                 thinking="The stand-in does not think. It lists the result files." if mode == "herald" else "")
 
 
 class StandIn:

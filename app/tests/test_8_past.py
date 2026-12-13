@@ -94,7 +94,8 @@ def test_F18_paste_as_it_stood_or_setup_only_and_pasted_agents_say_back(agora):
     pasted = store.get_step(1, 2)["tasks"][-1]
     agent = store.get_agent(pasted["agents"][0]["id"])
     first = store.messages(agent["id"])
-    assert first[0]["text"].startswith("You were pasted") and agent["state"] == "Asks you"
+    from agora import herald
+    assert herald.below(first[0]["text"]).startswith("You were pasted") and agent["state"] == "Asks you"     # below its step's handover
     agora.post(f"/paste/step/{step['id']}", data={"as": "stood"})
     agora.quiet()
     kept = store.get_step(1, 2)["tasks"][-1]["agents"][0]["id"]

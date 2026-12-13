@@ -13,7 +13,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from . import config, context, councils, prompts, providers, repo, say_back, sessions, steps, store, work
+from . import config, context, councils, herald, prompts, providers, repo, say_back, sessions, steps, store, work
 from . import ways as discussing
 
 _turns: dict[int, asyncio.Task] = {}
@@ -53,8 +53,48 @@ def start_turn(agent_id: int) -> None:
         return
     if _hold_at_limit(agent_id):
         return
+    if herald.waits(agent):                 # its item's handover is not approved yet: it waits, and the Herald is asked
+        store.set_agent(agent_id, "Waits")
+        herald_next(agent["project_id"])
+        return
+    herald.give(agent)                      # the approved handover goes at the top of its first message
     store.set_agent(agent_id, "Thinking")
     _turns[agent_id] = asyncio.create_task(_turn(agent_id))
+
+
+def herald_next(project_id: int, inside: bool = False) -> None:
+    """Give the Herald the next handover that waits its turn. One at a time, in
+    one conversation, so it keeps one memory of the project.
+    inside: called from the Herald's own turn, which is about to end."""
+    herald_id = store.herald_of(project_id)
+    running = _turns.get(herald_id)
+    if not herald_id or (not inside and running and not running.done()) or herald.writing(project_id):
+        return
+    waiting = herald.next_queued(project_id)
+    agent = store.get_agent(herald_id)
+    if not waiting or agent["run"] != "Running" or _hold_at_limit(herald_id):
+        return
+    message_id = store.add_message(herald_id, "owner", herald.request(waiting), kind="handover")
+    store.mark_handover(message_id, waiting["id"])
+    herald.put(waiting["id"], state="Writing")
+    store.set_agent(herald_id, "Thinking")
+    if inside:
+        later(_herald_turn(herald_id))
+    else:
+        _turns[herald_id] = asyncio.create_task(_turn(herald_id))
+
+
+async def _herald_turn(herald_id: int) -> None:
+    """The Herald's next turn, once the one that asked for it has ended."""
+    await asyncio.sleep(0)
+    _turns[herald_id] = asyncio.create_task(_turn(herald_id))
+
+
+def release(project_id: int) -> None:
+    """A handover was approved: the agents that waited for it start, if nothing else holds them."""
+    for agent_id in herald.waiting_agents(project_id):
+        start_turn(agent_id)
+    tell(project_id)
 
 
 def start_all(agent_ids: list[int]) -> None:
@@ -107,7 +147,7 @@ def _tools(agent: dict) -> dict:
             (mode == "work" and (work.subtask(agent["subtask_id"]) or {}).get("state") == "Working"):
         usual = {"work": True}
     else:
-        usual = {"look": mode in ("work", "check", "whole")}
+        usual = {"look": mode in ("work", "check", "whole", "herald")}
     if agent.get("tools") is not None:                    # the permissions the owner set in its full prompt
         return dict(usual, allow=json.loads(agent["tools"]))
     return usual
@@ -184,6 +224,8 @@ async def _work(agent_id: int) -> None:
     except providers.ProviderError as error:
         # Only this agent stops; the rest of the work carries on.
         store.set_agent(agent_id, "Failed", str(error))
+        if agent["mode"] == "herald" and herald.writing(agent["project_id"]):
+            herald.put(herald.writing(agent["project_id"])["id"], state="Failed")     # the owner can ask again
     else:
         await _answered(agent, reply)
         _hold_at_limit(agent_id)   # the limit is checked again, so the next call cannot start
@@ -199,6 +241,9 @@ async def _answered(agent: dict, reply) -> None:
     store.set_turn(message_id, reply.thinking, reply.steps, reply.session, reply.point)
     store.add_spend(agent_id, reply)
     store.link_calls(agent_id, message_id=message_id)
+    if mode == "herald":
+        _handed(agent, reply, message_id)
+        return
     if any(item["kind"] in ("wrote", "ran") for item in reply.looked_up):
         repo.commit(agent["project_id"], f"{agent['name']}: {agent['task_name']}", agent["name"],
                     agent_id=agent_id, message_id=message_id)
@@ -225,6 +270,22 @@ async def _answered(agent: dict, reply) -> None:
         work.save_verdict(agent, reply.text)
         state = "Done"
     store.set_agent(agent_id, state)
+
+
+def _handed(agent: dict, reply, message_id: int) -> None:
+    """The Herald answered: its question or its draft is kept on the item, and it takes the next one."""
+    project_id = agent["project_id"]
+    waiting = herald.writing(project_id)
+    if waiting:
+        store.mark_handover(message_id, waiting["id"])
+        state = herald.save(waiting, reply.text, reply.thinking)
+        if state == "Draft" and herald.AUTO:
+            herald.approve(waiting["id"])
+    left = [h for h in herald.all_of(project_id) if h["state"] in ("Draft", "Asks you")]
+    store.set_agent(agent["id"], "Asks you" if left else "Idle")
+    herald_next(project_id, inside=True)
+    if waiting and herald.get(waiting["id"])["state"] == "Approved":
+        release(project_id)
 
 
 async def call(project_id: int, mode: str, text: str, agent_id: int | None = None, extra: str = "") -> str:

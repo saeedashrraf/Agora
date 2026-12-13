@@ -35,6 +35,9 @@ def start_step(project_id: int, name: str, goal: str) -> int:
         con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
                     (agent_id, f"The project, as understood:\n\n{understanding(project)}\n\n"
                                f"This step: {name}\nEnd: {goal}\n\nPropose the plan."))
+    if number > 1:                             # it follows other steps: the Herald writes its handover first
+        from . import herald
+        herald.ask(project_id, "step", step_id, name.strip())
     from . import past
     past.snapshot("step", step_id, f"Start of step {number}")
     return number
@@ -73,7 +76,7 @@ def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]
     plan["checks"] = [dict(c, chosen=i in chosen) for i, c in enumerate(plan.get("checks", []))]
     project = store.get_project(step["project_id"])
     had = {t["name"] for t in (plan_of(step) or {}).get("tasks", [])}
-    started = []
+    started, later_tasks = [], []
     with connect() as con:
         position = con.execute("select coalesce(max(position), 0) from tasks where step_id = ?",
                                (step_id,)).fetchone()[0]
@@ -84,6 +87,8 @@ def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]
             task_id = con.execute("insert into tasks (step_id, position, name, goal, state, kind)"
                                   " values (?, ?, ?, ?, 'Running', 'work')",
                                   (step_id, position, task["name"], task.get("end", ""))).lastrowid
+            if con.execute("select 1 from tasks where step_id = ? and kind = 'work' and state = 'Done'", (step_id,)).fetchone():
+                later_tasks.append((task_id, task["name"]))      # it follows confirmed tasks: it gets a handover of its own
             for n, sub in enumerate(task.get("subtasks", []), 1):
                 started.append(add_subtask(con, task_id, n, sub, project))
         work = con.execute("select count(*) from tasks where step_id = ? and kind = 'work'", (step_id,)).fetchone()[0]
@@ -99,6 +104,9 @@ def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]
                     (step_id,))
         con.execute("update agents set state = 'Done' where task_id in"
                     " (select id from tasks where step_id = ? and kind = 'plan')", (step_id,))
+    from . import herald
+    for task_id, name in later_tasks:
+        herald.ask(step["project_id"], "task", task_id, name)
     return started
 
 
@@ -147,6 +155,11 @@ def add_task(step_id: int, name: str, goal: str) -> int:
         task_id = con.execute("insert into tasks (step_id, position, name, goal, added_by, kind)"
                               " values (?, ?, ?, ?, 'You', 'work')", (step_id, position, name.strip(), goal.strip())).lastrowid
         con.execute("update steps set not_yet = 0 where id = ?", (step_id,))
+        follows = con.execute("select 1 from tasks where step_id = ? and kind = 'work' and state = 'Done'", (step_id,)).fetchone()
+        project_id = con.execute("select project_id from steps where id = ?", (step_id,)).fetchone()[0]
+    if follows:                                # it follows confirmed tasks: the Herald writes its handover
+        from . import herald
+        herald.ask(project_id, "task", task_id, name.strip())
     return task_id
 
 

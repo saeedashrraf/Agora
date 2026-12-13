@@ -12,7 +12,7 @@ import json
 from .db import connect
 
 OFF: dict[str, str] = {}        # providers whose sessions failed since Agora started, with why: not tried again until a restart
-KEEP = ("member", "moderator", "work", "understand")     # the agents that keep a session; the others start fresh each time
+KEEP = ("member", "moderator", "work", "understand", "herald")     # the agents that keep a session; the others start fresh each time
 
 
 def _mark(system: str, model: str, messages: list[dict]) -> str:

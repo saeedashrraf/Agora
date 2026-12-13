@@ -179,6 +179,9 @@ flowchart TD
 | D58 | 3.11 | See, in Settings for all projects, how much of my Claude plan is used: the 5-hour window, the weekly windows, and each model's own window such as Fable's, each as a percentage with when it resets, so I know how much room is left before agents stop. |
 | D60 | 3.4, 3.6 | Read an agent's reply with all its formatting drawn as such (titles, bold, italics, lists, tables, code, quotes and links) and its main point first, so I take it in at a glance. |
 | D61 | 3.6, 3.10 | Ask for a diagram in a conversation and see it drawn there, beside what was said, with its source a click away, so a picture never sends me elsewhere or shows as code. |
+| D62 | 3.5, 3.6 | See a Herald in every project: one agent that keeps its memory for the whole project, and opens on a list of its handovers, one per item, so one agent holds the overview. |
+| D63 | 3.5, 3.6 | Before a step, task or subtask that follows others starts, answer the Herald's question on which earlier work to use, then edit and approve its handover: a short brief and the result files it names. So each agent or council starts from what came before. |
+| D64 | 3.3, 3.8 | Find a result file and a discussion file for every accepted subtask, confirmed task and confirmed council result, as for a step, so earlier work can be handed on and traced. |
 
 ## 4. Proof
 

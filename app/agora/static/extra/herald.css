@@ -1,0 +1,23 @@
+/* The Herald's page and the Handover card. */
+.hv { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 14px; align-items: start; }
+.hv .convs a { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.hv .convs small { display: block; color: var(--quiet); font-weight: 400; font-size: 12px; }
+.hv .convs .stamp { flex: none; margin-left: 0; }
+.hone { display: grid; gap: 12px; min-width: 0; }
+.hfor { margin: 0; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.ho { border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 8px; background: #FFFAF0; padding: 12px 14px; display: grid; gap: 6px; }
+.ho header, .handover header { display: flex; align-items: center; gap: 10px; }
+.ho h3, .handover h2 { margin: 0; } .ho h3 { font-size: 15px; } .ho h3 label { margin: 0; font: inherit; }
+.ho header .stamp, .handover header .stamp { margin-left: auto; }
+.ho textarea { width: 100%; font-size: 14.5px; line-height: 1.5; resize: vertical; }
+.ho textarea.mono { font-family: ui-monospace, "Space Mono", monospace; font-size: 12.5px; }
+.ho textarea[readonly] { background: transparent; }
+.hfiles { margin: 6px 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13.5px; }
+.again { display: flex; gap: 8px; align-items: center; }
+.again input { flex: 1; min-width: 0; }
+.handover .md { margin-top: 6px; }
+@media (max-width: 860px) { .hv { grid-template-columns: 1fr; } }
+.handover.ask { display: block; }
+.handover.ask p { min-width: 0; }
+.handover { margin-bottom: var(--gap); }
+.handover .acts { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; }

@@ -1,3 +1,5 @@
+{% from "_handover.html" import card as handover_card %}{{ handover_card(handover_of("task", task.id)) }}
+{% for s in task.subtasks %}{{ handover_card(handover_of("subtask", s.id), "Handover: " ~ s.name) }}{% endfor %}
 {% from "_ui.html" import paste, files_card, confirm, item_menu %}
 {% from "_run.html" import buttons %}
 {% set p = task.progress %}

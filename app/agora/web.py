@@ -69,7 +69,7 @@ def shown(kind: str, item: dict) -> tuple[str, str]:
         if item.get("mode") == "member" and item["state"] in SEAT_STATES:
             return SEAT_STATES[item["state"]]
         return {"Thinking": ("Running", "go"), "Asks you": ("Asks you", "you"), "Queued": ("Queued", "off"),
-                "Failed": ("Failed", "bad"), "Done": ("Done", "done"),
+                "Failed": ("Failed", "bad"), "Done": ("Done", "done"), "Waits": ("Waits for handover", "off"),
                 "Idle": ("Not started", "off")}.get(item["state"], (item["state"], "off"))
     if run == "Paused":
         held = item.get("held") or item.get("paused_reason") == "limit reached"
@@ -240,6 +240,7 @@ async def create_project(idea: str = Form(...), model: str = Form(""), effort: s
 # ---------- the frame: tree on the left, top bar with the path and Pause and Stop
 
 def _frame(project_id: int, level: str, level_id: int, open_step: int | None) -> dict:
+    store.herald_of(project_id)                 # a project from before the Herald gets its own here
     tree = store.project_tree(project_id)
     if not tree:
         raise HTTPException(404, "There is no such project.")
@@ -264,6 +265,9 @@ def _frame(project_id: int, level: str, level_id: int, open_step: int | None) ->
             item = next(c for c in task["councils"] if c["id"] == level_id)
             path += [(task["name"], f"/tasks/{task['id']}"), (item["name"], None)]
             up = f"/tasks/{task['id']}"
+    elif tree.get("herald") and tree["herald"]["id"] == level_id:       # the Herald sits in the project, not in a step
+        item, up, open_step = tree["herald"], f"/projects/{project_id}", None
+        path += [(tree["name"], up), ("Herald", None)]
     else:
         step = steps[open_step]
         task = next(t for t in step["tasks"] for a in t["agents"] if a["id"] == level_id)
@@ -385,12 +389,18 @@ def _agent_context(agent_id: int) -> dict:
 
 
 @app.get("/agents/{agent_id}", response_class=HTMLResponse)
-def agent(request: Request, agent_id: int, part: str = "", view: str = ""):
+def agent(request: Request, agent_id: int, part: str = "", view: str = "", h: int = 0):
     found = store.get_agent(agent_id)
     if found and found["mode"] in ("member", "moderator") and not part:     # a council's member is looked at in its council
         return RedirectResponse(f"/councils/{found['council_id']}?view=members&seat={agent_id}", status_code=303)
     context = _agent_context(agent_id)
     context.update(view=view, full=_full_prompt(context["agent"], context["messages"]))
+    if context["agent"]["mode"] == "herald":         # its page is its handovers, one open at a time
+        from . import web_herald
+        context.update(web_herald.context(context["agent"], h))
+        if part in ("hlist", "hone"):
+            return page(request, "_herald_list.html" if part == "hlist" else "_herald_one.html", **context)
+        return _framed(request, "agent.html", "_herald_live.html", part, context)
     return _framed(request, "agent.html", "_agent_live.html", part, context)
 
 

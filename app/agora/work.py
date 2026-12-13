@@ -50,6 +50,11 @@ def add(task_id: int, name: str, success: str, requirements: list[str], checks: 
                                      "requirements": [r for r in requirements if r.strip()],
                                      "checks": [c for c in checks if c.strip()]}, project)
         con.execute("update tasks set state = 'Running' where id = ? and state = 'Not started'", (task_id,))
+        follows = con.execute("select 1 from subtasks where task_id = ? and state = 'Accepted'", (task_id,)).fetchone()
+        sub_id = con.execute("select subtask_id from agents where id = ?", (agent_id,)).fetchone()[0]
+    if follows:                                # it follows accepted subtasks: the Herald writes its handover
+        from . import herald
+        herald.ask(project["id"], "subtask", sub_id, name.strip())
     return agent_id
 
 
@@ -117,6 +122,8 @@ def accept(subtask_id: int) -> None:
     _set(subtask_id, state="Accepted", reason=None)
     if sub["agent_id"]:
         store.set_agent(sub["agent_id"], "Done")
+    from . import records
+    records.subtask_done(subtask(subtask_id))          # its result and its discussion, as two files
 
 
 def reject(subtask_id: int, reason: str) -> int:
@@ -147,7 +154,9 @@ def confirm(task_id: int) -> str | None:
         left = con.execute("select count(*) from tasks where step_id = ? and kind = 'work' and state != 'Done'",
                            (row["step_id"],)).fetchone()[0]
         kinds = {r[0]: r[1] for r in con.execute("select kind, state from tasks where step_id = ?", (row["step_id"],))}
-    from . import past
+    from . import past, records
+    if row["kind"] == "work":
+        records.task_done(task_id)                     # its result and its discussion, as two files
     past.snapshot("step", row["step_id"], f"End of task {row['name']}")
     if row["kind"] == "work" and not left and kinds.get("join") == "Not started":
         return "join"
