@@ -76,11 +76,10 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
     context.update(costs=store.costs(council_id=council_id), sub=sub if view == 'setup' and sub in SUBS else 'members', one=one, member_rows=member_rows, phase=_phase(found, sel if conv else None), shown_convs=[c for c in found['conversations'] if not conv or c['id'] == conv], council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
-                   full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) if s["mode"] != "moderator" else
-                         (s.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {councils.question_of(found)}" for s in found["seats"]},
+                   full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"]) if s["mode"] != "moderator" else None)
+                         for s in found["seats"]},
                    earlier=[(step, task) for step in tree["steps"] for task in step["tasks"]] if tree else [], library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
-                   who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: [{"label": "Question", "text": f"Question: {councils.question_of(c)}", "long": False}] if st["mode"] == "moderator"
-                   else councils.brief_parts(c, st, pconv),
+                   who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: councils.sent_parts(c, st, pconv if st["mode"] != "moderator" else None),
                    tab=tab if tab in ("tell", "all", "model") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
                    seat=seat_now,
                    round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},

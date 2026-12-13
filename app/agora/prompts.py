@@ -6,15 +6,17 @@ Answers are stored exactly as returned; these readers only read them for showing
 
 import json
 import re
+from pathlib import Path
 
 from . import ways as _ways
 
 WAYS = list(_ways.LIBRARY)                      # the library of ways of discussing; each is a table in ways.py
 PASS = "I HAVE NO MORE CONTRIBUTIONS TO MAKE"   # how a turn with nothing to add is kept in the record
-MARKS = ("Every turn is one of three kinds. add: your turn says something the others have not heard. pass: you have "
-         "nothing to add; agreeing, thanking or repeating is a pass. ask: you cannot go on without an answer from the "
-         "person. Where you are given a form, fill in its kind. Where you answer in plain words, start with ADD or PASS "
-         "on a line of its own, and write nothing after PASS. A turn of no kind is not posted and counts as a pass.")
+MARKS = ("Each turn has a kind. add: you say something the others have not heard. pass: nothing to add; agreeing, "
+         "thanking or repeating is a pass. ask: you need the person's answer to go on. With a form, fill in its kind. "
+         "In plain words, start with ADD or PASS on its own line, and write nothing after PASS. A turn with no kind "
+         "is not posted and counts as a pass.")
+REMIND = "Start with ADD or PASS on its own line, or fill in the form's kind."   # the kinds in short, at each turn
 # The form a member fills in for its turn, where the provider can hold it to one: the kind cannot be anything else.
 TURN = {"type": "object", "additionalProperties": False, "required": ["kind", "text", "questions"], "properties": {
     "kind": {"type": "string", "enum": ["add", "pass", "ask"],
@@ -25,19 +27,17 @@ TURN = {"type": "object", "additionalProperties": False, "required": ["kind", "t
 MAX_ASKS = 2                                    # questions a member may ask the person in one round
 
 # How every council runs; each member is given this with its rules, whatever its own prompt says.
-MEMBER_RULES = ("Agora runs the rounds and tells you at each turn what the round asks. To vote on a point, "
-                "end with a line: VOTE: the point | for or against | your reason. Avoid asking the person: ask only "
-                f"when you cannot go on without the answer, at most {MAX_ASKS} questions in a round, each on its own "
-                "line: ASK: your question | an option | another option. When you ask, write nothing else; you write "
-                f"your turn after the answer. {MARKS}")
+MEMBER_RULES = ("Agora runs the rounds and tells you what each round asks. To vote on a point, end with a line: "
+                "VOTE: the point | for or against | your reason. Ask the person only when you cannot go on without the "
+                f"answer: at most {MAX_ASKS} questions a round, each on its own line as ASK: your question | an option | "
+                f"another option, and nothing else; you write your turn after the answer. {MARKS}")
 
 
 def turn_prompt(told: str, round_number: int, conversation: str, asks_left: int) -> str:
     """What Agora tells a member at the start of its turn: the round's sentence from the way's table."""
-    ask = (f"You may ask the person at most {asks_left} question{'s' if asks_left != 1 else ''} in this round, and only "
-           "if you cannot go on without the answer." if asks_left else "You may not ask the person anything more in this round.")
-    return (f"Round {round_number}, in the conversation {conversation}. {told} {ask} "
-            f"{MARKS}")
+    ask = (f"You may ask at most {asks_left} question{'s' if asks_left != 1 else ''} this round." if asks_left
+           else "You may not ask anything more this round.")
+    return f"Round {round_number}, in the conversation {conversation}. {told} {ask} {REMIND}"
 
 
 def passed(text: str) -> bool:
@@ -210,13 +210,39 @@ def glossary() -> tuple[list[str], list[tuple[str, str, str]]]:
 
 def naming() -> str:
     """The naming rules as every agent is given them: how to name things, never what to say."""
-    return ("When you name something the person will read (a task, a step, a seat, a role, a point, a label), "
-            "follow Agora's naming rules. They are about names only, never about what you think or conclude. "
+    return ("Name what the person reads (a task, step, seat, role, point or label) by these rules. They are "
+            "about names only, never about what you think or conclude: "
             + " ".join(f"({n}) {r}" for n, r in enumerate(glossary()[0], 1)))
 
 
+def prompting() -> dict:
+    """Agora's prompting rules, the word budget of each part and the reply shape, read from prompting.md."""
+    text = (Path(__file__).parent / "prompting.md").read_text(encoding="utf-8")
+    part = lambda name: text.split(f"## {name}")[1].split("\n## ")[0]
+    rows = lambda name: [[c.strip() for c in line.strip().strip("|").split("|")] for line in part(name).splitlines()
+                         if line.startswith("|") and "---" not in line][1:]
+    return {"rules": re.findall(r"^\d+\. (.+)$", part("Rules"), re.M),
+            "budgets": {r[0]: int(r[1].split()[0]) for r in rows("Budgets") if r[1].split()[0].isdigit()},
+            "shape": re.findall(r"^\d+\. (.+)$", part("Reply shape"), re.M),
+            "words": [(r[0], r[1]) for r in rows("Words")]}
+
+
+def words(text: str) -> int:
+    """How long a part is, in words: what the budgets count."""
+    return len(re.findall(r"\S+", text or ""))
+
+
+def reply_shape() -> str:
+    """How an agent that answers in plain words shapes its reply: short first."""
+    return "Shape your reply: " + " ".join(f"({n}) {s}" for n, s in enumerate(prompting()["shape"], 1))
+
+
+FREE = ("member", "moderator")      # modes that answer in plain words; the others fill in a form
+
+
 def system(mode: str, extra: str = "") -> str:
-    return f"MODE: {mode}\n" + PROMPTS[mode] + (f"\n\n{extra}" if extra else "") + "\n\n" + naming()
+    shape = reply_shape() if mode in FREE else "In every text field, put the main point first and keep it short."
+    return f"MODE: {mode}\n" + PROMPTS[mode] + (f"\n\n{extra}" if extra else "") + "\n\n" + naming() + "\n" + shape
 
 
 def mode_of(system_prompt: str) -> str | None:

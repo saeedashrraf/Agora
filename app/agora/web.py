@@ -21,9 +21,14 @@ templates.env.globals["parse"] = prompts.parse
 # The version of the look and the script: it changes whenever either file does,
 # so a browser never keeps using an old copy after an update.
 import hashlib as _hashlib
+# A feature may bring its own look and script in static/extra/: each file is loaded on every page.
+EXTRA = sorted(p.name for p in (HERE / "static" / "extra").glob("*.*") if p.suffix in (".css", ".js"))
+templates.env.globals["extra_css"] = [n for n in EXTRA if n.endswith(".css")]
+templates.env.globals["extra_js"] = [n for n in EXTRA if n.endswith(".js")]
 templates.env.globals["version"] = _hashlib.sha1(b"".join(
-    (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js"))).hexdigest()[:10]
+    (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js", *("extra/" + n for n in EXTRA)))).hexdigest()[:10]
 templates.env.globals["paths_of"] = lambda project_id: past.project_paths(project_id)
+templates.env.globals["budgets"] = prompts.prompting()["budgets"]          # word budgets of the parts of a prompt
 templates.env.filters["soft"] = lambda path: Markup("/<wbr>").join(str(path).split("/"))     # a long path breaks after a folder
 templates.env.filters["bare"] = lambda name: str(name or "").removeprefix("Council: ")     # in a list of councils the lead-in only repeats
 
@@ -695,3 +700,10 @@ from . import web_councils, web_more, web_past, web_repo, web_work  # noqa: E402
 
 for _screens in (web_work, web_councils, web_past, web_repo, web_more):
     app.include_router(_screens.router)
+
+# A feature's own screens live in their own web_*.py and are found here, so adding one touches no other file.
+import importlib as _importlib  # noqa: E402
+import pkgutil as _pkgutil  # noqa: E402
+for _info in sorted(_pkgutil.iter_modules([str(HERE)]), key=lambda i: i.name):
+    if _info.name.startswith("web_") and _info.name not in ("web_councils", "web_more", "web_past", "web_repo", "web_work"):
+        app.include_router(_importlib.import_module(f"{__package__}.{_info.name}").router)

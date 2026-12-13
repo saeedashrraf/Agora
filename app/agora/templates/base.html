@@ -9,6 +9,8 @@
   try { var b = localStorage.getItem("agora-look"); if (b !== null) document.documentElement.style.setProperty("--b", b); } catch (e) {}
 </script>
 <link rel="stylesheet" href="/static/agora.css?v={{ version }}">
+{% for name in extra_css %}<link rel="stylesheet" href="/static/extra/{{ name }}?v={{ version }}">
+{% endfor %}
 </head>
 <body class="{% block body_class %}plain{% endblock %}">
 {% include "_icons.html" %}
@@ -38,5 +40,7 @@
 <div class="tex c" aria-hidden="true"></div><div class="tex" aria-hidden="true"></div>
 <script src="/static/htmx.min.js"></script>
 <script src="/static/agora.js?v={{ version }}"></script>
+{% for name in extra_js %}<script src="/static/extra/{{ name }}?v={{ version }}"></script>
+{% endfor %}
 </body>
 </html>

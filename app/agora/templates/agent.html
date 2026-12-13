@@ -47,7 +47,7 @@
     <summary><svg class="ic"><use href="#i-pen"/></svg>Setup</summary>
     <form class="form flat" method="post" action="/agents/{{ agent.id }}/prompt">
       <label for="ag-prompt">Instructions</label>
-      <textarea id="ag-prompt" name="prompt" rows="10">{{ prompt }}</textarea>
+      <textarea id="ag-prompt" name="prompt" rows="10" data-budget="{{ budgets.Instructions }}">{{ prompt }}</textarea>
       {% if sent %}<p class="note">Its own instructions. Its brief from the council is always added after them.</p>
       <p><a class="btn small ghost" href="/councils/{{ council.id }}?view=members&seat={{ agent.id }}&tab=all">Full prompt</a></p>
       {% else %}<p class="note">A change is sent to {{ agent.name }} as a new message.</p>{% endif %}

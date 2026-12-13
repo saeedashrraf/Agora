@@ -177,6 +177,7 @@ flowchart TD
 | D55 | 3.2, 3.5 | Add a task to a step myself; the step can be marked finished only when all its tasks are done, so work I think of later still belongs to the step. |
 | D57 | 3.10 | In a task's visuals, see a map of the task: its subtasks, linked to the agents or councils that work on them, to each other, and to the task before it, with progress shown, so I see where the task stands at a glance. |
 | D58 | 3.11 | See, in Settings for all projects, how much of my Claude plan is used: the 5-hour window, the weekly windows, and each model's own window such as Fable's, each as a percentage with when it resets, so I know how much room is left before agents stop. |
+| D59 | 3.4, 3.6 | See every part an agent is sent with its words against a budget, and keep Agora's own prompts short and in the glossary's words, so agents follow them well and cost less. |
 
 ## 4. Proof
 

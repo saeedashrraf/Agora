@@ -123,7 +123,7 @@ def test_G13_setup_shows_the_prompt_and_a_change_goes_as_a_message(agora):
     from agora import store
     start(agora)
     page = agora.get("/agents/1").text
-    assert ">Instructions</label>" in page and "You are an agent in the first step" in page
+    assert ">Instructions</label>" in page and "You are an agent in Understanding" in page
     agora.post("/agents/1/prompt", data={"prompt": "Be very brief."})
     agora.quiet()
     assert store.get_agent(1)["prompt"] == "Be very brief."

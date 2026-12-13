@@ -370,18 +370,36 @@ def about(council: dict, seat: dict | None = None, idea: str = "") -> str:
     lines = [f"Question: {question_of(council)}", f"Present way of discussion: {council['way']}. {council['definition']}",
              "Seats: " + ", ".join(f"{s['name']} ({s['role']})" for s in council["members"]),
              "Agora runs the rounds: all members write at the same time, then their turns are posted in order.",
-             "A moderator speaks once a round." if council["moderator"] else "It has no moderator."]
+             "A summarizer speaks once a round." if council["moderator"] else "It has no summarizer."]
     if seat:
         lines += [f"The member: {seat['name']}. Role: {seat['role']}. Background: {seat.get('background') or 'not said'}. "
                   f"Why it sits: {seat.get('why') or 'not said'}."]
     return "\n".join(lines) + f"\nRough idea: {' '.join(idea.split())}"
 
 
+def sent_parts(council: dict, seat: dict, conv: dict | None = None) -> list[dict]:
+    """Every part a seat is sent, in order, with its words and its budget from prompting.md:
+    what the Full prompt tab shows, and nothing else is sent."""
+    budgets = prompts.prompting()["budgets"]
+    part = lambda label, text, long=False, budget=None: {"label": label, "text": text, "long": long, "budget": budget,
+                                                          "words": prompts.words(text),
+                                                          "over": bool(budget) and prompts.words(text) > budget}
+    mod = seat["mode"] == "moderator"
+    own = seat.get("prompt") or prompts.PROMPTS["moderator" if mod else "member"]
+    out = [part("Instructions", own, budget=budgets.get("Own instructions"))]
+    if mod:
+        out.append(part("Question", f"Question: {question_of(council)}", budget=budgets.get("Question")))
+    else:
+        out += [part(p["label"], p["text"], p["long"], None if p["long"] else budgets.get(p["label"]))
+                for p in brief_parts(council, seat, conv)]
+    return out + [part("Names", prompts.naming()), part("Reply", prompts.reply_shape())]
+
+
 def full_prompt(council: dict, seat: dict, conv: dict | None = None) -> str:
-    """Exactly what a member is sent when it writes in a conversation: its own
-    instructions, then its brief for that conversation."""
-    own = seat.get("prompt") or prompts.PROMPTS["member"]
-    return "MODE: member\n" + own + "\n\n" + brief(council, seat, conv) + "\n" + prompts.naming()
+    """Exactly what a seat is sent when it writes in a conversation: its own instructions,
+    then its brief for that conversation, the naming rules and the reply shape."""
+    mode = "moderator" if seat["mode"] == "moderator" else "member"
+    return f"MODE: {mode}\n" + "\n\n".join(p["text"] for p in sent_parts(council, seat, conv))
 
 
 def start_conversation(council_id: int, name: str, members: list[int]) -> int:
@@ -522,14 +540,16 @@ def brief_parts(council: dict, seat: dict, conv: dict | None = None) -> list[dic
     present = [s for s in council["seats"] if s["id"] != seat["id"]]
     files = [f["path"] for f in council["files"] if seat["id"] in f["members"] and conv and f["conversation_id"] == conv["id"]]
     order = order_in(council, conv) if conv else council["order"]
-    turn = prompts.MEMBER_RULES + ". Turns are posted in this order: " + ", ".join(s["name"] for s in order) + "."
+    turn = prompts.MEMBER_RULES + " Turns are posted in this order: " + ", ".join(s["name"] for s in order) + "."
     shared = council.get("shared_prompt") or ""
     examples = marked_examples()
     part = lambda label, lines, long=False: {"label": label, "text": "\n".join(lines), "long": long}
     return [p for p in [
         part("Background", [f"You are {seat['name']}. Your background: {seat.get('background') or seat['role']}.",
                            f"Why you sit: {seat.get('why') or seat['role']}."]),
-        part("Rules", [f"Rules that matter: {shared} {turn} The way of discussion: {council['way']}. {council['definition']}"]),
+        part("Shared prompt", [shared]) if shared.strip() else None,
+        part("Rules", [f"Rules that matter: {turn}"]),
+        part("Way", [f"The way of discussion: {council['way']}. {council['definition']}"]),
         part("Marked questions", examples) if examples else None,
         part("Question", [f"Question: {question_of(council)}"]),
         part("Files", ["Files that matter: " + (", ".join(files) or "none.")]),

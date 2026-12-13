@@ -185,7 +185,7 @@
 <section class="slab card wide"><h2>Shared prompt</h2>
   <form class="form flat" method="post" action="/councils/{{ council.id }}/shared">
     <p class="note">Every member gets it on top of its own instructions.</p>
-    <textarea id="csp" name="shared_prompt" rows="6" aria-label="Shared prompt">{{ council.shared_draft or council.shared_prompt or "" }}</textarea>
+    <textarea id="csp" name="shared_prompt" rows="6" data-budget="{{ budgets['Shared prompt'] }}" aria-label="Shared prompt">{{ council.shared_draft or council.shared_prompt or "" }}</textarea>
     {% if council.shared_draft %}<p class="note"><b>Agora wrote this. It is not saved yet:</b> change it as you like, then save it, or drop it to keep what you had.</p>{% endif %}
     <p class="go"><button class="btn small pri">Save</button></p></form>
   {% if council.shared_draft %}<form method="post" action="/councils/{{ council.id }}/shared-drop"><button class="btn small ghost">Drop</button></form>{% endif %}
@@ -234,7 +234,7 @@
       <p class="tellsay">{{ "These were written for " ~ seat.name ~ "; change them as you like." if seat.prompt else "These are the usual words every summarizer gets." if mod else "These are the usual words every member gets." }}</p>
       <details class="addbox"><summary>Edit</summary>
         <form class="form flat" method="post" action="/councils/{{ council.id }}/seat-own"><input type="hidden" name="agent_id" value="{{ seat.id }}">
-          <textarea id="sown" name="prompt" rows="8" aria-label="Instructions for {{ seat.name }}">{{ seat.prompt or member_prompt }}</textarea>
+          <textarea id="sown" name="prompt" rows="8" data-budget="{{ budgets['Own instructions'] }}" aria-label="Instructions for {{ seat.name }}">{{ seat.prompt or member_prompt }}</textarea>
           <p class="note">Empty it and save to go back to the usual words.</p>
           <p class="go"><button class="btn small pri">Save</button></p></form></details>
       <details class="addbox"><summary>Ask Agora</summary>
@@ -273,11 +273,14 @@
       {% else %}
       <p class="tellsay">Everything {{ seat.name }} receives when it writes{% if pconv %} in <b>{{ pconv.name }}</b>{% endif %}: its instructions, then what Agora adds.
         {% for c in council.conversations if seat.id in c.members and pconv and c.id != pconv.id %}<a href="{{ here }}&tab=all&conv={{ c.id }}">See it for {{ c.name }}</a> {% endfor %}</p>
+      {% set sent = parts(council, seat) %}{% set over = sent|selectattr("budget")|selectattr("over")|list %}
       <ul class="parts">
-        {% macro part_row(label, text) %}<li><details><summary><b>{{ label }}</b><small>{{ text|replace("\n", " ")|truncate(110, true, "…") }}</small></summary><div class="clip">{{ text }}</div></details></li>{% endmacro %}
-        {{ part_row("Instructions", seat.prompt or member_prompt) }}
-        {% for pt in parts(council, seat) %}{{ part_row(("File " ~ pt.label) if pt.long else pt.label, pt.text) }}{% endfor %}
+        {% for pt in sent %}<li class="{{ 'over' if pt.over }}"><details><summary><b>{{ ("File " ~ pt.label) if pt.long else pt.label }}</b><small>{{ pt.text|replace("\n", " ")|truncate(110, true, "…") }}</small>
+          <span class="wc" {% if pt.over %}title="Over its budget"{% endif %}>{{ pt.words }}{% if pt.budget %} / {{ pt.budget }}{% endif %} words</span></summary><div class="clip">{{ pt.text }}</div></details></li>{% endfor %}
       </ul>
+      <p class="note wctotal">{{ sent|sum(attribute="words") }} words in all, about {{ (sent|sum(attribute="words") * 4 / 3)|round|int }} tokens.
+        {% if over %}<b>{{ over|map(attribute="label")|join(", ") }} {{ "is" if over|length == 1 else "are" }} over budget.</b> Long parts are followed less well.{% else %}Every part is within its budget.{% endif %}
+        <a href="/prompting">Prompt rules</a></p>
       <details class="addbox"><summary>Plain text</summary><pre class="raw sentraw">{{ full[seat.id] }}</pre></details>
       {% endif %}
       </div>

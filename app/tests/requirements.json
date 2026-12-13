@@ -778,5 +778,21 @@
  "N-34": {
   "text": "On each message an agent wrote, the owner must be able to open what that turn cost: new input, cache written, cache read and output, each in tokens and in money, for that turn and for that agent so far in that conversation, and whether the session was continued or started fresh and how many messages were sent.",
   "stories": "Decision"
+ },
+ "N-35": {
+  "text": "Agora must keep one file of prompting rules, app/agora/prompting.md: its rules, a word budget for each part of a prompt, the reply shape and the words to use. Every prompt Agora writes itself must keep within its budget, and a test checks each one.",
+  "stories": "D59, Rule 2, Rule 4"
+ },
+ "N-36": {
+  "text": "The Full prompt tab must show each part a member or the summarizer is sent, with its words against its budget, the total, and which parts are over. A box for instructions, a shared prompt or a council's question must count its words against its budget as the owner types.",
+  "stories": "D59"
+ },
+ "N-37": {
+  "text": "Members and the summarizer must be told the reply shape: the main point first, in one line of at most 25 words, then at most seven points, details last, and a diagram only when the person asks for one. Agents that fill in a form must be told to put the main point first in every text field.",
+  "stories": "D59, Rule 2"
+ },
+ "N-38": {
+  "text": "The kinds of turn must be sent to a member once, in its rules. Each turn must carry only a one-line reminder of them.",
+  "stories": "D59"
  }
 }

@@ -120,7 +120,7 @@
   {% else %}<li class="note">No council in this task.</li>{% endfor %}</ul>
   <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Call a council</summary>
     <form class="form flat" method="post" action="/councils/call"><input type="hidden" name="task_id" value="{{ task.id }}">
-      <label for="tq">Question</label><textarea id="tq" name="question" rows="2" required></textarea>
+      <label for="tq">Question</label><textarea id="tq" name="question" rows="2" required data-budget="{{ budgets.Question }}"></textarea>
       <label for="tf">Files</label><textarea id="tf" name="files" rows="2" placeholder="The ones that matter, one to a line"></textarea>
       <p class="go"><button class="btn pri small">Call</button></p></form></details>
   {{ paste(clip, "council", "task", task.id) }}

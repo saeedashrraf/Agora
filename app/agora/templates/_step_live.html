@@ -112,7 +112,7 @@
     {% if step.state != "Finished" and step.tasks %}
     <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Call a council</summary>
       <form class="form flat" method="post" action="/councils/call">
-        <label for="cq-{{ step.id }}">Question</label><textarea id="cq-{{ step.id }}" name="question" rows="2" required></textarea>
+        <label for="cq-{{ step.id }}">Question</label><textarea id="cq-{{ step.id }}" name="question" rows="2" required data-budget="{{ budgets.Question }}"></textarea>
         <label for="cf-{{ step.id }}">Files</label><textarea id="cf-{{ step.id }}" name="files" rows="2" placeholder="The ones that matter, one to a line. For example docs/understanding.md"></textarea>
         <label for="ct-{{ step.id }}">In the task</label><select id="ct-{{ step.id }}" name="task_id">{% for t in step.tasks %}<option value="{{ t.id }}" {{ "selected" if loop.last }}>{{ t.name }}</option>{% endfor %}</select>
         <p class="note">Agora then suggests the seats and the way of discussion. Nothing starts until you start it.</p>
