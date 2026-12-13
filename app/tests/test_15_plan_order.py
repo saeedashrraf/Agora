@@ -67,3 +67,20 @@ def test_S14_agreeing_starts_only_what_comes_after_no_other(agora):
     made = herald.of("task", started["id"])
     assert made and made["state"] == "Approved" and len(made["files"]) >= 2                                # the Herald wrote its handover from them
     assert store.messages(writer["id"])[0]["text"].startswith(herald.MARK)
+
+
+@req("S-14")
+def test_S14_the_owner_asks_for_a_different_plan_with_thoughts_and_it_waits(agora):
+    from agora import steps, store
+    confirmed(agora)
+    agora.post("/steps/1/finish"); agora.quiet()
+    agora.post("/steps/1/next", data={"name": "Build it", "end": "It works"}); agora.quiet()
+    page = agora.get("/projects/1/steps/2/plan").text
+    assert 'action="/steps/2/plan/again"' in page and 'name="thoughts"' in page and ">Ask again</button>" in page
+    agora.post("/steps/2/plan/again", data={"thoughts": "Fewer tasks, and start with the page"}); agora.quiet()
+    planner = store.planner_of(2)
+    asked = [m["text"] for m in store.messages(planner) if m["sender"] == "owner"]
+    assert asked[-1] == "Propose a different plan. My thoughts:\nFewer tasks, and start with the page"
+    step = store._level_row("step", 2)
+    assert "Changed as asked" in steps.proposed_of(step)["success"][1] and not step["plan"]          # a new plan, and it waits
+    assert not [t for t in store.get_step(1, 2)["tasks"] if t["kind"] == "work"]                     # nothing started

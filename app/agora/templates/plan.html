@@ -43,5 +43,15 @@
   {% if shown_plan.tasks|length > 1 %}<p class="note">With more than one task, Join the parts and Check the whole are added to the plan.</p>{% endif %}
   {% if proposed %}<p class="go"><button class="btn pri">Agree the plan</button></p>{% else %}<p class="note">Agreed. To change it, ask the Planner; its change waits here for you.</p>{% endif %}
 </form>
+{% set planner = step.tasks[0].agents[0] if step.tasks and step.tasks[0].agents else none %}
+{% if planner and step.state != "Finished" %}
+<form method="post" action="/steps/{{ step.id }}/plan/again" class="slab card form pagain">
+  <h2><label for="plan-thoughts">Different plan</label></h2>
+  {% if planner.state == "Thinking" %}<p class="working"><span class="stamp go">Running</span> The Planner is writing a plan.</p>{% endif %}
+  <textarea id="plan-thoughts" name="thoughts" rows="3" placeholder="Your thoughts: what to change, add or drop"></textarea>
+  <p class="go"><button class="btn">Ask again</button> <a class="lone" href="/agents/{{ planner.id }}">Planner</a></p>
+  <p class="note">The Planner sends a whole new plan. It waits here for you to agree.</p>
+</form>
+{% endif %}
 {% endif %}
 {% endblock %}

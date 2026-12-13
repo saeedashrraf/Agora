@@ -100,6 +100,20 @@ async def not_yet(step_id: int):
     return _back(f"/projects/{row['project_id']}/steps/{row['number']}", row["project_id"])
 
 
+@router.post("/steps/{step_id}/plan/again")
+async def plan_again(step_id: int, thoughts: str = Form("")):
+    """Ask the Planner for a different plan, with the owner's thoughts. Its plan waits for the owner to agree."""
+    row = _step_row(step_id)
+    planner = store.planner_of(step_id)
+    if not planner or row["state"] == "Finished":
+        raise HTTPException(409, "This step has no Planner to ask.")
+    said = thoughts.strip()
+    store.add_message(planner, "owner", "Propose a different plan." + (f" My thoughts:\n{said}" if said else ""), kind="reply")
+    store.resume_agent(planner)
+    runner.start_turn(planner)
+    return _back(f"/projects/{row['project_id']}/steps/{row['number']}/plan", row["project_id"])
+
+
 @router.post("/steps/{step_id}/next")
 async def start_next(step_id: int, name: str = Form(...), end: str = Form("")):
     """Start an option for the next step, as it is or changed first."""

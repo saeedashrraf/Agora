@@ -264,7 +264,7 @@
   "stories": "D14"
  },
  "S-14": {
-  "text": "Work must not start before the owner agrees the plan. Agreeing starts only the tasks and subtasks that come after no other; one that comes after others starts when each of those is confirmed or accepted. A change that Agora makes to the plan must wait for the owner to agree it.",
+  "text": "Work must not start before the owner agrees the plan. Agreeing starts only the tasks and subtasks that come after no other; one that comes after others starts when each of those is confirmed or accepted. A change that Agora makes to the plan must wait for the owner to agree it. The owner can ask for a different plan, with their thoughts; the Planner's new plan waits the same way.",
   "stories": "D14"
  },
  "S-15": {

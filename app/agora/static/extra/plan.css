@@ -30,3 +30,7 @@
   .psubs th:nth-child(1) { width: 26%; } .psubs th:nth-child(2) { width: 24%; } .psubs th:nth-child(3) { width: 24%; }
   .psubs td:nth-child(3) { white-space: normal; }
 }
+.pagain { max-width: 1040px; margin-top: var(--gap); }
+.pagain textarea { width: 100%; }
+.pagain h2 label { font: inherit; margin: 0; display: inline; }
+.pagain .go { display: flex; gap: 14px; align-items: center; }
