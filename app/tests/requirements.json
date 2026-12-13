@@ -834,5 +834,13 @@
  "PR-22": {
   "text": "Agora must write the brief to docs/brief.md in the project's repo at each turning point (the understanding confirmed, a council's result confirmed, a step finished) and when the owner asks.",
   "stories": "D63, Rule 7"
+ },
+ "PR-23": {
+  "text": "Ask must answer a question about the project from the project's own record only: Agora finds the passages that match the question best, sends only those to an agent, and the agent answers from them, citing each by its number. When they do not answer the question, the answer must say so.",
+  "stories": "D64, Rule 7"
+ },
+ "PR-24": {
+  "text": "Each answer must show its numbered sources, each linking to where it was said, what the agent was sent, and what it cost. Earlier questions stay, newest first.",
+  "stories": "D64, N-34"
  }
 }

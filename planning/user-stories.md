@@ -182,6 +182,7 @@ flowchart TD
 | D61 | 3.6, 3.10 | Ask for a diagram in a conversation and see it drawn there, beside what was said, with its source a click away, so a picture never sends me elsewhere or shows as code. |
 | D62 | 3.11 | Be told, as I type a name, which of the glossary's rules it breaks, with a shorter name to take, and read the glossary in Agora, so names stay short and the same everywhere. |
 | D63 | 3.2, 3.7 | Read my whole project on one page, top-down: where it stands, its idea, its steps, every decision with who made it and why, and what waits on me, and find it saved in the repo at each turning point, so I can catch up or hand it over. |
+| D64 | 3.2, 3.7 | Ask a question about my project and get a short answer from its own record, each part linked to where it was said, so I find the why without reading everything. |
 
 ## 4. Proof
 

@@ -240,9 +240,14 @@ def reply_shape() -> str:
 FREE = ("member", "moderator")      # modes that answer in plain words; the others fill in a form
 
 
+SHAPED = set()                            # modes whose own instructions already give the reply's shape
+
+
 def system(mode: str, extra: str = "") -> str:
-    shape = reply_shape() if mode in FREE else "In every text field, put the main point first and keep it short."
-    return f"MODE: {mode}\n" + PROMPTS[mode] + (f"\n\n{extra}" if extra else "") + "\n\n" + naming() + "\n" + shape
+    shape = (reply_shape() if mode in FREE else "" if mode in SHAPED
+             else "In every text field, put the main point first and keep it short.")
+    return (f"MODE: {mode}\n" + PROMPTS[mode] + (f"\n\n{extra}" if extra else "") + "\n\n" + naming()
+            + (f"\n{shape}" if shape else ""))
 
 
 def mode_of(system_prompt: str) -> str | None:

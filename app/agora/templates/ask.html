@@ -1,0 +1,25 @@
+{% extends "framed.html" %}
+{% block title %}Ask · {{ project.name }}{% endblock %}
+{% block main %}
+<h1>Ask</h1>
+<p class="lead">Ask about this project. Agora finds the parts of its record that match, an agent answers from them alone, and each part of the answer links to where it was said.</p>
+{% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
+<form class="slab card form askform" method="post" action="/projects/{{ project.id }}/ask" data-wait="Asking…">
+  <label for="aq">Question</label>
+  <textarea id="aq" name="question" rows="2" required placeholder="Why did we leave payments out?"></textarea>
+  <p class="go"><button class="btn pri">Ask</button></p>
+</form>
+{% for a in asked %}
+<section class="slab card wide answer" id="a{{ a.id }}">
+  <p class="aq"><b>{{ a.question }}</b> <small class="mut">{{ a.asked_at }}</small></p>
+  <p class="aa">{{ a.answer|cites(a.id) }}</p>
+  {% if a.sources %}<p class="grp">Sources <span class="mut">{{ a.cited|length }} of {{ a.sources|length }} cited</span></p>
+  <ol class="asrc">{% for s in a.sources %}<li id="a{{ a.id }}s{{ s.n }}" class="{{ 'cited' if s.n in a.cited }}"><span class="sn">{{ s.n }}</span>
+    <span><a href="{{ s.link }}">{{ s.where }}</a><small>{{ s.text|truncate(220, true, "…") }}</small></span></li>{% endfor %}</ol>
+  {% else %}<p class="note">Nothing in the record matched the question, so the agent was sent no excerpt.</p>{% endif %}
+  <details class="rawbox"><summary>What was sent, and what it cost</summary>
+    <p class="note">{{ model_name(a.model) }}: {{ "{:,}".format(a.tokens_in) }} tokens in, {{ "{:,}".format(a.tokens_out) }} out, ${{ "%.4f"|format(a.money) }}.</p>
+    <pre class="raw">{{ a.sent }}</pre></details>
+</section>
+{% else %}<p class="slab card note">No question yet. Ask what was decided, why, or who said what.</p>{% endfor %}
+{% endblock %}

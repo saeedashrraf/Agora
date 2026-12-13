@@ -1,0 +1,14 @@
+/* Ask: an answer with its numbered sources */
+.askform { max-width: 760px; }
+.answer { scroll-margin-top: 80px; }
+.answer .aq { margin: 0; }
+.answer .aq small { margin-left: 6px; }
+.answer .aa { font-size: 16.5px; max-width: 70ch; margin: 8px 0 4px; }
+a.cite { display: inline-block; min-width: 20px; padding: 0 5px; margin: 0 1px; border-radius: 99px; background: var(--gold);
+  color: var(--ink); font-size: 12px; font-weight: 800; text-align: center; text-decoration: none; vertical-align: 2px; }
+.asrc { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 6px; max-width: 860px; }
+.asrc li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 10px; padding: 6px 8px; border-radius: 6px; }
+.asrc li.cited { background: color-mix(in srgb, var(--gold) 18%, transparent); }
+.asrc li:target { outline: 2px solid var(--terra); }
+.asrc .sn { font-weight: 800; color: var(--quiet); text-align: right; }
+.asrc small { display: block; color: var(--quiet); font-size: 13px; margin-top: 2px; }

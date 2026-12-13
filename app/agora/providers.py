@@ -267,6 +267,11 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
     elif mode == "moderator":
         text = "All in all: start small." if "Sum up the whole conversation" in messages[-1]["text"] else "Let us hear where you differ."
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
+    elif mode == "ask":                                   # an answer from the first excerpt, cited; or: the record does not say
+        first = re.search(r"^\[1\] Where: .*?\. Text: (.+)$", messages[-1]["text"], re.M)
+        text = (f"From the record: {' '.join(first.group(1).split()[:24])} [1]" if first
+                else "The record does not say. Nothing in it is about this question.")
+        return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
     elif mode == "outcome":
         answer = {"points": [{"text": "Start small", "state": "agree", "raised_by": "the members",
                               "votes": [{"member": "all", "vote": "for", "reason": "Less risk."}]},

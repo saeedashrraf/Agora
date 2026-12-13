@@ -18,7 +18,7 @@ NAMES = {"plan": "Plan", "options": "Next step options", "work": "Work", "check"
 def measured() -> list[dict]:
     """Each of Agora's own prompts with its words against the Instructions budget."""
     budget = prompts.prompting()["budgets"]["Instructions"]
-    out = [{"name": NAMES.get(mode, mode), "words": prompts.words(prompts.system(mode).split("\n", 1)[1])}
+    out = [{"name": NAMES.get(mode, mode.capitalize()), "words": prompts.words(prompts.system(mode).split("\n", 1)[1])}
            for mode in prompts.PROMPTS]
     out.append({"name": "Say-back", "words": prompts.words(say_back.system_prompt([]))})
     for row in out:
