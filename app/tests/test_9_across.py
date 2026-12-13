@@ -151,7 +151,7 @@ def test_N26_keyboard_reachable_with_visible_focus_and_enough_contrast(agora):
 @req("N-27")
 def test_N27_short_first_and_expandable_in_plain_words(agora):
     start(agora)
-    assert "Expand ticked" in agora.get("/agents/1").text           # a say-back is short lines; ask for more
+    assert 'value="expand"' in agora.get("/agents/1").text           # a say-back is short lines; ask for more
     step = helpers.step_two(agora)
     planner = agora.get(f"/agents/{step['tasks'][0]['agents'][0]['id']}").text
     assert "Proposed a plan: 2 tasks" in planner and '<details class="rawbox"><summary>Plain text' in planner

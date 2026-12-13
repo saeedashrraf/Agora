@@ -197,9 +197,46 @@ def _blocks(lines: list[str]) -> list[str]:
     return out
 
 
+# A diagram pasted without its fences still starts with one of Mermaid's own first lines.
+MERMAID_START = re.compile(
+    r"^\s*(?:(?:flowchart|graph)(?:\s+(?:TB|TD|BT|RL|LR))?|sequenceDiagram|classDiagram(?:-v2)?|stateDiagram(?:-v2)?"
+    r"|erDiagram|gantt|journey|gitGraph|mindmap|timeline|quadrantChart|requirementDiagram|sankey-beta|xychart-beta"
+    r"|block-beta|kanban|pie(?:\s+showData)?(?:\s+title\s+.*)?)\s*$")
+MERMAID_GOES_ON = re.compile(r"^\s+\S|-->|---|==>|-\.|:::|^\s*(?:end|subgraph|classDef|class|style|linkStyle|click|%%|direction)\b")
+
+
+def fence_diagrams(text: str) -> str:
+    """Mark a Mermaid diagram written without fences as one, so it is drawn. It runs from its
+    first line to a blank line, unless the line after the blank still looks like the diagram."""
+    lines, out, i, fenced = str(text or "").replace("\r\n", "\n").split("\n"), [], 0, False
+    while i < len(lines):
+        if FENCE.match(lines[i]):
+            fenced = not fenced
+        if not fenced and MERMAID_START.match(lines[i]):
+            j = i + 1
+            while j < len(lines) and (lines[j].strip() or (j + 1 < len(lines) and MERMAID_GOES_ON.search(lines[j + 1]))):
+                j += 1
+            out += ["```mermaid", *lines[i:j], "```"]
+            i = j
+            continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
+
+
+def split_diagram(text: str) -> tuple[str, str | None]:
+    """The words of a text and the first Mermaid diagram in it, fenced or not."""
+    marked = fence_diagrams(text)
+    found = re.search(r"^```+\s*mermaid[^\n]*\n(.*?)^```+\s*$", marked, re.S | re.M)
+    if not found:
+        return text, None
+    words = (marked[:found.start()] + marked[found.end():]).strip()
+    return words, found.group(1).rstrip("\n")
+
+
 def render(text: str) -> Markup:
     """A message as readable HTML: its blocks, then the marks inside each line."""
-    out = _blocks(str(escape(text or "")).replace("\r\n", "\n").replace("\t", "    ").split("\n"))
+    out = _blocks(str(escape(fence_diagrams(text))).replace("\r\n", "\n").replace("\t", "    ").split("\n"))
     if len(out) > 1 and out[0].startswith("<p>"):                   # the main point first stands out when more follows
         out[0] = '<p class="lead1">' + out[0][3:]
     return Markup("".join(out))

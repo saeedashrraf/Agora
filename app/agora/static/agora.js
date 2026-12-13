@@ -66,6 +66,12 @@ document.addEventListener("change", function (e) {
   try { localStorage.setItem("agora-sound", e.target.checked ? "on" : "off"); } catch (x) {}
   if (e.target.checked) tone([660]);
 });
+// Each feature's own script (static/extra/*.js) adds a function here; each runs on the page
+// and again on every part that is updated in place, so a feature lives in one file.
+window.agoraAfter = window.agoraAfter || [];
+function runAfter(root) { window.agoraAfter.forEach(function (f) { try { f(root || document); } catch (x) { console.log(x); } }); }
+document.addEventListener("DOMContentLoaded", function () { runAfter(document); });
+document.addEventListener("htmx:afterSwap", function (e) { runAfter(e.detail.target || document); });
 document.addEventListener("DOMContentLoaded", function () {
   var box = document.getElementById("sound-switch");
   try { if (box) box.checked = localStorage.getItem("agora-sound") !== "off"; } catch (x) {}
@@ -85,6 +91,7 @@ function refresh(url) {
       htmx.process(p);  // buttons in the fresh copy that post with HTMX
       if (p.matches("header.bar")) copyRunButtons();
       if (typeof calmTitles === "function") calmTitles();
+      runAfter(p);
     });
   });
 }
@@ -357,6 +364,7 @@ document.addEventListener("change", dirtyWay);
     if (typeof copyRunButtons === "function") copyRunButtons();
     if (typeof calmTitles === "function") calmTitles();
     if (typeof toLabels === "function") toLabels();
+    runAfter(document);
     history[push ? "pushState" : "replaceState"](null, "", url.pathname + url.search);
     var target = url.hash && document.querySelector(url.hash);
     if (target && target.nodeName === "DIALOG") { document.body.appendChild(target); target.showModal(); }

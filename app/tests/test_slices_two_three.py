@@ -362,17 +362,16 @@ def test_the_agent_may_look_but_never_change(monkeypatch):
 
 # ---------- Comment, Expand, Suggest an answer
 
-def test_comments_on_several_ticked_lines_go_in_one_message(agora):
+def test_comments_on_several_ticked_lines_go_in_one_message_with_the_text_above_them(agora):
     from agora import say_back, store
     start(agora)
     agora.post("/agents/1/messages", data={
-        "kind": "comment", "pick": ["1", "2"],
-        "line-0": "You want this: A booking page for my barber shop", "note-0": "unused, not ticked",
-        "line-1": "It is for people who are not technical.", "note-1": "They are mostly students.",
-        "line-2": "A first version is wanted soon.", "note-2": "No rush; quality first."})
+        "kind": "reply", "text": "Keep it short.",
+        "line": ["It is for people who are not technical.", "A first version is wanted soon."],
+        "note": ["They are mostly students.", "No rush; quality first."]})
     settle(agora)
     sent = store.messages(1)[-2]
-    assert sent["kind"] == "comment" and sent["text"].startswith(say_back.COMMENT)
+    assert sent["kind"] == "comment" and sent["text"].startswith("Keep it short.\n\n" + say_back.COMMENT)
     assert "“It is for people who are not technical.”: They are mostly students." in sent["text"]
     assert "“A first version is wanted soon.”: No rush; quality first." in sent["text"]
     assert "unused" not in sent["text"]
@@ -383,9 +382,9 @@ def test_comments_on_several_ticked_lines_go_in_one_message(agora):
 def test_expanding_several_ticked_lines_brings_one_answer_for_each(agora):
     from agora import store
     start(agora)
-    agora.post("/agents/1/messages", data={"kind": "expand", "pick": ["1", "2"],
-                                           "line-1": "It is for people who are not technical.",
-                                           "line-2": "A first version is wanted soon."})
+    agora.post("/agents/1/messages", data={"kind": "expand",
+                                           "line": ["It is for people who are not technical.",
+                                                    "A first version is wanted soon."]})
     settle(agora)
     said = __import__("agora.say_back", fromlist=["read"]).read(store.messages(1)[-1]["text"])
     assert [e["line"] for e in said.expanded] == ["It is for people who are not technical.",
@@ -405,18 +404,18 @@ def test_ticked_lines_need_a_comment_each_and_nothing_is_sent_otherwise(agora):
     from agora import store
     start(agora)
     before = len(store.messages(1))
-    answer = agora.post("/agents/1/messages", data={"kind": "comment", "pick": ["1"], "line-1": "x", "note-1": ""})
-    assert "Write a comment under each ticked line" in answer.text
+    answer = agora.post("/agents/1/messages", data={"text": "Some words", "line": ["x"], "note": [""]})
+    assert answer.status_code == 400 and "Write a comment under each ticked line" in answer.text
     answer = agora.post("/agents/1/messages", data={"kind": "expand"})
-    assert "Tick at least one line" in answer.text
+    assert answer.status_code == 400 and "Tick at least one line" in answer.text
     assert len(store.messages(1)) == before
 
 
 def test_each_line_of_the_latest_say_back_can_be_ticked(agora):
     start(agora)
-    page = agora.get("/agents/1", params={"part": "live"}).text
-    assert page.count('name="pick"') == 4 and page.count('class="note-box"') == 4   # understood, 2 assumed, 1 flag
-    assert "Expand ticked" in page and "Send comments" in page
+    page = agora.get("/agents/1").text
+    assert page.count('class="tick"') == 4                    # understood, 2 assumed, 1 flag
+    assert 'class="ticked"' in page and 'value="expand"' in page and "Send comments" not in page
 
 
 def test_suggest_an_answer_fills_the_send_box_and_adds_nothing_to_the_conversation(agora):

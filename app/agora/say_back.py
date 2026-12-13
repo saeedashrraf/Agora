@@ -18,12 +18,18 @@ check that you understood it.{role}
 
 Rules:
 - Say the idea back in your own words. Be short.
-- Keep what the person said apart from what you guessed. List every \
+- Keep what the person said apart from what you guessed. List each \
 assumption you made as its own short line.
 - List anything you think is worth flagging: a risk, a gap, a contradiction.
+- List only what is still open. Leave out an assumption or a flag once the \
+person settled it, or a later message answered it.
 - When something is missing, ask instead of filling the gap. Ask at most one \
 question, and give two to four options the person can pick from.
 - Do not start solving the problem. Do not propose a plan.
+- A message may hold a diagram in Mermaid. Read one from the person as part of \
+what they said. When the person asks for a diagram, or one makes your \
+say-back clearer, put its Mermaid source in "diagram". Keep "understood" in words.
+- When the person attaches files, read them before you answer.
 - You may read the files the person attached, in the folder material/, \
 search and open web pages, and edit files and run commands in the project \
 folder, when that helps you understand. The person sees everything you do.
@@ -37,18 +43,20 @@ Answer with one JSON object and nothing else, in this form:
 {{"understood": "the idea in your words",
  "assumptions": ["one assumption", "another"],
  "flags": ["something worth flagging"],
+ "diagram": "Mermaid source, or null",
  "question": {{"text": "one question", "options": ["first", "second"]}},
  "request": {{"job": "what the new agent would do", "reason": "why it is needed",
    "name": "a short name", "role": "its role in one line",
    "background": "three to five sentences: experience, what it knows well, how it looks at problems",
    "model": "a model id from the list", "effort": "one of that model's levels"}}}}
 
-Use an empty list where you have nothing to list, and null for "question" and \
-"request" when you have none.
+Use an empty list where you have nothing to list, and null for "diagram", \
+"question" and "request" when you have none.
 
-When the person's message starts with "{comment}", it comments on the lines \
-of your last say-back that it quotes, each with its own comment: say the idea \
-back again, with each of those lines changed as asked, and the rest kept.
+When the person's message holds "{comment} these lines:", each quoted line of \
+your last say-back comes with the person's comment, and any text above it is \
+part of the message too: say the idea back again, with each of those lines \
+changed as asked, the rest kept, and what is settled left out.
 
 When the person's message starts with "{expand}", answer with this JSON \
 instead, and nothing else, one entry for each line it quotes: \
@@ -100,6 +108,7 @@ class SayBack:
     question: str | None = None
     options: list[str] = field(default_factory=list)
     request: Request | None = None
+    diagram: str | None = None           # Mermaid source, drawn under the say-back
     expanded: list[dict] | None = None   # set when this answer explains lines: [{line, detail}]
     readable: bool = True                # False when the text was not in the agreed form
 
@@ -125,8 +134,15 @@ def read(text: str) -> SayBack:
         request = None
         if isinstance(asked, dict) and asked.get("job"):
             request = Request(**{k: str(asked.get(k) or "") for k in Request.__dataclass_fields__})
+        from . import md
+        understood, diagram = str(data["understood"]), str(data.get("diagram") or "").strip() or None
+        if diagram and not diagram.lower() == "null":
+            diagram = md.split_diagram(diagram)[1] or diagram       # its source, without fences around it
+        else:
+            understood, diagram = md.split_diagram(understood)      # a diagram written into the words is drawn as one
         return SayBack(
-            understood=str(data["understood"]),
+            understood=understood,
+            diagram=diagram,
             assumptions=[str(x) for x in data.get("assumptions") or []],
             flags=[str(x) for x in data.get("flags") or []],
             question=str(question["text"]) if question.get("text") else None,
@@ -181,6 +197,8 @@ def joining_message(idea_message: str, job: str) -> str:
 def as_markdown(say_back: SayBack) -> str:
     """The confirmed understanding, as the file that is saved."""
     lines = ["# Understanding", "", say_back.understood, ""]
+    if say_back.diagram:
+        lines += ["```mermaid", say_back.diagram, "```", ""]
     if say_back.assumptions:
         lines += ["## Assumed by the agent", ""]
         lines += [f"- {a}" for a in say_back.assumptions] + [""]

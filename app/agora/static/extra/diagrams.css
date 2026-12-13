@@ -14,3 +14,8 @@
 .dia-big svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
 .dia-turn .av { background: var(--gold); color: var(--ink); }
 .dia-turn .lead1 { font-weight: 700; margin: 2px 0 0; }
+.dia-draw.zoomable { overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.dia-draw.zoomable.moving { cursor: grabbing; }
+.dia-big .dia-draw { max-height: 70vh; }
+.dia-bar { display: flex; gap: 14px; justify-content: center; margin: 6px 0 0; font-size: 12.5px; }
+.saydia { margin: 6px 0 0; }

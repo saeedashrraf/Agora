@@ -25,13 +25,48 @@
     b.addEventListener("click", act);
     return b;
   }
+  // Zoom with the buttons, or with Ctrl and the wheel; move by dragging. Reset puts it back.
+  function zoomable(box, bar) {
+    var svg = box.querySelector("svg");
+    if (!svg) return;
+    var s = 1, x = 0, y = 0, from = null;
+    svg.style.transformOrigin = "0 0";
+    function apply() { svg.style.transform = "translate(" + x + "px," + y + "px) scale(" + s + ")"; }
+    function zoom(f, px, py) {
+      var ns = Math.min(8, Math.max(0.25, s * f));
+      if (px === undefined) { px = box.clientWidth / 2; py = box.clientHeight / 2; }
+      x = px - (px - x) * ns / s; y = py - (py - y) * ns / s; s = ns; apply();
+    }
+    box.classList.add("zoomable");
+    box.addEventListener("wheel", function (e) {
+      if (!e.ctrlKey && !e.metaKey) return;               // without Ctrl the page scrolls as usual
+      e.preventDefault();
+      var r = box.getBoundingClientRect();
+      zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+    }, {passive: false});
+    box.addEventListener("pointerdown", function (e) {
+      from = {px: e.clientX, py: e.clientY, x: x, y: y};
+      box.setPointerCapture(e.pointerId); box.classList.add("moving");
+    });
+    box.addEventListener("pointermove", function (e) {
+      if (!from) return;
+      x = from.x + e.clientX - from.px; y = from.y + e.clientY - from.py; apply();
+    });
+    function stop() { from = null; box.classList.remove("moving"); }
+    box.addEventListener("pointerup", stop);
+    box.addEventListener("pointercancel", stop);
+    bar.append(button("Zoom in", function () { zoom(1.25); }), button("Zoom out", function () { zoom(1 / 1.25); }),
+               button("Reset", function () { s = 1; x = 0; y = 0; apply(); }));
+  }
   function larger(svg) {
     var win = document.createElement("dialog");
     win.className = "slab win dia-big";
-    win.innerHTML = svg + "<form method='dialog'><p class='acts'><button class='btn'>Close</button></p></form>";
+    win.innerHTML = "<div class='dia-draw'>" + svg + "</div><p class='acts dia-bar'></p>" +
+                    "<form method='dialog'><p class='acts'><button class='btn'>Close</button></p></form>";
     win.addEventListener("close", function () { win.remove(); });
     document.body.appendChild(win);
     win.showModal();
+    zoomable(win.querySelector(".dia-draw"), win.querySelector(".dia-bar"));
   }
   function draw(root) {
     var found = root.querySelectorAll('pre.code[data-lang="mermaid"]:not([data-drawn]), pre.mermaid:not([data-drawn])');
@@ -59,8 +94,17 @@
           box.innerHTML = out.svg;
           box.setAttribute("role", "img");
           box.setAttribute("aria-label", "Diagram");
-          if (inChat) fig.querySelector("figcaption").appendChild(button("Larger", function () { larger(out.svg); }));
-          else pre.hidden = true;
+          if (inChat) {
+            var cap = fig.querySelector("figcaption");
+            cap.appendChild(button("Larger", function () { larger(out.svg); }));
+            zoomable(box, cap);
+          } else {
+            pre.hidden = true;
+            var bar = document.createElement("p");
+            bar.className = "acts dia-bar";
+            box.after(bar);
+            zoomable(box, bar);
+          }
         }).catch(function () {
           (fig || box).classList.add("failed");
           box.textContent = "Could not draw this diagram; its source is below.";

@@ -358,6 +358,7 @@ class StandIn:
                 "understood": f"You want this: {idea}" + (f" You added: {replies[-1]}" if replies else ""),
                 "assumptions": ["It is for people who are not technical.", "A first version is wanted soon."][len(replies) > 0:],
                 "flags": ["This is a stand-in agent. No model was asked."],
+                "diagram": "flowchart LR\n  I[Your idea] --> S[Say-back]\n  S --> Y[You]" if replies and "diagram" in replies[-1].lower() else None,
                 "question": None if replies else {"text": "Who is it for first?",
                                                   "options": ["Customers", "My own team", "Only me"]},
                 "request": None,

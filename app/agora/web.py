@@ -21,8 +21,12 @@ templates.env.globals["parse"] = prompts.parse
 # The version of the look and the script: it changes whenever either file does,
 # so a browser never keeps using an old copy after an update.
 import hashlib as _hashlib
+# A feature may bring its own look and script in static/extra/: each file is loaded on every page.
+EXTRA = sorted(p.name for p in (HERE / "static" / "extra").glob("*.*") if p.suffix in (".css", ".js"))
+templates.env.globals["extra_css"] = [n for n in EXTRA if n.endswith(".css")]
+templates.env.globals["extra_js"] = [n for n in EXTRA if n.endswith(".js")]
 templates.env.globals["version"] = _hashlib.sha1(b"".join(
-    (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js"))).hexdigest()[:10]
+    (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js", *("extra/" + n for n in EXTRA)))).hexdigest()[:10]
 templates.env.globals["paths_of"] = lambda project_id: past.project_paths(project_id)
 templates.env.filters["soft"] = lambda path: Markup("/<wbr>").join(str(path).split("/"))     # a long path breaks after a folder
 templates.env.filters["bare"] = lambda name: str(name or "").removeprefix("Council: ")     # in a list of councils the lead-in only repeats
@@ -399,27 +403,29 @@ def _open_agent(agent_id: int) -> dict:
 
 @app.post("/agents/{agent_id}/messages", response_class=HTMLResponse)
 async def reply(request: Request, agent_id: int, text: str = Form(""), kind: str = Form("reply"),
-                links: str = Form(""), as_member: str = Form(""), files: list[UploadFile] = File(default=[])):
-    """A message to the agent: a reply, comments on ticked lines of its
-    say-back (one comment each), or a request to expand ticked lines.
-    Material can come with a reply."""
+                links: str = Form(""), as_member: str = Form(""), ask_diagram: str = Form(""),
+                files: list[UploadFile] = File(default=[])):
+    """A message to the agent: a reply, with comments on ticked lines of its
+    say-back (one comment each) if any are ticked, or a request to expand the
+    ticked lines. Material can come with a reply."""
     agent = _open_agent(agent_id)
     text = text.strip()
-    if kind in ("expand", "comment"):
-        form = await request.form()
-        ticked = [(form.get(f"line-{i}", "").strip(), form.get(f"note-{i}", "").strip())
-                  for i in form.getlist("pick")]
-        ticked = [(line, note) for line, note in ticked if line]
-        problem = ""
+    if ask_diagram.strip():                    # a diagram is asked for in the conversation, so the agent draws it and sees it
+        text = f"Draw a diagram: {ask_diagram.strip()}" + (f"\n\n{text}" if text else "")
+    form = await request.form()
+    notes = form.getlist("note")
+    ticked = [(line.strip(), (notes[i] if i < len(notes) else "").strip())
+              for i, line in enumerate(form.getlist("line")) if line.strip()]
+    if kind == "expand":
         if not ticked:
-            problem = "Tick at least one line first."
-        elif kind == "comment" and any(not note for _, note in ticked):
-            problem = "Write a comment under each ticked line, or untick it."
-        if problem:
-            return page(request, "_agent_live.html", problem=problem, **_agent_context(agent_id))
-        text = (say_back.expand_message([line for line, _ in ticked]) if kind == "expand"
-                else say_back.comment_message(ticked))
-    elif kind != "reply":
+            raise HTTPException(400, "Tick at least one line first.")
+        text = say_back.expand_message([line for line, _ in ticked])
+    elif kind in ("reply", "comment") and ticked:
+        if any(not note for _, note in ticked):
+            raise HTTPException(400, "Write a comment under each ticked line, or remove it.")
+        text = (text + "\n\n" if text else "") + say_back.comment_message(ticked)
+        kind = "comment"
+    elif kind not in ("reply", "comment"):
         raise HTTPException(400, "Unknown kind of message.")
     paths = store.add_material(agent["project_id"], await _files(files), _links(links)) if files or links else []
     note = say_back.material_note(paths, _links(links))

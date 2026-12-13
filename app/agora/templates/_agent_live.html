@@ -3,13 +3,8 @@
 {% set last_say = namespace(id=none) %}
 {% for message in messages %}{% if message.sender == "agent" and read_say_back(message.text).is_say_back %}{% set last_say.id = message.id %}{% endif %}{% endfor %}
 
-{% set n = namespace(i=0) %}
-{% macro pickable(text, i) %}
-<label class="pick"><input type="checkbox" name="pick" value="{{ i }}" aria-label="Tick: {{ text }}"><span aria-hidden="true"></span></label>
-<input type="hidden" name="line-{{ i }}" value="{{ text }}">
-{% endmacro %}
-{% macro note_box(i) %}
-<textarea class="note-box" name="note-{{ i }}" rows="2" placeholder="Your comment on this line" aria-label="Your comment on this line"></textarea>
+{% macro pickable(text) %}
+<label class="pick"><input type="checkbox" class="tick" data-line="{{ text }}" aria-label="Tick: {{ text }}"><span aria-hidden="true"></span></label>
 {% endmacro %}
 
 {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}
@@ -44,6 +39,7 @@
   {% if message.sender == "owner" %}
   <p class="who"><b>You</b> <span>{% if message.kind in ("comment", "expand") %}{% set k = message.text.count("\n- “") %}{{ "commented on" if message.kind == "comment" else "asked for more on" }} {{ k }} line{{ "s" if k != 1 }}{% endif %}{{ ", " if message.kind in ("comment", "expand") }}{{ message.created_at }}</span></p>
   <div class="said md {{ 'fold brief' if message.text|length > 500 }}" {% if message.text|length > 500 %}title="Click to show all of it"{% endif %}>{{ message.text|md }}</div>
+  {% set files = message.text|attached %}{% if files %}<p class="files"><b>Files</b>{% for f in files %} <a class="filechip" href="/projects/{{ project.id }}/open/{{ f }}">{{ f.removeprefix("material/") }}</a>{% endfor %}</p>{% endif %}
   {% else %}
   {% set said = read_say_back(message.text) %}
   {% set latest = message.id == last_say.id %}
@@ -55,20 +51,13 @@
   {% endfor %}
   {% elif said.readable %}
   <p class="who"><b>{{ agent.name }}</b> <span>said {{ "the idea" if agent.mode == "understand" else "its part" }} back, {{ message.created_at }}</span></p>
-  {% if latest and ticks %}<form class="pickform" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live">{% endif %}
-  <div class="line {{ 'pickable' if latest and ticks }}">{% if latest and ticks %}{{ pickable(said.understood, n.i) }}{% endif %}<p class="t">{{ said.understood|mdi }}</p>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</div>
+  <div class="line {{ 'pickable' if latest and ticks }}">{% if latest and ticks %}{{ pickable(said.understood) }}{% endif %}<p class="t">{{ said.understood|mdi }}</p></div>
+  {% if said.diagram %}<div class="line saydia {{ 'pickable' if latest and ticks }}">{% if latest and ticks %}{{ pickable("The diagram in your last say-back") }}{% endif %}<pre class="code" data-lang="mermaid"><code>{{ said.diagram }}</code></pre></div>{% endif %}
   <ul class="marks {{ 'pickable' if latest and ticks }}">
-    {% for line in said.assumptions %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark assumed">Assumed</span><span class="t">{{ line|mdi }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
-    {% for line in said.flags %}<li>{% if latest and ticks %}{{ pickable(line, n.i) }}{% endif %}<span class="mark flag">Flag</span><span class="t">{{ line|mdi }}</span>{% if latest and ticks %}{{ note_box(n.i) }}{% set n.i = n.i + 1 %}{% endif %}</li>{% endfor %}
+    {% for line in said.assumptions %}<li>{% if latest and ticks %}{{ pickable(line) }}{% endif %}<span class="mark assumed">Assumed</span><span class="t">{{ line|mdi }}</span></li>{% endfor %}
+    {% for line in said.flags %}<li>{% if latest and ticks %}{{ pickable(line) }}{% endif %}<span class="mark flag">Flag</span><span class="t">{{ line|mdi }}</span></li>{% endfor %}
   </ul>
-  {% if latest and ticks %}
-  <div class="pickbar">
-    <span class="note">Tick lines to expand them, or to comment on each.</span>
-    <button class="btn small" name="kind" value="expand">Expand ticked</button>
-    <button class="btn small" name="kind" value="comment">Send comments</button>
-  </div>
-  </form>
-  {% endif %}
+  {% if latest and ticks %}<p class="note pickhint">Tick a line to comment on it in the message box.</p>{% endif %}
   {% if said.question %}
   <p class="asks"><b>It asks:</b> {{ said.question|mdi }}</p>
   {% if loop.last and agent.state == "Asks you" and open %}

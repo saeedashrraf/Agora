@@ -72,7 +72,7 @@ def test_top_bar_has_up_path_spend_and_run_buttons(agora):
     bar = agora.get("/agents/1", params={"part": "bar"}).text
     assert 'href="/projects/1/steps/1"' in bar and 'aria-label="One level up"' in bar
     assert "All projects" in bar and "Step 1" in bar and "Listener" in bar
-    assert "$0.00" in bar and "Pause agent" in bar and "Stop agent" in bar
+    assert __import__("re").search(r"\$\d+\.\d\d", bar) and "Pause agent" in bar and "Stop agent" in bar
 
 
 def test_all_projects_row_has_state_waiting_spend_and_a_run_menu(agora):

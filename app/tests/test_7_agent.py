@@ -44,8 +44,8 @@ def test_G03_an_agent_that_starts_work_says_its_task_back_first(agora):
 @req("G-04")
 def test_G04_lines_of_the_latest_say_back_are_ticked_to_expand_or_comment(agora):
     start(agora)
-    page = agora.get("/agents/1?part=live").text
-    assert page.count('name="pick"') == 4 and "Expand ticked" in page and "Send comments" in page
+    page = agora.get("/agents/1").text
+    assert page.count('class="tick"') == 4 and 'value="expand"' in page and 'class="ticked"' in page
 
 
 @req("G-05")

@@ -6,8 +6,12 @@
   <div class="compose">
     <textarea name="text" rows="{{ 4 if draft else 2 }}" placeholder="Message {{ agent.name }}"
               aria-label="Message {{ agent.name }}" {% if draft %}autofocus{% endif %}>{{ draft or '' }}</textarea>
-    <button class="btn pri">Send</button>
+    <button class="btn pri" name="kind" value="reply">Send</button>
   </div>
+  <div class="ticked" aria-live="polite"></div>
+  <p class="tickbar"><span class="note">Each ticked line goes with your message, with your comment under it.</span>
+    <button class="btn small" name="kind" value="expand">Expand</button></p>
+  <p class="fail sendfail" hidden></p>
   {% if council and council.seats|length > 1 %}
   <label class="opt">Write as <select name="as_member"><option value="">You</option>
     {% for m in council.seats if m.id != agent.id %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></label>{% endif %}
@@ -18,8 +22,10 @@
   </details>
 </form>
 <details class="attach diagram"><summary><svg class="ic"><use href="#i-chip"/></svg>Ask for a diagram</summary>
-  <form class="inline" method="post" action="/visuals/agent/{{ agent.id }}/ask"><input type="hidden" name="back" value="/agents/{{ agent.id }}#dias">
-    <select name="kind" aria-label="A suggested kind" onchange="this.form.text.value = this.value"><option value="">Kind…</option>
+  {% if agent.mode == "understand" %}<form class="inline" hx-post="/agents/{{ agent.id }}/messages" hx-target="#live"
+        hx-on::after-request="if (event.detail.successful) { this.reset(); this.closest('details').open = false; }">
+  {% else %}<form class="inline" method="post" action="/visuals/agent/{{ agent.id }}/ask">{% endif %}<input type="hidden" name="back" value="/agents/{{ agent.id }}#dias">
+    <select {{ 'name=kind' if agent.mode != 'understand' }} aria-label="A suggested kind" onchange="this.form.querySelector('input:not([type=hidden])').value = this.value"><option value="">Kind…</option>
       <option value="A flowchart of what {{ agent.name }} described">Flowchart</option><option value="A timeline of the plan">Timeline</option><option value="A map of the parts and how they connect">Map of parts</option></select>
-    <input name="text" required placeholder="Or say what it should show" aria-label="What the diagram should show"><button class="btn small">Draw</button></form>
+    <input name="{{ 'ask_diagram' if agent.mode == 'understand' else 'text' }}" required placeholder="Or say what it should show" aria-label="What the diagram should show"><button class="btn small">Draw</button></form>
 </details>
