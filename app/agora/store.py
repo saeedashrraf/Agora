@@ -310,6 +310,7 @@ def messages(agent_id: int) -> list[dict]:
             " (select path_id from agents where id = ?) order by id", (agent_id, agent_id))]
     for message in out:
         message["looked_up"] = json.loads(message["looked_up"]) if message.get("looked_up") else []
+        message["steps"] = json.loads(message["steps"]) if message.get("steps") else []
     return out
 
 
@@ -901,3 +902,19 @@ def _start_folder(folder: Path, name: str, idea: str) -> None:
     _git(str(folder), "init", "-q")
     _git(str(folder), "add", "README.md")
     _git(str(folder), "commit", "-q", "-m", "Start the project")
+
+
+def set_turn(message_id: int, thinking: str = "", steps: list[dict] | None = None,
+             session: str | None = None, point: str | None = None) -> None:
+    """What an agent's turn held besides its words: its thinking, what it did
+    inside the turn, and where its memory stood after it."""
+    with connect() as con:
+        con.execute("update messages set thinking = ?, steps = ?, session = ?, point = ? where id = ?",
+                    (thinking or None, json.dumps(steps) if steps else None, session, point, message_id))
+
+
+def set_full_prompt(agent_id: int, tools: list[str] | None, context: str | None, upto: int | None) -> None:
+    """The owner's edit of an agent's permissions and messages, used from its next turn."""
+    with connect() as con:
+        con.execute("update agents set tools = ?, context = ?, context_upto = ? where id = ?",
+                    (json.dumps(tools) if tools is not None else None, context, upto if context else None, agent_id))

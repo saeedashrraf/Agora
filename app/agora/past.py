@@ -593,11 +593,19 @@ def _hide(agent_id: int, ids: list[int], label: str) -> None:
         con.executemany("update messages set hidden = 1 where id = ?", [(i,) for i in ids])
 
 
+def _forget_edit(agent_id: int, message_id: int) -> None:
+    """Going back to before what the owner's edit of the messages covers drops that edit."""
+    with connect() as con:
+        con.execute("update agents set context = null, context_upto = null"
+                    " where id = ? and context_upto is not null and context_upto >= ?", (agent_id, message_id))
+
+
 def edit_message(message_id: int, text: str) -> int:
     """The owner's change to a message, kept as a new version: the original
     stays in the record. What came after it moves to Deleted. Returns the new id."""
     with connect() as con:
         old = dict(con.execute("select * from messages where id = ?", (message_id,)).fetchone())
+    _forget_edit(old["agent_id"], message_id)
     _hide(old["agent_id"], _later(old["agent_id"], message_id), "Messages after an edit")
     with connect() as con:
         return con.execute("insert into messages (agent_id, sender, text, kind, path_id, edited_from)"
@@ -610,6 +618,7 @@ def go_back_to(message_id: int) -> str:
     Deleted, and its text waits in the send box. Changes that agent only."""
     with connect() as con:
         old = dict(con.execute("select * from messages where id = ?", (message_id,)).fetchone())
+    _forget_edit(old["agent_id"], message_id)
     _hide(old["agent_id"], _later(old["agent_id"], message_id), "Messages after a restore")
     with connect() as con:
         con.execute("update agents set draft = ?, state = 'Asks you' where id = ?", (old["text"], old["agent_id"]))

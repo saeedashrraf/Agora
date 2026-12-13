@@ -228,8 +228,8 @@
   "stories": "U3, U4"
  },
  "G-04": {
-  "text": "Each part of the latest say-back must be one the owner can tick. With one or more parts ticked, Expand asks for more detail on each, and Comment sends a comment written under each ticked part, all in one message, each answering its own part only.",
-  "stories": "U6, U10"
+  "text": "Each part of the latest say-back must be one the owner can tick. A ticked part joins the message box with a box for a comment under it. Send carries the owner's own text and every ticked part with its comment, all in one message, each comment answering its own part only. Expand asks for more detail on each ticked part.",
+  "stories": "U6, U7, U10"
  },
  "G-05": {
   "text": "A question from the agent must show options to pick from and room for the owner's own answer. Suggest an answer must draft one for the owner to check.",
@@ -240,7 +240,7 @@
   "stories": "U13"
  },
  "G-08": {
-  "text": "The send box must let the owner write to the agent, choose whom to write as, attach material, and ask for a diagram of a suggested kind or of their own.",
+  "text": "The send box must let the owner write to the agent, choose whom to write as, attach material, and ask for a diagram of a suggested kind or of their own. In Understanding, asking for a diagram is a message to the agent, so the agent draws it and sees it.",
   "stories": "D20, U7, U9, U11"
  },
  "S-08": {
@@ -348,8 +348,8 @@
   "stories": "D21, D27"
  },
  "G-13": {
-  "text": "Setup must show the agent's prompt and let the owner edit it. A change is sent to the agent as a new message.",
-  "stories": "C5"
+  "text": "Beside Conversation, a Full prompt tab must show everything the agent is given on its next turn: its instructions, its permissions, and the messages so far, each of its turns with what it did inside it (each tool, what it was given and what came back). The owner can edit any part and save. An edit is used from the next message and changes nothing already sent. Reset goes back to the usual parts.",
+  "stories": "C5, U8"
  },
  "G-15": {
   "text": "Setup must list what the agent is given, and let the owner give it more.",
@@ -798,5 +798,21 @@
  "N-41": {
   "text": "Diagrams must be drawn by Agora's own copy of the drawing library, loaded only on a page that has a diagram, without asking another site, and with the library's strict security level.",
   "stories": "D61"
+ },
+ "G-20": {
+  "text": "An agent's thinking in a turn, as the provider shows it, must be kept with its answer and shown under it, closed until opened.",
+  "stories": "D19"
+ },
+ "G-21": {
+  "text": "Restoring or editing a message must take the agent's memory back to what it was after its last turn before that message, with what it read up to there and nothing after. Its next turn continues from there. Where the provider cannot do this, the agent starts again from the messages left.",
+  "stories": "D22, U8, U18"
+ },
+ "G-22": {
+  "text": "The agent that says the idea back must list only assumptions and flags still open, and leave out what the owner settled. It may give a diagram with its say-back, drawn under it, and it reads a diagram the owner writes in a message.",
+  "stories": "U3, U6, U11"
+ },
+ "G-23": {
+  "text": "Files attached to a message must be shown in that message, each opening the file, and the agent must read them before it answers.",
+  "stories": "U2, U9"
  }
 }

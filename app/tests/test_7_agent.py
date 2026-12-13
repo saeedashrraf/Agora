@@ -81,8 +81,9 @@ def test_G08_the_send_box_writes_as_attaches_and_asks_for_a_diagram(agora):
     assert "Write as" in page and "Attach material" in page and "Ask for a diagram" in page and "A suggested kind" in page
     agora.post("/agents/1/messages", data={"text": "We open at nine", "as_member": "2"})
     assert store.messages(1)[-2]["text"].startswith("(Written by the person, as Lawyer)")
-    agora.post("/visuals/agent/1/ask", data={"text": "A flowchart of the booking"})
-    assert visuals.stored("agent", 1)[0]["source"] == "You asked"
+    agora.quiet()
+    agora.post("/agents/1/messages", data={"ask_diagram": "A flowchart of the booking"})
+    assert "Draw a diagram: A flowchart of the booking" in [m["text"] for m in store.messages(1)]     # a message to it: it draws it and sees it
 
 
 @req("G-09", "G-10", "G-11")
@@ -116,18 +117,6 @@ def test_G12_pause_stop_resume_and_delete_one_agent_alone(agora):
     assert store.get_agent(two["id"])["run"] == "Running"
     agora.post(f"/delete/agent/{one['id']}", data={"confirm": "yes"})
     assert store.get_agent(one["id"]) is None and store.get_agent(two["id"])
-
-
-@req("G-13")
-def test_G13_setup_shows_the_prompt_and_a_change_goes_as_a_message(agora):
-    from agora import store
-    start(agora)
-    page = agora.get("/agents/1").text
-    assert ">Instructions</label>" in page and "You are an agent in the first step" in page
-    agora.post("/agents/1/prompt", data={"prompt": "Be very brief."})
-    agora.quiet()
-    assert store.get_agent(1)["prompt"] == "Be very brief."
-    assert "I changed your instructions. From now on:\n\nBe very brief." in [m["text"] for m in store.messages(1)]
 
 
 @req("G-14")

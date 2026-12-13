@@ -6,7 +6,12 @@
 
 <div class="agent">
   <section class="slab card talk">
-    <h2 class="small">Conversation</h2>
+    {% if full %}
+    <nav class="tabs" aria-label="Views of {{ agent.name }}"><a href="/agents/{{ agent.id }}" class="{{ 'on' if view != 'prompt' }}" {{ 'aria-current=page' if view != "prompt" }}>Conversation</a><a href="/agents/{{ agent.id }}?view=prompt" class="{{ 'on' if view == 'prompt' }}" {{ 'aria-current=page' if view == "prompt" }}>Full prompt</a></nav>
+    {% else %}<h2 class="small">Conversation</h2>{% endif %}
+    {% if view == "prompt" and full %}
+    {% include "_full_prompt.html" %}
+    {% else %}
     <div id="live" data-events="/projects/{{ project.id }}/events" data-refresh="{{ request.url.path }}?part=live">
       {% include "_agent_live.html" %}
     </div>
@@ -14,6 +19,7 @@
     {% with draft = agent.draft, suggested = false %}{% include "_compose_box.html" %}{% endwith %}
     {% else %}
     <p class="note">{{ "The understanding is confirmed." if agent.step_state == "Confirmed" else "The step is finished." }} This conversation is closed.</p>
+    {% endif %}
     {% endif %}
   </section>
 
@@ -45,14 +51,15 @@
   </details>
   <details class="slab card idset">
     <summary><svg class="ic"><use href="#i-pen"/></svg>Setup</summary>
+    {% if sent %}
     <form class="form flat" method="post" action="/agents/{{ agent.id }}/prompt">
       <label for="ag-prompt">Instructions</label>
       <textarea id="ag-prompt" name="prompt" rows="10">{{ prompt }}</textarea>
-      {% if sent %}<p class="note">Its own instructions. Its brief from the council is always added after them.</p>
+      <p class="note">Its own instructions. Its brief from the council is always added after them.</p>
       <p><a class="btn small ghost" href="/councils/{{ council.id }}?view=members&seat={{ agent.id }}&tab=all">Full prompt</a></p>
-      {% else %}<p class="note">A change is sent to {{ agent.name }} as a new message.</p>{% endif %}
       <p class="go"><button class="btn small">Save and send</button></p>
     </form>
+    {% endif %}
     <p class="grp">Material</p>
     <ul class="given">{% for g in given %}<li><a href="{{ '/projects/' ~ project.id ~ '/open/' ~ g.target if g.kind == 'file' else g.target }}">{{ g.name }}</a></li>
       {% else %}<li class="mut">The idea and the conversation only.</li>{% endfor %}</ul>

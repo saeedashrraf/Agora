@@ -28,6 +28,9 @@ class Reply:
     looked_up: list[dict] = field(default_factory=list)  # {kind, label, target}
     form: dict | None = None  # the filled-in form, when one was asked for and the provider held the model to it
     session: str | None = None  # the provider's id to continue this conversation from, when a session was asked for
+    thinking: str = ""        # the model's thinking in this turn, as the provider shows it
+    steps: list[dict] = field(default_factory=list)  # {tool, input, result}: what it did inside the turn
+    point: str | None = None  # the last entry of this turn in its session: its memory can go back to here
 
     @property
     def tokens(self) -> int:
@@ -306,17 +309,24 @@ class StandIn:
     sessions = True
     kept: dict[str, list[dict]] = {}       # its sessions, by id
     sent: list[int] = []                   # how many messages each session call carried, for the tests
+    held_last: list[dict] = []             # what it remembered in its last session call, for the tests
 
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
                        look: bool = False, work: bool = False, form: dict | None = None,
-                       session: dict | None = None) -> Reply:
+                       session: dict | None = None, allow: list[str] | None = None) -> Reply:
         if session is not None:                             # a session of its own: it keeps what it was sent, as a provider would
             if "[no session]" in system:
                 raise ProviderError("The stand-in was asked to refuse sessions.")
             if session.get("id") and session["id"] not in self.kept:
                 raise ProviderError("The stand-in has no such session.")
-            held = self.kept.get(session.get("id"), []) + messages
+            held = list(self.kept.get(session.get("id"), []))
+            if session.get("at"):                           # memory as it was at that point, and nothing after it
+                at = int(str(session["at"]).rsplit("@", 1)[1])
+                if at > len(held):
+                    raise ProviderError("The stand-in has no such point.")
+                held = held[:at]
+            held += messages
             self.sent.append(len(messages))
             reply = await self._plain(system, held, model, effort, folder, look, work, form)
             before = _count(system, held[:-len(messages)]) if session.get("id") else 0
@@ -324,6 +334,8 @@ class StandIn:
             reply.cache_read, reply.tokens_in = before, reply.tokens_in - before
             reply.session = f"stand-in-{len(self.kept) + 1}"
             self.kept[reply.session] = held + [{"sender": "agent", "text": reply.text}]
+            reply.point = f"{reply.session}@{len(self.kept[reply.session])}"
+            StandIn.held_last = self.kept[reply.session]    # what it remembered in its last turn, for the tests
             return reply
         return await self._plain(system, messages, model, effort, folder, look, work, form)
 
@@ -377,7 +389,9 @@ class StandIn:
             for path in re.findall(r"^- (material/\S+)", messages[0]["text"], re.M):
                 looked_up.append({"kind": "file", "label": path, "target": path})
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4,
-                     looked_up=looked_up)
+                     looked_up=looked_up, thinking="The stand-in does not think. It reads the idea and the last reply.",
+                     steps=[{"tool": "Read", "input": item["target"], "result": "(the stand-in does not read files)"}
+                            for item in looked_up])
 
 
 def _count(system: str, messages: list[dict]) -> int:
@@ -393,47 +407,68 @@ class ClaudePlan:
 
     name = "claude-plan"
     sessions = True                        # it can continue a conversation it already has
+    points = True                          # it can go back to its memory at an earlier turn
+    thinks = True                          # it asks for the model's thinking; off once Claude Code refuses it
 
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
                        look: bool = False, work: bool = False, form: dict | None = None,
-                       session: dict | None = None) -> Reply:
+                       session: dict | None = None, allow: list[str] | None = None) -> Reply:
         try:
-            from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, HookMatcher,
-                                          ResultMessage, TextBlock, ToolUseBlock, query)
+            from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, HookMatcher, ResultMessage,
+                                          TextBlock, ThinkingBlock, ToolResultBlock, ToolUseBlock, UserMessage, query)
         except ImportError as error:
             raise ProviderError(
                 "The Claude Agent SDK is not installed. Run: pip install claude-agent-sdk"
             ) from error
 
         look = look or work
+        tools = WORK_TOOLS if work else LOOK_TOOLS if look else []
+        if allow is not None:                                # the permissions the owner set in the full prompt
+            tools = [t for t in WORK_TOOLS if t in allow]
+            look, work = bool(tools), any(t in tools for t in ("Write", "Edit", "MultiEdit", "Bash", "PowerShell"))
+        at = session.get("at") if session else None
         options = ClaudeAgentOptions(
             system_prompt=system,
             model=model,
             effort=effort or None,
+            # its thinking is shown under its answer, in the short form Claude gives
+            thinking={"type": "adaptive", "display": "summarized"} if effort and ClaudePlan.thinks else None,
             # with a form, Claude hands its answer in through a tool call of its own, which takes turns
             max_turns=40 if work else 12 if look else 4 if form else 1,
             output_format={"type": "json_schema", "schema": form} if form else None,
             resume=session["id"] if session and session.get("id") else None,     # its session, kept on this computer
-            allowed_tools=WORK_TOOLS if work else LOOK_TOOLS if look else [],
-            disallowed_tools=[t for t in NO_TOOLS if not (work and t in WORK_TOOLS)],
+            resume_session_at=at,                            # its memory as it was at that point, nothing after it
+            fork_session=bool(at),                           # the session it goes back in stays as it was
+            allowed_tools=tools,
+            disallowed_tools=[t for t in NO_TOOLS if t not in tools],
             cwd=folder if look and folder else None,
             hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit|MultiEdit|NotebookEdit",
                                               hooks=[_inside(folder)])]} if work and folder else None,
         )
-        texts, looked_up, reply = [], [], Reply(text="")
+        texts, looked_up, reply, thought, steps, used = [], [], Reply(text=""), [], [], {}
         try:
             async for message in query(prompt=_news(messages) if options.resume else
                                        _as_one_prompt(messages, prompts.mode_of(system) not in ("member", "moderator")), options=options):
+                if getattr(message, "uuid", None) and isinstance(message, (AssistantMessage, UserMessage)):
+                    reply.point = message.uuid                # the last entry of this turn so far
                 if isinstance(message, AssistantMessage):
                     said = [b.text for b in message.content if isinstance(b, TextBlock)]
                     if said:
                         texts.append("".join(said))
                     for block in message.content:
+                        if isinstance(block, ThinkingBlock) and block.thinking.strip():
+                            thought.append(block.thinking.strip())
                         if isinstance(block, ToolUseBlock):
+                            used[block.id] = {"tool": block.name, "input": _given(block.input), "result": ""}
+                            steps.append(used[block.id])
                             item = _looked_up(block.name, block.input or {}, folder)
                             if item and item not in looked_up:
                                 looked_up.append(item)
+                elif isinstance(message, UserMessage) and isinstance(message.content, list):
+                    for block in message.content:
+                        if isinstance(block, ToolResultBlock) and block.tool_use_id in used:
+                            used[block.tool_use_id]["result"] = _result(block.content)
                 elif isinstance(message, ResultMessage):
                     usage = message.usage or {}
                     reply.tokens_in = int(usage.get("input_tokens", 0))
@@ -446,12 +481,34 @@ class ClaudePlan:
                     if form and not message.is_error and isinstance(message.structured_output, dict):
                         reply.form = message.structured_output
         except Exception as error:  # the SDK raises several kinds; all mean "no answer"
+            if ClaudePlan.thinks and effort and "thinking" in str(error).lower():
+                ClaudePlan.thinks = False                    # this Claude Code cannot show thinking: ask again without
+                return await self.complete(system, messages, model, effort, folder, look, work, form, session, allow)
             raise ProviderError(f"Claude did not answer: {error}") from error
         if not texts and not reply.form:
             raise ProviderError("Claude returned no text.")
+        reply.thinking = "\n\n".join(thought)
+        reply.steps = steps
         reply.text = texts[-1] if texts else json.dumps(reply.form)          # its last words; earlier ones were said while looking
         reply.looked_up = looked_up
         return reply
+
+
+def _given(given) -> str:
+    """What a tool was given, as one short text."""
+    given = given or {}
+    for key in ("file_path", "path", "pattern", "query", "url", "command"):
+        if given.get(key):
+            return str(given[key])
+    return json.dumps(given)[:500]
+
+
+def _result(content, most: int = 20000) -> str:
+    """What came back from a tool, as text, cut at `most` letters."""
+    if isinstance(content, list):
+        content = "\n".join(str(c.get("text", "")) if isinstance(c, dict) else str(c) for c in content)
+    text = str(content or "")
+    return text if len(text) <= most else text[:most] + f"\n… ({len(text) - most} more letters not kept)"
 
 
 def _news(messages: list[dict]) -> str:
@@ -507,7 +564,8 @@ def _as_one_prompt(messages: list[dict], json_only: bool = True) -> str:
     if len(messages) == 1:
         return messages[0]["text"]
     who = {"owner": "The person", "agent": "You"}
-    earlier = "\n\n".join(f"{who[m['sender']]} said:\n{m['text']}" for m in messages[:-1])
+    earlier = "\n\n".join(m["text"] if m["sender"] == "context" else f"{who[m['sender']]} said:\n{m['text']}"
+                          for m in messages[:-1])      # "context": the owner's own version of what came before
     return (f"The conversation so far:\n\n{earlier}\n\n"
             f"The person now says:\n{messages[-1]['text']}" +
             ("\n\nAnswer as your instructions say, in JSON only." if json_only else ""))
@@ -587,7 +645,7 @@ class KeyProvider:
 
     async def complete(self, system: str, messages: list[dict], model: str, effort: str | None = None,
                        folder: str | None = None, look: bool = False, work: bool = False, form: dict | None = None,
-                       session: dict | None = None) -> Reply:
+                       session: dict | None = None, allow: list[str] | None = None) -> Reply:
         model_id = model.split("/", 1)[1]
         if session is not None:
             return await (self._openai_session if self.name == "openai" else self._gemini_session)(

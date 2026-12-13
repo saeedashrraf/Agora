@@ -385,11 +385,57 @@ def _agent_context(agent_id: int) -> dict:
 
 
 @app.get("/agents/{agent_id}", response_class=HTMLResponse)
-def agent(request: Request, agent_id: int, part: str = ""):
+def agent(request: Request, agent_id: int, part: str = "", view: str = ""):
     found = store.get_agent(agent_id)
     if found and found["mode"] in ("member", "moderator") and not part:     # a council's member is looked at in its council
         return RedirectResponse(f"/councils/{found['council_id']}?view=members&seat={agent_id}", status_code=303)
-    return _framed(request, "agent.html", "_agent_live.html", part, _agent_context(agent_id))
+    context = _agent_context(agent_id)
+    context.update(view=view, full=_full_prompt(context["agent"], context["messages"]))
+    return _framed(request, "agent.html", "_agent_live.html", part, context)
+
+
+def _full_prompt(agent: dict, messages: list[dict]) -> dict | None:
+    """The parts of the agent's full prompt, as the Full prompt tab shows them. A
+    council's member has its own, in its council."""
+    if agent["mode"] in ("member", "moderator"):
+        return None
+    from . import context as full
+    usual = runner._tools(dict(agent, tools=None))
+    return {"instructions": runner._instructions(agent), "own_prompt": bool(agent.get("prompt")),
+            "permissions": full.permissions(full.tools_of(agent, usual)), "own_tools": agent.get("tools") is not None,
+            "messages": full.messages_text(agent, messages), "edited": bool(agent.get("context"))}
+
+
+@app.post("/agents/{agent_id}/full-prompt")
+async def save_full_prompt(agent_id: int, prompt: str = Form(""), perm: list[str] = Form(default=[]),
+                           messages: str = Form(""), shown: str = Form(""), reset: str = Form("")):
+    """The owner's edit of an agent's full prompt. It is used from the agent's
+    next turn; nothing already sent changes."""
+    from . import context as full, sessions
+    agent = store.get_agent(agent_id)
+    if not agent or agent["mode"] in ("member", "moderator"):
+        raise HTTPException(404, "There is no such agent.")
+    norm = lambda t: str(t or "").replace("\r\n", "\n").strip()
+    if reset:
+        own_prompt, tools, edited = None, None, None
+    else:
+        own_prompt = norm(prompt) if norm(prompt) and norm(prompt) != norm(runner.default_prompt(agent)) else None
+        usual = full.usual_tools(runner._tools(dict(agent, tools=None)))
+        same = {p["key"] for p in full.permissions(usual) if p["on"]} == set(perm)
+        tools = None if same else full.tools_from(perm)     # the usual permissions are not kept as the owner's own
+        edited = agent.get("context")
+        if norm(messages) != norm(shown):                  # the messages were changed: a fresh start from this text
+            edited = norm(messages)
+    history = store.messages(agent_id)
+    upto = (agent.get("context_upto") if edited == agent.get("context") else None) or (history[-1]["id"] if history else 0)
+    from .db import connect
+    with connect() as con:
+        con.execute("update agents set prompt = ? where id = ?", (own_prompt, agent_id))
+    store.set_full_prompt(agent_id, tools, edited, upto)
+    if edited != agent.get("context"):
+        sessions.drop(agent_id)                            # its next turn starts from the edited text
+    runner.tell(agent["project_id"])
+    return RedirectResponse(f"/agents/{agent_id}?view=prompt", status_code=303)
 
 
 def _open_agent(agent_id: int) -> dict:

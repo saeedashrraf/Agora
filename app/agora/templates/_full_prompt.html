@@ -1,0 +1,16 @@
+{# An agent's full prompt: everything it is given on its next turn, each part editable. #}
+<form class="form flat fullprompt" method="post" action="/agents/{{ agent.id }}/full-prompt">
+  <p class="note">Everything {{ agent.name }} is given with your next message. A change is used from your next message; nothing already sent changes.</p>
+  <label for="fp-prompt">Instructions</label>
+  <textarea id="fp-prompt" name="prompt" rows="12">{{ full.instructions }}</textarea>
+  <fieldset class="perms"><legend>Permissions</legend>
+    {% for p in full.permissions %}<label class="opt"><input type="checkbox" name="perm" value="{{ p.key }}" {{ "checked" if p.on }}> {{ p.label }}</label>{% endfor %}
+    <p class="note">In the project folder only.</p>
+  </fieldset>
+  <label for="fp-messages">Messages</label>
+  <textarea id="fp-messages" name="messages" rows="20">{{ full.messages }}</textarea>
+  <input type="hidden" name="shown" value="{{ full.messages }}">
+  <p class="note">{% if full.edited %}Your edit of the messages, then what came after it.{% else %}As they happened: each of its turns holds what it did inside the turn, then its answer.{% endif %}</p>
+  <p class="go"><button class="btn pri small">Save</button>{% if full.edited or full.own_tools or full.own_prompt %}
+    <button class="btn small ghost" name="reset" value="1">Reset</button>{% endif %}</p>
+</form>

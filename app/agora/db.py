@@ -381,6 +381,15 @@ ADDED_COLUMNS = [
     ("talk", "to_members", "text"),            # JSON: the members an owner's message is for; null = all
     # slice 13: which provider a stored price or model belongs to
     ("prices", "provider", "text"),
+    # an agent's turn: its thinking, what it did inside the turn, and where its memory stood after it
+    ("messages", "thinking", "text"),          # the model's thinking, as the provider shows it
+    ("messages", "steps", "text"),             # JSON list: each tool it used, what it gave, and what came back
+    ("messages", "session", "text"),           # the provider's session after this turn
+    ("messages", "point", "text"),             # the last entry of this turn in that session: memory goes back to here
+    # the owner's edit of an agent's full prompt
+    ("agents", "tools", "text"),               # JSON: the permissions the owner set; null = the usual ones
+    ("agents", "context", "text"),             # the messages as the owner edited them; null = as they happened
+    ("agents", "context_upto", "integer"),     # the last message that edit covers
 ]
 
 

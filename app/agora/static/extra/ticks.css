@@ -8,3 +8,7 @@
 .pickhint { margin: 6px 0 0; }
 .files { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin: 6px 0 0; font-size: 13px; }
 .filechip { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; text-decoration: none; }
+@media (max-width: 860px) {
+  .marks.pickable li .pick { grid-column: 1; grid-row: 1 / span 2; }
+  .marks.pickable li .t { grid-column: 2; }
+}

@@ -1,0 +1,10 @@
+/* The agent's full prompt, and its thinking under each answer. */
+.fullprompt textarea { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; line-height: 1.5; width: 100%; }
+.fullprompt .perms { border: 0; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.fullprompt .perms legend { font-weight: 700; margin-bottom: 4px; }
+.fullprompt .perms .note { flex-basis: 100%; margin: 0; }
+details.think { margin-top: 6px; }
+details.think > summary { cursor: pointer; font-size: 13px; color: var(--quiet); }
+details.think .md { font-size: 13.5px; color: var(--quiet); border-left: 2px solid var(--quiet); padding-left: 10px; margin-top: 4px; }
+.fullprompt .perms label.opt { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; width: auto; margin: 0; }
+.fullprompt .perms label.opt input { width: auto; margin: 0; }

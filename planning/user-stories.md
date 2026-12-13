@@ -448,6 +448,19 @@ Each was merged into a screen that already exists; no screen was added.
 | Agora itself runs every council's rounds, the same way, and is shown as Agora: all members write at the same time, Agora collects their questions (at most two per member per round) and the owner answers, the turns are posted in the speaking order, and the next round starts. When no member has anything to add, the rounds stop and wait for the owner, who goes on or ends the discussion; only then does Agora suggest the result. The ways come from a library (C9); the summarizer is a seat the owner can remove (C8). | C8, C10, C12, C28, C29 |
 | Every question a member asks is kept for good with its project, council and role, also when these are deleted. The owner's marks (necessary or unnecessary, with a reason) are shown to members of all projects as examples. | C28 |
 
+## Decided by the person on the Listener's chat (2026-12-13)
+
+From a run on a real project. The discussion is in [ux/discussion.md](../ux/discussion.md) and in the chat of that day.
+
+| Decision | Stories | Requirements |
+|---|---|---|
+| One message box. Ticking a line of the say-back adds it to the box with a comment under it; one Send carries my own text and every comment. Expand stays, for the ticked lines. | U6, U7, U10 | G-04 |
+| An assumption or flag I settled is removed: the agent lists only what is still open. | U3, U6 | G-22 |
+| Diagrams live in the chat. Either side can put one in any message, both see it, and it is drawn with zoom and move. Asking for a diagram is a message to the agent. Files attached to a message are shown in it, and the agent reads them. | U2, U9, U11 | G-08, G-18, G-22, G-23 |
+| The agent's thinking is shown under its answer. | D19 | G-20 |
+| A Full prompt tab beside Conversation shows everything the agent has: instructions, permissions, and each message, with what it did inside each turn. Every part can be edited. An edit is used from the next message and changes nothing already sent. | C5, U8 | G-13 |
+| Restoring at message 3 takes the agent's memory back to what it was at message 2, which holds message 1: nothing after is seen, only the past. The same holds for an edit. | D22, U8, U18 | G-21 |
+
 ## Settled by the agent from the features' own words
 
 The person said these were bookkeeping, not product questions. The person can overrule any of them.

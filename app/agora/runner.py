@@ -13,7 +13,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from . import config, councils, prompts, providers, repo, say_back, sessions, steps, store, work
+from . import config, context, councils, prompts, providers, repo, say_back, sessions, steps, store, work
 from . import ways as discussing
 
 _turns: dict[int, asyncio.Task] = {}
@@ -105,8 +105,12 @@ def _tools(agent: dict) -> dict:
     mode = agent["mode"]
     if mode in ("understand", "plan", "join") or \
             (mode == "work" and (work.subtask(agent["subtask_id"]) or {}).get("state") == "Working"):
-        return {"work": True}
-    return {"look": mode in ("work", "check", "whole")}
+        usual = {"work": True}
+    else:
+        usual = {"look": mode in ("work", "check", "whole")}
+    if agent.get("tools") is not None:                    # the permissions the owner set in its full prompt
+        return dict(usual, allow=json.loads(agent["tools"]))
+    return usual
 
 
 async def say(agent: dict, system: str, messages: list[dict], conversation_id: int = 0, epoch: int = 0,
@@ -124,29 +128,50 @@ async def say(agent: dict, system: str, messages: list[dict], conversation_id: i
             except providers.ProviderError:
                 pass
         return await provider.complete(system, given, model, agent["effort"], **how, **more)
+    # a fresh start is given the owner's edit of the messages, if any, and each turn with what it did inside it
+    fresh = context.for_fresh(agent, messages) if not conversation_id else messages
     if agent["mode"] not in sessions.KEEP or not getattr(provider, "sessions", False) or provider.name in sessions.OFF:
-        return await ask(messages)
+        return await ask(fresh)
     record = len(messages) - tail
     where = (agent["id"], conversation_id, provider.name)
     session, new = sessions.plan(*where, system, model, messages[:record], epoch, need_new=not tail)
+    at = None
+    if not session and not conversation_id and getattr(provider, "points", False):
+        back = _point(agent, messages[:record])       # after a Restore or an Edit: its memory as it was then
+        if back:
+            session, at, i = back
+            new = [m for m in messages[i + 1:record] if m["sender"] != "agent"]
     continued = bool(session)
     try:
         try:
-            reply = await ask(new + messages[record:] if session else messages, session={"id": session})
+            reply = await ask(new + messages[record:] if session else fresh, session={"id": session, "at": at})
         except providers.ProviderError:
             if not session:
                 raise
             sessions.drop(agent["id"], conversation_id)    # it could not be continued: a fresh one, from the record
             continued = False
-            reply = await ask(messages, session={"id": None})
+            reply = await ask(fresh, session={"id": None})
     except providers.ProviderError as error:              # no session at all with this provider: as before, and not tried again
-        reply = await ask(messages)
+        reply = await ask(fresh)
         sessions.OFF[provider.name] = str(error)
         return reply
     sessions.keep(*where, reply.session, system, model, messages[:record], record, epoch)
     reply.kept = "continued" if session and continued else "fresh"      # shown with what the turn cost
     reply.carried = len(new) + tail if session and continued else len(messages)
     return reply
+
+
+def _point(agent: dict, messages: list[dict]) -> tuple[str, str, int] | None:
+    """The agent's last turn in these messages whose memory can be gone back to:
+    its session, the point in it, and where that turn is. None when there is
+    none, or when the owner's edit of the messages came after it."""
+    for i in range(len(messages) - 1, -1, -1):
+        m = messages[i]
+        if m["sender"] == "agent" and m.get("session") and m.get("point"):
+            if agent.get("context") and m["id"] <= (agent.get("context_upto") or 0):
+                return None
+            return m["session"], m["point"], i
+    return None
 
 
 async def _work(agent_id: int) -> None:
@@ -171,6 +196,7 @@ async def _answered(agent: dict, reply) -> None:
     kind = "expand" if said and said.expanded is not None else "say"
     message_id = store.add_message(agent_id, "agent", reply.text, kind=kind,   # stored unchanged
                                    looked_up=reply.looked_up)
+    store.set_turn(message_id, reply.thinking, reply.steps, reply.session, reply.point)
     store.add_spend(agent_id, reply)
     store.link_calls(agent_id, message_id=message_id)
     if any(item["kind"] in ("wrote", "ran") for item in reply.looked_up):
