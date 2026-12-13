@@ -62,11 +62,36 @@ def save_proposal(agent_id: int, text: str) -> bool:
     return True
 
 
-def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]:
+def _who(text) -> str:
+    return " ".join(str(text or "").split())[:60]
+
+
+def laid_out(task: dict) -> dict:
+    """A planned task with every subtask spelled out: who works on it, an agent
+    or a council, by what name, and what it comes after. A task with no
+    subtasks is worked on directly, as one subtask of its own name. Older
+    plans gave only counts of agents and councils, and are read too."""
+    council_task = task.get("by") == "council" or (not task.get("by") and task.get("councils") and not task.get("agents"))
+    subs = [dict(s) for s in task.get("subtasks") or []]
+    direct = not subs
+    if direct:
+        subs = [{"name": task["name"], "success": task.get("end", ""), "checks": [], "requirements": [],
+                 "by": "council" if council_task else task.get("by"), "who": task.get("who") or task.get("council") or task.get("agent")}]
+    names = [s["name"] for s in subs]
+    for sub in subs:
+        sub["by"] = "council" if sub.get("by") == "council" or (sub.get("by") not in ("agent", "agents") and council_task) else "agent"
+        sub["who"] = _who(sub.get("who") or sub.get("agent") or (task.get("council") if sub["by"] == "council" else ""))
+        sub["after"] = [a for a in sub.get("after") or [] if a in names and a != sub["name"]]
+    return dict(task, subtasks=subs, direct=direct, after=list(task.get("after") or []))
+
+
+def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> tuple[list[int], list[int]]:
     """The owner agrees the proposed plan, with the success lines as edited and
-    the checks chosen. Creates the tasks, their subtasks and one agent for each
-    subtask, which first says its subtask back. With more than one work task,
-    Join the parts and Check the whole are added. Returns the new agents."""
+    the checks chosen. Every task of the plan is listed; only the tasks and
+    subtasks that come after no other start. A subtask is worked on by an
+    agent, which first says it back, or by a council. With more than one work
+    task, Join the parts and Check the whole are added. Returns the new agents,
+    and the subtasks that need their council."""
     with connect() as con:
         step = dict(con.execute("select * from steps where id = ?", (step_id,)).fetchone())
     plan = proposed_of(step)
@@ -74,9 +99,8 @@ def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]
         raise ValueError("There is no plan waiting for you.")
     plan["success"] = [s.strip() for s in success if s.strip()]
     plan["checks"] = [dict(c, chosen=i in chosen) for i, c in enumerate(plan.get("checks", []))]
-    project = store.get_project(step["project_id"])
     had = {t["name"] for t in (plan_of(step) or {}).get("tasks", [])}
-    started, later_tasks = [], []
+    names = {t["name"] for t in plan.get("tasks", [])}
     with connect() as con:
         position = con.execute("select coalesce(max(position), 0) from tasks where step_id = ?",
                                (step_id,)).fetchone()[0]
@@ -84,13 +108,10 @@ def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]
             if task["name"] in had:
                 continue          # a change adds what is new and keeps what is there
             position += 1
-            task_id = con.execute("insert into tasks (step_id, position, name, goal, state, kind)"
-                                  " values (?, ?, ?, ?, 'Running', 'work')",
-                                  (step_id, position, task["name"], task.get("end", ""))).lastrowid
-            if con.execute("select 1 from tasks where step_id = ? and kind = 'work' and state = 'Done'", (step_id,)).fetchone():
-                later_tasks.append((task_id, task["name"]))      # it follows confirmed tasks: it gets a handover of its own
-            for n, sub in enumerate(task.get("subtasks", []), 1):
-                started.append(add_subtask(con, task_id, n, sub, project))
+            after = [a for a in task.get("after") or [] if a in names and a != task["name"]]
+            con.execute("insert into tasks (step_id, position, name, goal, state, kind, after, planned)"
+                        " values (?, ?, ?, ?, 'Not started', 'work', ?, ?)",
+                        (step_id, position, task["name"], task.get("end", ""), json.dumps(after), json.dumps(laid_out(task))))
         work = con.execute("select count(*) from tasks where step_id = ? and kind = 'work'", (step_id,)).fetchone()[0]
         kinds = {r[0] for r in con.execute("select kind from tasks where step_id = ?", (step_id,))}
         if work > 1 and "join" not in kinds:
@@ -104,10 +125,109 @@ def agree_plan(step_id: int, success: list[str], chosen: list[int]) -> list[int]
                     (step_id,))
         con.execute("update agents set state = 'Done' where task_id in"
                     " (select id from tasks where step_id = ? and kind = 'plan')", (step_id,))
-    from . import herald
-    for task_id, name in later_tasks:
-        herald.ask(step["project_id"], "task", task_id, name)
-    return started
+    return start_ready(step_id)
+
+
+def waits_for(task: dict, done: set[str]) -> list[str]:
+    """The tasks a planned task still waits for."""
+    return [a for a in json.loads(task.get("after") or "[]") if a not in done]
+
+
+def start_ready(step_id: int) -> tuple[list[int], list[int]]:
+    """Start each planned task that waits for no other: its subtasks are listed,
+    and those that come after no other start. A task that follows confirmed
+    tasks gets a handover of its own. Returns the new agents, and the subtasks
+    that need their council."""
+    started, councils = [], []
+    with connect() as con:
+        rows = [dict(r) for r in con.execute("select * from tasks where step_id = ? and kind = 'work' order by position", (step_id,))]
+        project_id = con.execute("select project_id from steps where id = ?", (step_id,)).fetchone()[0]
+    done = {t["name"] for t in rows if t["state"] == "Done"}
+    for row in rows:
+        if row["state"] != "Not started" or not row.get("planned") or waits_for(row, done):
+            continue
+        planned = json.loads(row["planned"])
+        follows = bool(json.loads(row.get("after") or "[]")) or bool(done)
+        with connect() as con:
+            con.execute("update tasks set state = 'Running', planned = null where id = ?", (row["id"],))
+            for n, sub in enumerate(planned.get("subtasks", []), 1):
+                reqs = [{"text": r, "met": False} for r in sub.get("requirements", [])]
+                con.execute("insert into subtasks (task_id, position, name, success, checks, requirements, state, after, by, who, planned)"
+                            " values (?, ?, ?, ?, ?, ?, 'Not started', ?, ?, ?, ?)",
+                            (row["id"], n, sub["name"], sub.get("success", ""), json.dumps(sub.get("checks", [])), json.dumps(reqs),
+                             json.dumps(sub.get("after") or []), sub.get("by") or "agent", sub.get("who") or "", json.dumps(sub)))
+        if follows:                                # it follows confirmed tasks: the Herald writes its handover first
+            from . import herald
+            herald.ask(project_id, "task", row["id"], row["name"])
+        more = start_ready_subtasks(row["id"])
+        started += more[0]
+        councils += more[1]
+    return started, councils
+
+
+def start_ready_subtasks(task_id: int) -> tuple[list[int], list[int]]:
+    """Start each planned subtask of a task that waits for no other: an agent is
+    made for it and says it back first, or it is returned for its council to be
+    made. A subtask that follows accepted ones gets a handover of its own."""
+    started, councils = [], []
+    with connect() as con:
+        rows = [dict(r) for r in con.execute("select * from subtasks where task_id = ? order by position", (task_id,))]
+        project_id = con.execute("select s.project_id from tasks t join steps s on s.id = t.step_id where t.id = ?", (task_id,)).fetchone()[0]
+    project = store.get_project(project_id)
+    accepted = {s["name"] for s in rows if s["state"] == "Accepted"}
+    taken = [s["who"] for s in rows if s["state"] != "Not started" and s["by"] != "council" and s["who"]]
+    for row in rows:
+        if row["state"] != "Not started" or not row.get("planned") or waits_for(row, accepted):
+            continue
+        follows = bool(json.loads(row.get("after") or "[]"))
+        if row["by"] == "council":
+            with connect() as con:
+                con.execute("update subtasks set state = 'Working', planned = null where id = ?", (row["id"],))
+            councils.append(row["id"])
+        else:
+            with connect() as con:
+                started.append(staff_subtask(con, row, project, job_title(row["who"], taken)))
+        if follows:                                # it follows accepted subtasks: the Herald writes its handover first
+            from . import herald
+            herald.ask(project_id, "subtask", row["id"], row["name"])
+    return started, councils
+
+
+def staff_subtask(con, row: dict, project: dict, name: str | None) -> int:
+    """The agent that works on a listed subtask; its first message is the subtask, which it says back."""
+    reqs = json.loads(row["requirements"]) if isinstance(row["requirements"], str) else row["requirements"]
+    checks = json.loads(row["checks"]) if isinstance(row["checks"], str) else row["checks"]
+    count = con.execute("select count(*) from agents a join tasks t on t.id = a.task_id where a.mode != 'herald' and t.step_id ="
+                        " (select step_id from tasks where id = ?)", (row["task_id"],)).fetchone()[0]
+    agent_id = con.execute(
+        "insert into agents (task_id, name, role, model, effort, mode, subtask_id) values (?, ?, ?, ?, ?, 'work', ?)",
+        (row["task_id"], name or f"Worker {count}", f"Works on {row['name']}", project["model"], project["effort"], row["id"])).lastrowid
+    con.execute("update subtasks set agent_id = ?, state = 'Saying back', planned = null where id = ?", (agent_id, row["id"]))
+    sub = {"name": row["name"], "success": row["success"], "checks": checks}
+    con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
+                (agent_id, subtask_message(sub, reqs) + "\n\n" + context_of(row["task_id"])))
+    return agent_id
+
+
+def job_title(given: str | None, taken: list[str]) -> str | None:
+    """The agent's name as the plan gives it, a job title; a second one of the same title gets a number."""
+    title = " ".join(str(given or "").split())[:40]
+    if not title:
+        return None
+    taken.append(title)
+    return title if taken.count(title) == 1 else f"{title} {taken.count(title)}"
+
+
+def council_question(subtask_id: int) -> tuple[int, str, str]:
+    """For a subtask a council works on: its task, what the council is asked, and the name the plan gave it."""
+    with connect() as con:
+        sub = dict(con.execute("select * from subtasks where id = ?", (subtask_id,)).fetchone())
+        task = dict(con.execute("select * from tasks where id = ?", (sub["task_id"],)).fetchone())
+    reqs = [r["text"] for r in json.loads(sub["requirements"] or "[]")]
+    question = f"{sub['name']}. Decide: {sub['success'] or task['goal'] or sub['name']}"
+    if reqs:
+        question += "\n\nIt must hold:\n" + "\n".join(f"- {r}" for r in reqs)
+    return task["id"], question, sub["who"] or ""
 
 
 def add_subtask(con, task_id: int, position: int, sub: dict, project: dict, name: str | None = None) -> int:

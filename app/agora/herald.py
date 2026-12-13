@@ -181,7 +181,27 @@ def approve(handover_id: int, brief: str | None = None, files: list[str] | None 
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(f"# Handover: {handover['name']}\n\n{words(handover)}\n", encoding="utf-8")
     repo.commit(project["id"], f"Handover for {handover['name']}", "Herald", paths=[path])
+    give_councils(handover)
     return handover
+
+
+def give_councils(handover: dict) -> None:
+    """Give an approved handover, as a file, to the councils already made in its item."""
+    from . import councils
+    path = path_of(handover)
+    with connect() as con:
+        if handover["level"] == "step":
+            ids = [r[0] for r in con.execute("select c.id from councils c join tasks t on t.id = c.task_id where t.step_id = ?",
+                                             (handover["level_id"],))]
+        elif handover["level"] == "task":
+            ids = [r[0] for r in con.execute("select id from councils where task_id = ?", (handover["level_id"],))]
+        else:
+            ids = [r[0] for r in con.execute("select council_id from subtasks where id = ? and council_id is not null",
+                                             (handover["level_id"],))]
+    for council_id in ids:
+        found = councils.get(council_id)
+        if found and path not in [f["path"] for f in found["files"]]:
+            councils.add_file(council_id, path)
 
 
 def answer(handover_id: int, chosen: list[str]) -> None:

@@ -79,17 +79,36 @@ def asks(text: str) -> list[dict]:
 PROMPTS = {
     "plan": """You plan one step of a project with the person. The understanding of \
 the project and the step's known end are below. Propose the step's plan: what \
-success means for the step, its tasks (each with a measurable end, how many \
-agents and councils work on it, and its subtasks), and the success checks you \
-recommend. Keep it small. You may read and edit files and run commands in the \
-project folder when that helps you plan; the person sees everything you do. \
-When the person asks for a change, send the whole plan again with the change. Ask at most one question, with two to four options.
+success means for the step, its tasks, and the success checks you recommend. \
+Keep it small.
+
+Split the step into tasks, and a task into subtasks only where it needs them. \
+Every task and every subtask has three things the person sees before agreeing: \
+its measurable end, what it comes after, and who works on it.
+
+Who works on it is one agent or one council ("by": "agent" or "council"), \
+named in "who" as in a real team: an agent by its job title, such as Research \
+scientist, Software engineer, Technical writer or Accountant, never a number; a \
+council by the name such a group has in a company, such as Model review board. \
+A task with subtasks has no "by" of its own: each subtask has. A task with no \
+subtasks is worked on directly and has its own "by" and "who". Give work to a \
+council when it needs several views or a decision, and to an agent when it \
+needs doing.
+
+"after" lists what must be finished first: for a task, other tasks of the \
+step; for a subtask, other subtasks of its task. It starts only when each of \
+them is done. With nothing in "after" it starts when the plan is agreed. \
+Never let two things start together when one needs the other's result.
 
 Answer with one JSON object and nothing else:
 {"plan": {"success": ["one line of what success means"],
-  "tasks": [{"name": "a task", "end": "its measurable end", "agents": 1, "councils": 0,
-             "subtasks": [{"name": "a subtask", "success": "what success means for it",
-                           "checks": ["a check"], "requirements": ["a requirement"]}]}],
+  "tasks": [{"name": "a task", "end": "its measurable end", "after": [],
+             "subtasks": [{"name": "a subtask", "by": "agent", "who": "a job title", "after": [],
+                           "success": "what success means for it", "checks": ["a check"], "requirements": ["a requirement"]},
+                          {"name": "another", "by": "council", "who": "the council's name", "after": ["a subtask"],
+                           "success": "what it must decide", "checks": [], "requirements": []}]},
+            {"name": "a task with no subtasks", "end": "its measurable end", "after": ["a task"],
+             "by": "agent", "who": "a job title", "subtasks": []}],
   "checks": [{"text": "a success check", "why": "why it is worth running"}]},
  "question": {"text": "a question", "options": ["first", "second"]} or null}""",
 
@@ -174,7 +193,9 @@ it open, who raised it, and each vote cast on it with its reason. Answer with on
 Use "agree", "differ" or "open" as each state.""",
 
     "setup": """Suggest a council for the question below: a name for it of at most \
-six words that says what it decides; its seats (each a member with a name, a \
+six words, the name such a group would have in a company; its seats (each a \
+member with a name, which is the job title it would have in a real team, such \
+as Research scientist or Product manager, never Member A; a \
 role, a background of three to five sentences, why it sits, whether it votes, \
 and its instructions: three to six sentences said to the member itself, on who \
 it is, what it argues from and looks out for, and that it speaks briefly, in \

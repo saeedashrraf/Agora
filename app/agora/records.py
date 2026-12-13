@@ -96,6 +96,14 @@ def task_done(task_id: int) -> list[str]:
             agent = store.get_agent(sub["agent_id"])
             name = agent["name"] if agent else "The agent"
             discussion += [f"## {sub['name']}: {name}", ""] + _said(sub["agent_id"], name)
+    from . import councils
+    with connect() as con:
+        held = [r[0] for r in con.execute("select id from councils where task_id = ? and confirmed = 1 order by id", (task_id,))]
+    for council_id in held:                              # what its councils decided, each with its own result file
+        council = councils.get(council_id)
+        result += [f"## {council['name']}", ""]
+        result += [f"- {p.get('decided') or 'Accepted'}: {p.get('text')}" for p in council.get("outcome") or []]
+        result += ["", f"More: {council_paths(council)[0]}", ""]
     stem = task_paths(task_id)[0][:-len("-result.md")]
     return _write(project, stem, result, discussion, f"Confirm {row['name']}")
 

@@ -2,6 +2,7 @@
 
 from urllib.parse import quote
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -27,6 +28,8 @@ templates.env.globals["extra_css"] = [n for n in EXTRA if n.endswith(".css")]
 templates.env.globals["extra_js"] = [n for n in EXTRA if n.endswith(".js")]
 templates.env.globals["version"] = _hashlib.sha1(b"".join(
     (HERE / "static" / name).read_bytes() for name in ("agora.css", "agora.js", *("extra/" + n for n in EXTRA)))).hexdigest()[:10]
+templates.env.filters["from_json"] = lambda text: json.loads(text or "[]")
+templates.env.filters["laid_out"] = lambda task: __import__("agora.steps", fromlist=["x"]).laid_out(task)
 templates.env.globals["paths_of"] = lambda project_id: past.project_paths(project_id)
 templates.env.filters["soft"] = lambda path: Markup("/<wbr>").join(str(path).split("/"))     # a long path breaks after a folder
 templates.env.filters["bare"] = lambda name: str(name or "").removeprefix("Council: ")     # in a list of councils the lead-in only repeats

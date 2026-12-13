@@ -46,7 +46,7 @@ Answer with one JSON object and nothing else, in this form:
  "diagram": "Mermaid source, or null",
  "question": {{"text": "one question", "options": ["first", "second"]}},
  "request": {{"job": "what the new agent would do", "reason": "why it is needed",
-   "name": "a short name", "role": "its role in one line",
+   "name": "the job title it would have in a real team", "role": "its role in one line",
    "background": "three to five sentences: experience, what it knows well, how it looks at problems",
    "model": "a model id from the list", "effort": "one of that model's levels"}}}}
 

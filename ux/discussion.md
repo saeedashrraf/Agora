@@ -48,3 +48,5 @@ The agent proposed two first problems: a map of the screens and their duplicates
 ## Standing instruction
 
 Every text the agent writes, in its replies and in Agora, follows the glossary (`app/agora/glossary.md`).
+
+A change is fitted into an existing story or requirement first; a new one is added only when nothing fits. Every change to a story or a requirement is shown to the person as before and after, and written in only once approved. The glossary is followed, not changed.

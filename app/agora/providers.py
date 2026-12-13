@@ -217,6 +217,20 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
             keep = [p for p, title in listed if not chosen or title in chosen.group(1)]
             answer = {"brief": f"Earlier work is done: {len(listed)} result file{'s' if len(listed) != 1 else ''}. "
                                "This is a stand-in, so the brief is canned.", "files": keep[-3:], "question": None}
+    elif mode == "plan" and "[ordered]" in first:          # a plan with an order, a council and job titles
+        answer = {"plan": {
+            "success": ["The study names one model."],
+            "tasks": [{"name": "Survey", "end": "Five models are listed and scored.", "after": [],
+                       "subtasks": [{"name": "List the models", "by": "agent", "who": "Research scientist", "after": [],
+                                     "success": "Five are listed.", "checks": [], "requirements": ["Each has a source"]},
+                                    {"name": "Score the models", "by": "agent", "who": "Research scientist", "after": ["List the models"],
+                                     "success": "Each is scored.", "checks": [], "requirements": ["Same criteria for all"]}]},
+                      {"name": "Pick the model", "end": "One model is chosen, with a backup.", "after": [],
+                       "by": "council", "who": "Model review board", "subtasks": []},
+                      {"name": "Write-up", "end": "One page a reader can act on.", "after": ["Survey", "Pick the model"],
+                       "subtasks": [{"name": "Write the page", "by": "agent", "who": "Technical writer", "after": [],
+                                     "success": "It names the model.", "checks": [], "requirements": ["Lists open risks"]}]}],
+            "checks": []}, "question": None}
     elif mode == "plan":
         changed = [m["text"] for m in messages[1:] if m["sender"] == "owner"]
         answer = {"plan": {

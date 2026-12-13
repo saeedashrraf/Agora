@@ -409,6 +409,14 @@ ADDED_COLUMNS = [
     ("agents", "context", "text"),             # the messages as the owner edited them; null = as they happened
     ("agents", "context_upto", "integer"),     # the last message that edit covers
     ("messages", "handover_id", "integer"),    # the handover a message of the Herald's belongs to
+    # the plan's order and who works on a task
+    ("tasks", "after", "text"),                # JSON list: the tasks this one comes after; it starts when each is confirmed
+    ("tasks", "by", "text"),                   # agents, or council: a council works on the task and decides
+    ("tasks", "planned", "text"),              # JSON: the task as the plan has it, kept until the task starts
+    ("subtasks", "after", "text"),             # JSON list: the subtasks of its task this one comes after
+    ("subtasks", "by", "text"),                # agent or council
+    ("subtasks", "who", "text"),               # the job title of its agent, or its council's name
+    ("subtasks", "planned", "text"),           # JSON: the subtask as the plan has it, kept until it starts
 ]
 
 

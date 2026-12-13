@@ -133,7 +133,7 @@ flowchart TD
 | D11 | 3.4 | Pause, stop, or resume a council, so a council going wrong costs nothing more while I look. Pausing its step or task pauses it too. |
 | D12 | 3.4 | Edit a council's inputs, so it works from the right material. |
 | D13 | 3.4 | Restore a council and all its agents to an earlier point, overwriting or forking, so I can retry from before it went wrong. |
-| D14 | 3.5 | Agree the plan before work starts: the step split into tasks with measurable ends, with joining the parts and checking the whole among them only when the step has parts to join, and the step's success checks, so nothing runs ahead. |
+| D14 | 3.5 | Agree the plan before work starts: the step split into tasks and subtasks, each with its measurable end, what it comes after and the agent or council that works on it, with joining the parts and checking the whole among them only when the step has parts to join, and the step's success checks, so nothing runs ahead. |
 | D15 | 3.5 | Accept or change which agent or council works on which subtask, or give the subtask to a new agent or a new council, so each has its own part. |
 | D16 | 3.5 | Set a task's own spend limit, and the provider, model, and effort its new agents start with, overriding the step's and the project's, so it stays within what I allow. |
 | D17 | 3.5 | See a task's progress as its subtasks and their ticked requirements, so I know how far it is. |

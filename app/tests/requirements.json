@@ -260,11 +260,11 @@
   "stories": "D48"
  },
  "S-13": {
-  "text": "The plan must list the step's tasks, each with a measurable end and with how many agents and councils work on it. Choosing that number must open the task's subtasks with the number on each.",
+  "text": "The plan must list the step's tasks and each task's subtasks, if it has any. Each task and subtask shows its measurable end, what it comes after, and who works on it: an agent or a council, named by its job as in a real team. Choosing who works on one must open it.",
   "stories": "D14"
  },
  "S-14": {
-  "text": "Work must not start before the owner agrees the plan. A change that Agora makes to the plan must wait for the owner to agree it.",
+  "text": "Work must not start before the owner agrees the plan. Agreeing starts only the tasks and subtasks that come after no other; one that comes after others starts when each of those is confirmed or accepted. A change that Agora makes to the plan must wait for the owner to agree it.",
   "stories": "D14"
  },
  "S-15": {

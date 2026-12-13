@@ -832,6 +832,8 @@ def confirm(council_id: int) -> None:
         con.execute("update councils set outcome = ?, confirmed = 1 where id = ?", (json.dumps(points), council_id))
     from . import records
     records.council_done(council_id)                   # its result and its discussion, as two files
+    from . import work
+    work.council_decided(council_id)                   # the subtasks it works on are finished with its result
 
 
 def call_again(council_id: int, same: bool, give_outcome: bool) -> int:
@@ -987,3 +989,17 @@ def discussion_paths(council_id: int) -> list[dict]:
 def switch_path(council_id: int, path_id: int) -> None:
     with connect() as con:
         con.execute("update councils set path_id = ? where id = ?", (path_id, council_id))
+
+
+def named(task_id: int, name: str) -> int | None:
+    """The council of that name in the task that has not started yet, if there is one."""
+    with connect() as con:
+        row = con.execute("select id from councils where task_id = ? and name = ? and state = 'Setup' order by id limit 1",
+                          (task_id, name)).fetchone()
+    return row[0] if row else None
+
+
+def also_asked(council_id: int, question: str) -> None:
+    """One more thing a council that has not started is asked."""
+    with connect() as con:
+        con.execute("update councils set question = question || ? where id = ?", ("\n\nAlso: " + question, council_id))

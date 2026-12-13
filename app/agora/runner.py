@@ -650,7 +650,25 @@ def end_now(council_id: int, conversation_id: int | None = None):
     return end_discussion(council_id, conversation_id=conversation_id)
 
 
-async def suggest_setup(task_id: int, question: str, files: list[str]) -> int:
+def plan_councils(subtask_ids: list[int]) -> None:
+    """Make the council of each planned subtask that a council works on; each waits in Setup."""
+    for subtask_id in subtask_ids:
+        later(_council_for(subtask_id))
+
+
+async def _council_for(subtask_id: int) -> None:
+    task_id, question, name = steps.council_question(subtask_id)
+    same = councils.named(task_id, f"Council: {name}") if name else None      # one council may work on several subtasks
+    if same:
+        councils.also_asked(same, question)
+        council_id = same
+    else:
+        council_id = await suggest_setup(task_id, question, [], name)
+    work._set(subtask_id, council_id=council_id)
+    tell(store.project_of("task", task_id))
+
+
+async def suggest_setup(task_id: int, question: str, files: list[str], name: str = "") -> int:
     """Agora suggests the seats and the way of discussing; the council waits in Setup."""
     project_id = store.project_of("task", task_id)
     try:
@@ -661,7 +679,7 @@ async def suggest_setup(task_id: int, question: str, files: list[str]) -> int:
     if not suggested.get("seats"):
         suggested["seats"] = [{"name": "Member A", "role": "Gives one view", "votes": True},
                               {"name": "Member B", "role": "Gives another view", "votes": True}]
-    council_id = councils.create(task_id, question, suggested, files)
+    council_id = councils.create(task_id, question, suggested, files, name=f"Council: {name}" if name else "")
     tell(project_id)
     return council_id
 

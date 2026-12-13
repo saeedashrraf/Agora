@@ -43,10 +43,11 @@ async def agree_plan(request: Request, step_id: int, success: str = Form("")):
     form = await request.form()
     chosen = [int(i) for i in form.getlist("check")]
     try:
-        started = steps.agree_plan(step_id, _lines(success), chosen)
+        started, for_councils = steps.agree_plan(step_id, _lines(success), chosen)
     except ValueError as error:
         raise HTTPException(409, str(error))
     runner.start_all(started)
+    runner.plan_councils(for_councils)
     return _back(f"/projects/{row['project_id']}/steps/{row['number']}", row["project_id"])
 
 
@@ -191,6 +192,9 @@ async def subtask_action(subtask_id: int, action: str, reason: str = Form(""), a
             runner.start_turn(work.check(subtask_id))
         elif action == "accept":
             work.accept(subtask_id)
+            started, for_councils = steps.start_ready_subtasks(sub["task_id"])     # the subtasks that came after it
+            runner.start_all(started)
+            runner.plan_councils(for_councils)
         elif action == "reject":
             runner.start_turn(work.reject(subtask_id, reason))
         elif action == "change":
@@ -213,6 +217,9 @@ async def confirm_task(task_id: int):
     except ValueError as error:
         raise HTTPException(409, str(error))
     step_id = work.task(task_id)["step_id"]
+    started, for_councils = steps.start_ready(step_id)      # the tasks that came after this one, if nothing else holds them
+    runner.start_all(started)
+    runner.plan_councils(for_councils)
     if follows == "join":
         joined = work.kind_task(step_id, "join")
         runner.later(runner.ways(joined["id"]))

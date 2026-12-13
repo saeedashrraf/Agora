@@ -126,6 +126,19 @@ def accept(subtask_id: int) -> None:
     records.subtask_done(subtask(subtask_id))          # its result and its discussion, as two files
 
 
+def council_decided(council_id: int) -> None:
+    """A council's result is confirmed: the subtasks it works on are finished with
+    that result, and wait for the owner to accept them."""
+    from . import councils
+    council = councils.get(council_id)
+    kept = [p.get("text") for p in council.get("outcome") or [] if (p.get("decided") or "Accepted") != "Rejected"]
+    report = {"report": {"summary": "The council decided: " + "; ".join(str(k) for k in kept) if kept else "The council confirmed no point.",
+                         "checked": [], "ran": [f"The council {council['name'].removeprefix('Council: ')}"], "met": []}}
+    with connect() as con:
+        con.execute("update subtasks set state = 'Finished', report = ? where council_id = ? and state in ('Working', 'Saying back')",
+                    (json.dumps(report), council_id))
+
+
 def reject(subtask_id: int, reason: str) -> int:
     """Back to whoever works on it, with the reason. Returns that agent."""
     sub = subtask(subtask_id)
@@ -139,7 +152,7 @@ def reject(subtask_id: int, reason: str) -> int:
 def ready(task_id: int) -> bool:
     """Every subtask is accepted, so Agora asks the owner to confirm the task."""
     found = task(task_id)
-    return found["state"] != "Done" and bool(found["subtasks"]) and \
+    return found["state"] != "Done" and not found.get("planned") and bool(found["subtasks"]) and \
         all(s["state"] == "Accepted" for s in found["subtasks"])
 
 

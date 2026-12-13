@@ -57,7 +57,8 @@
   {% set agent = item.agents|selectattr("id", "equalto", s.agent_id)|first %}
   <li><details class="slab sub"><summary>
     <span class="name">{{ s.name }}
-      <small>{% if agent %}<a href="/agents/{{ agent.id }}">{{ agent.name }}</a>{% elif s.council_id %}<a href="/councils/{{ s.council_id }}">a council</a>{% else %}No one yet{% endif %}
+      <small>{% if agent %}<a href="/agents/{{ agent.id }}">{{ agent.name }}</a>{% elif s.council_id %}<a href="/councils/{{ s.council_id }}">{{ ("Council: " ~ s.who) if s.who else "a council" }}</a>{% elif s.by == "council" %}Council{{ ": " ~ s.who if s.who }}{% elif s.who %}{{ s.who }}{% else %}No one yet{% endif %}
+      {%- if s.state == "Not started" and s.after and s.after != "[]" %} · Starts after {{ s.after|from_json|join(", ") }}{% endif %}
       · {{ s.requirements|selectattr("met")|list|length }} of {{ s.requirements|length }} requirements met</small></span>
     {% if agent and agent.state == "Asks you" %}<span class="count" title="1 waits on you">1</span>{% endif %}
     <span class="stamp {{ look }}">{{ label }}</span>

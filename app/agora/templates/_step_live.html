@@ -71,7 +71,8 @@
         {% set own = task.agents|rejectattr("mode", "in", ["member", "moderator"])|list %}{# a council's seats are counted with their council #}
         <small>{{ own|map(attribute="name")|join(", ") }}{% if task.councils %}{{ ", " if own }}{{ task.councils|length }} council{{ "s" if task.councils|length != 1 }}{% endif -%}
         {% if t.progress.subtasks %}. {{ t.progress.accepted }} of {{ t.progress.subtasks }} subtasks accepted{% endif %}
-        {%- if task.added_by != "Agora" %}. Added by {{ "you" if task.added_by == "You" else task.added_by }}{% endif %}</small></a>
+        {%- if task.added_by != "Agora" %}. Added by {{ "you" if task.added_by == "You" else task.added_by }}{% endif %}
+        {%- if t.planned %}Starts after {{ t.after|from_json|join(", ") }}{% endif %}</small></a>
       {% if task.waiting %}<span class="count" title="{{ task.waiting }} wait on you">{{ task.waiting }}</span>{% endif %}
       <span class="stamp {{ look }}">{{ label }}</span>
       {{ item_menu("task", task.id, task.name, task.run if task.state != "Done" else none, request.url.path) }}
