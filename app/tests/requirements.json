@@ -816,7 +816,7 @@
   "stories": "D61"
  },
  "N-42": {
-  "text": "When the owner types a name (a task, a subtask, a seat, a conversation, a way, a setup, a path, a project or a new agent), Agora must say as they type which of the glossary's rules it breaks, and offer a shorter name where one is plain.",
+  "text": "When the owner types a name (a task, a subtask, a seat, a conversation, a way, a setup, a path, a project or a new agent), Agora must say as they type which of the glossary's rules it breaks, and offer a shorter name where one keeps every rule.",
   "stories": "D62, N-32"
  },
  "N-43": {

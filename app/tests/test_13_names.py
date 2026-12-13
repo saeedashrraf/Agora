@@ -8,7 +8,8 @@ def test_N42_a_name_is_checked_against_the_glossary_as_it_is_typed(agora):
     from agora import names
     got = names.check("The first version of it")
     assert "More than three words (rule 1)" in got["problems"] and "Starts with “The” (rule 1)" in got["problems"]
-    assert got["better"] == "First version of it"
+    assert got["better"] == ""                                      # "First version of it" still breaks rule 1
+    assert names.check("The launch day.")["better"] == "Launch day"
     assert names.check("Launch day") == {"problems": [], "better": ""}
     assert names.check("Plan the launch.")["problems"] == ["A sentence, not a term (rule 3)"]
     assert names.check("Robust plan")["problems"] == ["Filler: robust (rule 5)"]

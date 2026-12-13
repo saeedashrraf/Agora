@@ -21,4 +21,9 @@ def check(name: str) -> dict:
     filler = [w for w in FILLER if re.search(rf"\b{w}\b", name or "", re.I)]
     if filler:
         problems.append("Filler: " + ", ".join(filler) + " (rule 5)")
+    if problems and not better and re.search(r"[.?!:;]$", (name or "").strip()):
+        better = (name or "").strip()
+    better = re.sub(r"[.?!:;]+$", "", better).strip()
+    if better and check(better)["problems"]:
+        better = ""                                        # offer a name only when it keeps every rule
     return {"problems": problems, "better": better}
