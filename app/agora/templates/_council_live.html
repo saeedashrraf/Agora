@@ -32,7 +32,7 @@
     {% for c in council.conversations %}<th class="{{ 'on' if c.id == sel.id }}"><a href="?view=setup&conv={{ c.id }}#canvas" {% if c.id == sel.id %}aria-current="true"{% endif %}>{{ c.name }}</a>
       {% if c.id == sel.id %}<details class="rm rowm convm"><summary aria-label="More for the conversation {{ c.name }}">•••</summary><div class="pop slab">
         <form method="post" action="/councils/{{ council.id }}/conversation-rename"><input type="hidden" name="conversation_id" value="{{ c.id }}">
-          <input name="name" value="{{ c.name }}" required aria-label="The conversation's name"><button class="mi">Rename</button></form>
+          <input data-name-check name="name" value="{{ c.name }}" required aria-label="The conversation's name"><button class="mi">Rename</button></form>
         {{ confirm("del-conv-" ~ c.id, "/councils/" ~ council.id ~ "/conversation-delete", "Delete the conversation " ~ c.name ~ "?", ["Its messages and its files leave the council.", "It moves to Deleted, where you can bring it back."], "Delete", true, '<input type="hidden" name="conversation_id" value="' ~ c.id ~ '">') }}
       </div></details>{% endif %}</th>{% endfor %}
     <th>Files</th><th>State</th></tr></thead><tbody data-reorder="/councils/{{ council.id }}/reorder" data-conv="{{ sel.id }}">
@@ -55,12 +55,12 @@
   {% else %}<p class="note">No conversation yet, so no member hears another. Add one to let them discuss.</p>{% endif %}
   <div class="canvasadd">
   {% if council.members %}<details class="addbox newconv"><summary>Add conversation</summary><form class="slab" method="post" action="/councils/{{ council.id }}/conversation"><input type="hidden" name="from" value="canvas">
-    <label class="nm"><span>Name</span><input name="name" required placeholder="Money talk"></label>
+    <label class="nm"><span>Name</span><input data-name-check name="name" required placeholder="Money talk"></label>
     <fieldset><legend>Members</legend><div class="chips">{% for st in council.members %}<label class="chip"><input type="checkbox" name="member" value="{{ st.id }}"><i></i>{{ st.name }}</label>{% endfor %}</div></fieldset>
     <button class="btn small">Add</button>
     <p class="note">Only the members you pick hear each other in it. You can change this later with the dots.</p></form></details>{% endif %}
   <details class="addbox"><summary>Add seat</summary><form class="form flat" method="post" action="/councils/{{ council.id }}/seat">
-    <label>Name <input name="name" required></label><label>Role <input name="role"></label>
+    <label>Name <input data-name-check name="name" required></label><label>Role <input name="role"></label>
     <label>Background <textarea name="background" rows="3"></textarea></label><label>Reason <input name="why"></label>
     <label>Model <select name="model">{% for m in models %}<option value="{{ m.id }}">{{ m.name }}</option>{% endfor %}</select></label>
     <label>Votes <select name="votes"><option value="yes">Yes</option><option value="no">No</option></select></label>
@@ -151,7 +151,7 @@
   <dialog id="way-keep" class="slab win"><form method="post" action="/councils/{{ council.id }}/save-way">
     <h3>Save as new</h3>
     <p>The rounds you see now are kept under this name. It then shows in the list under Yours, in every project.</p>
-    <input name="name" required placeholder="Way name" aria-label="Way name">
+    <input data-name-check name="name" required placeholder="Way name" aria-label="Way name">
     <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Cancel</button><button class="btn pri">Save</button></p></form></dialog>
   <p class="note">Agora's code runs these rounds; no model decides who answers, what a member sees, or when the rounds stop. Combining ways is not drawn yet.</p>
 </section>
@@ -202,7 +202,7 @@
 {% else %}
 <div class="cards">
 <section class="slab card"><h2>Saved setups</h2>
-  <form class="inline" method="post" action="/councils/{{ council.id }}/save-setup"><input name="name" placeholder="Setup name" aria-label="Setup name"><button class="btn small">Save</button></form>
+  <form class="inline" method="post" action="/councils/{{ council.id }}/save-setup"><input data-name-check name="name" placeholder="Setup name" aria-label="Setup name"><button class="btn small">Save</button></form>
   {% if setups %}<form class="inline" method="post" action="/councils/{{ council.id }}/use-setup"><select name="setup_id" aria-label="A saved setup">{% for st in setups %}<option value="{{ st.id }}">{{ st.name }} ({{ st.project or "another project" }})</option>{% endfor %}</select><button class="btn small">Use</button></form>{% endif %}
 </section>
 </div>
@@ -293,7 +293,7 @@
     <a class="{{ 'on' if not conv }}" href="?view=discussion">All messages</a>
     {% for c in council.conversations %}<a class="{{ 'on' if conv == c.id }}" href="?view=discussion&conv={{ c.id }}">{{ c.name }} <small>{{ c.members|length }}</small></a>{% endfor %}
     <details class="addbox"><summary>Add conversation</summary><form method="post" action="/councils/{{ council.id }}/conversation">
-      <input name="name" placeholder="Its name" aria-label="Its name" required>
+      <input data-name-check name="name" placeholder="Its name" aria-label="Its name" required>
       {% for s in council.members %}<label class="opt"><input type="checkbox" name="member" value="{{ s.id }}"> {{ s.name }}</label>{% endfor %}
       <button class="btn small">Add</button></form></details>
   </nav>
@@ -311,7 +311,7 @@
         <form method="post" action="/councils/{{ council.id }}/edit"><input type="hidden" name="talk_id" value="{{ t.id }}">
           <textarea name="text" rows="3" aria-label="The message, changed">{{ t.text }}</textarea><button class="mi">Edit</button></form>
         <form method="post" action="/councils/{{ council.id }}/restore"><input type="hidden" name="talk_id" value="{{ t.id }}"><button class="mi">Restore</button></form>
-        <form method="post" action="/councils/{{ council.id }}/fork"><input type="hidden" name="talk_id" value="{{ t.id }}"><input name="name" placeholder="Path name" aria-label="Path name"><button class="mi">Fork</button></form>
+        <form method="post" action="/councils/{{ council.id }}/fork"><input type="hidden" name="talk_id" value="{{ t.id }}"><input data-name-check name="name" placeholder="Path name" aria-label="Path name"><button class="mi">Fork</button></form>
       </div></details>
       {{ cost_box(costs.get(t.id)) }}
       <p class="who"><b>{{ t.speaker or ("You as " ~ t.as_name if t.as_name else "You") }}</b>

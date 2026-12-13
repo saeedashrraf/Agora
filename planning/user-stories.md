@@ -180,6 +180,7 @@ flowchart TD
 | D59 | 3.4, 3.6 | See every part an agent is sent with its words against a budget, and keep Agora's own prompts short and in the glossary's words, so agents follow them well and cost less. |
 | D60 | 3.4, 3.6 | Read an agent's reply with its lists, tables, code and links drawn as such and its main point first, so I take it in at a glance. |
 | D61 | 3.6, 3.10 | Ask for a diagram in a conversation and see it drawn there, beside what was said, with its source a click away, so a picture never sends me elsewhere or shows as code. |
+| D62 | 3.11 | Be told, as I type a name, which of the glossary's rules it breaks, with a shorter name to take, and read the glossary in Agora, so names stay short and the same everywhere. |
 
 ## 4. Proof
 

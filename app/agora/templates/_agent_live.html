@@ -35,7 +35,7 @@
     <form method="post" action="/messages/{{ message.id }}/edit" hx-get="/messages/{{ message.id }}/box" hx-trigger="toggle from:closest details once" hx-target="find .slot" hx-swap="innerHTML">
       <span class="slot"></span><button class="mi">Edit</button></form>
     <form method="post" action="/messages/{{ message.id }}/restore"><button class="mi">Restore</button></form>
-    <form method="post" action="/messages/{{ message.id }}/fork"><input name="name" placeholder="Path name" aria-label="Path name"><button class="mi">Fork</button></form>
+    <form method="post" action="/messages/{{ message.id }}/fork"><input data-name-check name="name" placeholder="Path name" aria-label="Path name"><button class="mi">Fork</button></form>
   </div></details>
   <span class="av" aria-hidden="true">{{ "Y" if message.sender == "owner" else agent.name[:1] }}</span>
   <div class="body">
@@ -104,7 +104,7 @@
       <p class="note">How {{ agent.name }} would set it up. Change anything, then approve.</p>
       <div class="pair">
         <div class="grow-field"><label for="rq-name-{{ asked.id }}">Name</label>
-          <input id="rq-name-{{ asked.id }}" type="text" name="name" value="{{ asked.name }}" required></div>
+          <input data-name-check id="rq-name-{{ asked.id }}" type="text" name="name" value="{{ asked.name }}" required></div>
         <div class="grow-field"><label for="rq-model-{{ asked.id }}">Model</label>
           <select id="rq-model-{{ asked.id }}" name="model" hx-get="/settings/fields" hx-target="#rq-effort-{{ asked.id }}"
                   hx-trigger="change" hx-include="this" hx-vals='{{ {"eid": "rq-eff-" ~ asked.id}|tojson }}'>

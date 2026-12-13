@@ -814,5 +814,13 @@
  "N-41": {
   "text": "Diagrams must be drawn by Agora's own copy of the drawing library, loaded only on a page that has a diagram, without asking another site, and with the library's strict security level.",
   "stories": "D61"
+ },
+ "N-42": {
+  "text": "When the owner types a name (a task, a subtask, a seat, a conversation, a way, a setup, a path, a project or a new agent), Agora must say as they type which of the glossary's rules it breaks, and offer a shorter name where one is plain.",
+  "stories": "D62, N-32"
+ },
+ "N-43": {
+  "text": "A Glossary page must list the glossary's rules and its fixes, newest first, with a box to find a name. Settings for all projects and every name check must lead to it.",
+  "stories": "D62, N-32"
  }
 }

@@ -95,7 +95,7 @@
     <p class="note">Whoever takes it over says it back first.</p>
     {% for a in takers.agents %}<label class="opt"><input type="radio" name="agent_id" value="{{ a.id }}"> {{ a.name }} <small class="mut">{{ a.role }}</small></label>{% endfor %}
     {% for c in takers.councils %}<label class="opt"><input type="radio" name="council_id" value="{{ c.id }}"> {{ c.name|bare }} <small class="mut">council</small></label>{% endfor %}
-    <label>New agent <input name="new_agent" placeholder="Its name"></label>
+    <label>New agent <input data-name-check name="new_agent" placeholder="Its name"></label>
     <p class="note">New council: <a href="#call">call one in this task</a>, then choose it here.</p>
     <p class="acts"><button class="btn" value="cancel" formmethod="dialog" formnovalidate>Cancel</button><button class="btn pri">Change</button></p>
   </form></dialog></li>
@@ -104,7 +104,7 @@
   {% if task.kind == "work" and task.state != "Done" %}
   <details class="addbox"><summary><svg class="ic"><use href="#i-plus"/></svg>Add subtask</summary>
     <form class="form flat" method="post" action="/tasks/{{ task.id }}/subtasks">
-      <label for="sn">Name</label><input id="sn" name="name" required>
+      <label for="sn">Name</label><input data-name-check id="sn" name="name" required>
       <label for="ss">Success</label><input id="ss" name="success" placeholder="What is true when it is done">
       <label for="sr">Requirements</label><textarea id="sr" name="requirements" rows="2" placeholder="One to a line"></textarea>
       <label for="sc">Success checks</label><textarea id="sc" name="checks" rows="2" placeholder="One to a line"></textarea>
