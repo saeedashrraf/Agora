@@ -186,6 +186,7 @@ flowchart TD
 | D64 | 3.2, 3.7 | Ask a question about my project and get a short answer from its own record, each part linked to where it was said, so I find the why without reading everything. |
 | D65 | 3.2, 3.4, 3.6 | Find any project, step, task, council or agent by its name, and anything that was said, from any page with one key, so I get to it without clicking through the tree. |
 | D66 | 3.4, 3.6 | When I come back to an agent or a council, see where the messages I have not seen start and jump there, so I don't read again what I have read. |
+| D67 | 3.4, 3.6 | Keep a council's tabs and the message box in reach while I read a long discussion, so I don't scroll back to move around or to answer. |
 
 ## 4. Proof
 

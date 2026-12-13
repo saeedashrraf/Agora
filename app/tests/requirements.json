@@ -862,5 +862,9 @@
  "CL-39": {
   "text": "Replay must mark each change of vote, and list the changes with the member, the round, the vote before and after, and the reason the member gave. A change towards what most of the other members had voted in the rounds before must be marked as such.",
   "stories": "C30, Rule 5"
+ },
+ "N-45": {
+  "text": "On a long page, a council's tabs must stay at the top of the screen, and the message box must stay at the bottom: an agent's on any screen, a council's on a wide one. The floating Pause and Stop must sit above the box. On a narrow screen, a council's conversations must sit in one row.",
+  "stories": "D67"
  }
 }
