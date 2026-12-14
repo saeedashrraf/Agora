@@ -53,7 +53,7 @@ flowchart LR
 | U14 | 1.6 | Add one or more agents myself, so I bring in a view I know is missing. |
 | U15 | 1.6 | Read each joining agent's say-back before it takes part, so I know it understood the same thing. |
 | U16 | 1.6 | When more agents join Understanding, see a council created in the task where they join, showing where their understandings differ and what they share, so I settle differences before confirming. |
-| U17 | 1.7, 3.3 | Confirm the understanding with a button on the Understanding step's screen, or say it is not right and guide the agent to think again, and find it saved with its discussion log, so work starts from what I confirmed. |
+| U17 | 1.7, 3.3 | Confirm the understanding and the project foundation (references to follow, language, style and blocks, drafted by the agent and edited by me) with a button on the Understanding step's screen, or say it is not right and guide the agent to think again, and find them saved with the discussion log, so work starts from what I confirmed. |
 | U18 | 1.8, 3.2 | Reopen any step, Understanding included, from a point I choose, after a warning that what came after it moves to Deleted, so I can change course. |
 | U19 | 1.1, 3.2 | See Understanding begin with two fixed tasks, Read the material and Say the idea back, with further tasks added only when needed, so every project starts the same way. |
 

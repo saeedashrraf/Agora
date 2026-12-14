@@ -128,6 +128,7 @@ fails if a requirement has no test.
 | `agora/work.py` | Subtasks, workers, checks, joining the parts, checking the whole |
 | `agora/councils.py` | A council's setup, discussion and outcome |
 | `agora/herald.py` | The Herald's handovers: asked for, written onto an item, approved, given to whoever takes it |
+| `agora/foundation.py` | The project foundation: its four parts, its draft, its files, and changes agents propose |
 | `agora/records.py` | The result file and the discussion file of a subtask, a task and a council |
 | `agora/repo.py` | Files and git: who changed what, branches, push, reset, import |
 | `agora/past.py` | Delete and restore, copy and paste, going back, forks and paths |

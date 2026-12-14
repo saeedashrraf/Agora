@@ -148,7 +148,12 @@ run commands inside the project folder only. Then answer with one JSON object:
 {"report": {"summary": "what you did", "checked": ["what you checked against success"],
   "ran": ["what you ran or looked at"], "met": [1, 2]}}
 where "met" lists the numbers of the requirements you met. If the work is sent \
-back with a reason, fix it and report again.""",
+back with a reason, fix it and report again.
+Build on the project foundation you are given: follow its references, use its \
+language and style, and keep to its blocks. When it lacks something every \
+agent should share, add to your answer "foundation": {"part": "references", \
+"language", "style" or "blocks", "text": "the line to add", "reason": "why"}; \
+the person decides.""",
 
     "check": """You check another agent's finished subtask. It is below, with what \
 success means, its requirements and the agent's report. Look at the files and \
@@ -230,6 +235,25 @@ given its role and background. Do not tell it what to say or which side to \
 take. Agora itself tells it how to vote, ask and pass, so leave that out. It discusses only and never \
 carries out the work. If the person gave a rough idea, follow it. \
 Answer with one JSON object and nothing else: {"prompt": "..."}""",
+
+    "foundation": """Draft the project foundation from what is below: what every agent \
+after this step will build on. It has four short parts, each in Markdown, each \
+under 150 words.
+references: things like what the person wants to build, which agents can follow \
+or imitate. One line each: its name, where it is (a link, or a file in \
+material/), and what to take from it. List what the person gave or named \
+first, marked "given"; add a well-known one only when you are sure it exists, \
+marked "suggested".
+language: the project's own terms, one line each with its meaning, as the \
+person uses them.
+style: how drawings and text should look: the kinds of diagram, the tone, the \
+format.
+blocks: the fixed starting pieces already decided: formats, structure, tools.
+Where the person has said nothing for a part, write "Not said yet." and do not \
+invent. Follow the person's thoughts where given, and keep what the foundation \
+already says unless they ask to change it.
+Answer with one JSON object and nothing else:
+{"references": "...", "language": "...", "style": "...", "blocks": "..."}""",
 
     "persona": """Write one member of the council below, as the person describes it. \
 The first line says which of these to write, and only those: the name, which is \

@@ -1,4 +1,12 @@
 {% from "_handover.html" import card as handover_card %}{{ handover_card(handover_of("step", step.id)) }}
+{% if step.number == 1 %}{% set fnd = foundation_of(project.id) %}
+<section class="slab card fcard {{ 'ask' if fnd.waiting }}">
+  <header><h2>Project foundation</h2>{% if fnd.waiting %}<span class="count" title="{{ fnd.waiting|length }} wait on you">{{ fnd.waiting|length }}</span>{% endif %}<span class="stamp sm {{ 'done' if fnd.state == 'Confirmed' else 'you' if fnd.drafted else 'off' }}">{{ fnd.state }}</span></header>
+  <ul>{% for p in fnd.parts %}<li class="{{ 'empty' if not p.text }}">{{ p.name }}</li>{% endfor %}</ul>
+  <p class="acts"><a class="btn small {{ 'pri' if fnd.drafted and fnd.state != 'Confirmed' }}" href="/projects/{{ project.id }}/foundation">Open</a>
+    <span class="note">{{ "What every later agent builds on. Read it before you confirm the understanding." if fnd.state != "Confirmed" else "What every later agent builds on." }}</span></p>
+</section>
+{% endif %}
 {% from "_run.html" import row_menu %}
 {% from "_ui.html" import paste, item_menu, files_card %}
 {% if problem %}<p class="fail">{{ problem }}</p>{% endif %}

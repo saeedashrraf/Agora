@@ -24,7 +24,7 @@
   "stories": "U19"
  },
  "S-03": {
-  "text": "The step's screen must have a Confirm the understanding button. Confirming must save the understanding and its discussion log as files.",
+  "text": "The step's screen must have a Confirm the understanding button. The step's screen must also show the project foundation, its four parts (References, Language, Style, Blocks) drafted by the agent, each one the owner can edit. Confirming must save the understanding, the foundation and the discussion log as files.",
   "stories": "U17"
  },
  "S-04": {
@@ -812,7 +812,7 @@
   "stories": "D63"
  },
  "H-03": {
-  "text": "When an agent, a replacement or a council takes an item, Agora must put the item's approved handover at the top of its first message, unchanged. In a council every member reads it. A subtask also gets its task's handover, and a task its step's.",
-  "stories": "D63"
+  "text": "When an agent, a replacement or a council takes an item, Agora must put the item's approved handover at the top of its first message, unchanged. In a council every member reads it. A subtask also gets its task's handover, and a task its step's. Every agent and council after Understanding is also given the project foundation. An agent can propose a change to it, which waits for the owner to approve.",
+  "stories": "D63, U17"
  }
 }

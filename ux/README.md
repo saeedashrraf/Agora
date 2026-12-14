@@ -129,8 +129,10 @@ Computer width is 1440 pixels and phone width is 390, both shown at full page le
 | 68 | Member: Permissions | `…&tab=permissions` | [68](screens/computer/68-member-permissions.webp) | [68](screens/phone/68-member-permissions.webp) |
 | 69 | Council: Setup, Members, with Permissions | `/councils/2?view=setup&sub=members` | [69](screens/computer/69-council-setup-permissions.webp) | [69](screens/phone/69-council-setup-permissions.webp) |
 | 70 | Project settings, with Council members | `/settings/project/1` | [70](screens/computer/70-project-settings-members.webp) | [70](screens/phone/70-project-settings-members.webp) |
+| 71 | Project foundation | `/projects/1/foundation` | [71](screens/computer/71-foundation.webp) | [71](screens/phone/71-foundation.webp) |
+| 72 | Step 1, with the Project foundation card | `/projects/1/steps/1` | [72](screens/computer/72-step-understanding-foundation.webp) | [72](screens/phone/72-step-understanding-foundation.webp) |
 
-Screens 59 to 70 were added on 2026-12-13 and 14, after the Herald, the Full prompt, the plan changes and the members' profile and permissions. Screens 01 to 58, the overview picture, the map and the Duplicates list are from before those changes.
+Screens 59 to 72 were added on 2026-12-13 and 14, after the Herald, the Full prompt, the plan changes the members' profile and permissions, and the project foundation. Screens 01 to 58, the overview picture, the map and the Duplicates list are from before those changes.
 
 ## Gaps
 

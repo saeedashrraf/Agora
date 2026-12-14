@@ -1,0 +1,17 @@
+/* The project foundation: its page and its card on the Understanding step. */
+.flead { max-width: 75ch; margin: 0 0 var(--gap); }
+.fask { margin-bottom: var(--gap); } .fask label { display: block; margin-bottom: 8px; }
+.frow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.frow textarea, .fpart textarea { width: 100%; resize: vertical; }
+.fparts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+.fpart header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+.fpart h2 { margin: 0; } .fpart h2 label { font: inherit; margin: 0; }
+.fpart header .mut { font-size: 13px; }
+.fpart textarea { font-size: 14px; line-height: 1.5; }
+.fpart .go { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+.fchange { margin-bottom: var(--gap); }
+.fcard header { display: flex; align-items: center; gap: 10px; } .fcard h2 { margin: 0; } .fcard header .stamp { margin-left: auto; }
+.fcard ul { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 13.5px; }
+.fcard li { border: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); border-radius: 999px; padding: 1px 10px; background: #fff; }
+.fcard li.empty { color: var(--quiet); border-style: dashed; background: transparent; }
+@media (max-width: 860px) { .fparts { grid-template-columns: 1fr; } .frow { grid-template-columns: 1fr; } }

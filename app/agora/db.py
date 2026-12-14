@@ -269,6 +269,24 @@ create table if not exists ways (         -- the owner's own ways of discussing,
     name text not null,
     data text not null                   -- JSON: the table of rounds
 );
+create table if not exists foundation (   -- the project foundation, one row for each part that is written
+    project_id integer not null,
+    part text not null,                   -- references, language, style, blocks
+    text text not null default ''
+);
+
+create table if not exists foundation_changes (   -- a change to the foundation an agent proposed; it waits for the owner
+    id integer primary key autoincrement,
+    project_id integer not null,
+    agent_id integer,
+    by text not null,
+    part text not null,
+    text text not null,
+    reason text,
+    state text not null default 'Waiting',   -- Waiting, Approved, Declined
+    made_at text not null default (datetime('now'))
+);
+
 create table if not exists handovers (    -- what the Herald hands on to a step, a task or a subtask, kept on that item
     id integer primary key autoincrement,
     project_id integer not null,
@@ -420,6 +438,7 @@ ADDED_COLUMNS = [
     # what council members can do, set for a project or a council; a member's own is agents.tools
     ("projects", "member_tools", "text"),      # JSON list of tools; null = the usual: read files and search the web
     ("councils", "member_tools", "text"),      # JSON list of tools; null = as the project
+    ("projects", "foundation_state", "text"),  # Draft, Confirmed; null = not drafted
 ]
 
 

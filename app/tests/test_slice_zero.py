@@ -26,6 +26,8 @@ def agora(tmp_path, monkeypatch):
     monkeypatch.setenv("AGORA_PROVIDER", "stand-in")
     from agora import herald, providers, runner, web
     monkeypatch.setattr(herald, "AUTO", True)      # a handover is approved by itself, unless a test asks otherwise
+    from agora import foundation
+    monkeypatch.setattr(foundation, "DRAFTS_ITSELF", False)     # the foundation is drafted when a test asks for it
     calls = []
 
     async def listed():

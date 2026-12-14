@@ -463,6 +463,9 @@ def project_tree(project_id: int) -> dict | None:
         if herald:                                  # what the Herald waits on the owner for
             project["herald"]["waiting"] = con.execute(
                 "select count(*) from handovers where project_id = ? and state in ('Draft', 'Asks you')", (project_id,)).fetchone()[0]
+        changes = con.execute("select count(*) from foundation_changes where project_id = ? and state = 'Waiting'", (project_id,)).fetchone()[0]
+        if changes and project["steps"]:            # changes proposed to the foundation wait in Understanding
+            project["steps"][0]["waiting"] += changes
         project["waiting"] = sum(s["waiting"] for s in project["steps"]) + (project["herald"]["waiting"] if herald else 0)
         project["current"] = project["steps"][-1] if project["steps"] else None
         _mark_held(project)
@@ -821,6 +824,8 @@ def confirm_understanding(project_id: int) -> list[str]:
                 lines += [f"- {x}" for x in found["comparison"]["differ"]] + [""]
     (docs / "understanding-discussion.md").write_text("\n".join(lines), encoding="utf-8")
 
+    from . import foundation
+    foundation.confirm(project_id)                 # the project foundation is confirmed and saved with it
     _git(project["folder"], "add", "docs")
     _git(project["folder"], "commit", "-q", "-m", "Confirm the understanding")
     with connect() as con:

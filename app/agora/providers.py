@@ -323,6 +323,13 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
     elif mode == "visuals":
         answer = {"diagrams": [{"title": "How the parts fit", "reason": "Shows the parts at a glance.",
                                 "diagram": "flowchart TD\n  Idea --> Plan --> Work --> Check"}]}
+    elif mode == "foundation":
+        said = re.search(r"^The person's thoughts: (.+)$", first, re.M)
+        extra = "" if not said or said.group(1) == "none" else f" From your thoughts: {said.group(1)}"
+        answer = {"references": "- Calendly (suggested): the booking page to follow for its three-step flow." + extra,
+                  "language": "- Booking: one customer, one time slot.\n- Slot: thirty minutes in the shop's opening hours.",
+                  "style": "Flowcharts from left to right. Short sentences, no jargon.",
+                  "blocks": "Not said yet."}
     elif mode == "persona":
         asked = [f.strip() for f in first.splitlines()[0].removeprefix("Write: ").split(",")]
         said = re.search(r"^The person says: (.+)$", first, re.M)

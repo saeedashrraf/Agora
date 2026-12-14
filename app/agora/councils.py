@@ -150,7 +150,8 @@ def create(task_id: int, question: str, suggested: dict, files: list[str] = (), 
     if suggested.get("moderator", True):                  # the summarizer is there unless the owner removes it
         add_moderator(council_id)
     from . import herald
-    for path in [*herald.files_for_task(task_id), *files]:      # every member reads the approved handovers above it
+    from . import foundation
+    for path in [*foundation.files(project["id"]), *herald.files_for_task(task_id), *files]:      # every member reads the foundation and the approved handovers above it
         add_file(council_id, path)
     return council_id
 

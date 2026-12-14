@@ -1,0 +1,30 @@
+{% extends "framed.html" %}
+{% block title %}Project foundation · {{ project.name }}{% endblock %}
+{% block main %}
+<p class="now"><u class="{{ 'done' if found.state == 'Confirmed' else 'you' }}"></u>Project foundation, {{ found.state|lower }}</p>
+<h1>Project foundation</h1>
+<p class="flead">What every agent after Understanding builds on. {{ "Confirmed with the understanding; a change is saved at once." if found.state == "Confirmed" else "It is confirmed with the understanding." }}</p>
+
+{% for c in found.waiting %}
+<form class="slab card ask fchange" method="post" action="/foundation-changes/{{ c.id }}">
+  <p><b>{{ c.by }}</b> proposes to add to <b>{{ {"references": "References", "language": "Language", "style": "Style", "blocks": "Blocks"}[c.part] }}</b>: {{ c.text }}{% if c.reason %} <span class="mut">Reason: {{ c.reason }}</span>{% endif %}</p>
+  <span class="acts"><button class="btn pri small" name="decision" value="approve">Approve</button><button class="btn small" name="decision" value="decline">Decline</button></span>
+</form>
+{% endfor %}
+
+<form class="slab card fask" method="post" action="/projects/{{ project.id }}/foundation/ask" data-wait="Writing…">
+  <label for="f-thoughts"><b>Ask Agora</b> <span class="mut">{{ "Draft it again, with your thoughts" if found.drafted else "Draft all four parts from the idea, the conversation and your material" }}</span></label>
+  <div class="frow"><textarea id="f-thoughts" name="thoughts" rows="2" placeholder="Your thoughts, or leave empty"></textarea><button class="btn">Write</button></div>
+</form>
+
+<div class="fparts">
+{% for p in found.parts %}
+<form class="slab card fpart" method="post" action="/projects/{{ project.id }}/foundation/part" id="f-{{ p.key }}">
+  <input type="hidden" name="part" value="{{ p.key }}">
+  <header><h2><label for="ft-{{ p.key }}">{{ p.name }}</label></h2><span class="mut">{{ p.about }}</span></header>
+  <textarea id="ft-{{ p.key }}" name="text" rows="8" placeholder="Not written yet">{{ p.text }}</textarea>
+  <p class="go"><button class="btn small pri">Save</button>{% if found.state == "Confirmed" and p.text %} <a class="lone" href="/projects/{{ project.id }}/open/{{ p.path }}">{{ p.path }}</a>{% endif %}</p>
+</form>
+{% endfor %}
+</div>
+{% endblock %}

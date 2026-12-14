@@ -13,7 +13,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from . import config, context, councils, herald, prompts, providers, repo, say_back, sessions, steps, store, work
+from . import config, context, councils, foundation, herald, prompts, providers, repo, say_back, sessions, steps, store, work
 from . import ways as discussing
 
 _turns: dict[int, asyncio.Task] = {}
@@ -247,6 +247,12 @@ async def _answered(agent: dict, reply) -> None:
     if any(item["kind"] in ("wrote", "ran") for item in reply.looked_up):
         repo.commit(agent["project_id"], f"{agent['name']}: {agent['task_name']}", agent["name"],
                     agent_id=agent_id, message_id=message_id)
+    change = prompts.parse(reply.text).get("foundation") if mode in ("work", "plan", "join") else None
+    if isinstance(change, dict):                           # it proposes a change to the project foundation: the owner decides
+        foundation.propose(agent["project_id"], agent, change)
+    if mode == "understand" and foundation.DRAFTS_ITSELF and not foundation.get(agent["project_id"])["drafted"] \
+            and said and said.is_say_back and not agent["council_id"]:
+        later(draft_foundation(agent["project_id"], agent_id))        # the first draft, once the idea is said back
     asked = prompts.parse(reply.text).get("council")
     if isinstance(asked, dict) and asked.get("question"):
         store.create_request(agent_id, message_id, say_back.Request(job=asked["question"], reason=asked.get("reason", "")),
@@ -270,6 +276,17 @@ async def _answered(agent: dict, reply) -> None:
         work.save_verdict(agent, reply.text)
         state = "Done"
     store.set_agent(agent_id, state)
+
+
+async def draft_foundation(project_id: int, agent_id: int | None = None, thoughts: str = "") -> bool:
+    """Agora drafts the project foundation, or drafts it again with the owner's thoughts."""
+    try:
+        text = await call(project_id, "foundation", foundation.about(project_id, thoughts), agent_id)
+    except providers.ProviderError:
+        return False
+    done = foundation.save_draft(project_id, text)
+    tell(project_id)
+    return done
 
 
 def _handed(agent: dict, reply, message_id: int) -> None:

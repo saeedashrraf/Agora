@@ -16,6 +16,13 @@ def understanding(project: dict) -> str:
     return found.read_text(encoding="utf-8") if found.exists() else project["idea"]
 
 
+def founded(project_id: int) -> str:
+    """The project foundation, as an agent's first message holds it; empty while none is written."""
+    from . import foundation
+    words = foundation.words(project_id)
+    return words + "\n\n" if words else ""
+
+
 def start_step(project_id: int, name: str, goal: str) -> int:
     """A new step with its Make the plan task; the Planner starts at once,
     because the owner chose to start the step. Returns the step's number."""
@@ -33,7 +40,7 @@ def start_step(project_id: int, name: str, goal: str) -> int:
             "insert into agents (task_id, name, role, model, effort, mode) values (?, 'Planner', ?, ?, ?, 'plan')",
             (task_id, "Proposes the step's plan and changes it with you", model, effort)).lastrowid
         con.execute("insert into messages (agent_id, sender, text, kind) values (?, 'owner', ?, 'reply')",
-                    (agent_id, f"The project, as understood:\n\n{understanding(project)}\n\n"
+                    (agent_id, f"The project, as understood:\n\n{understanding(project)}\n\n" + founded(project_id) +
                                f"This step: {name}\nEnd: {goal}\n\nPropose the plan."))
     if number > 1:                             # it follows other steps: the Herald writes its handover first
         from . import herald
@@ -255,7 +262,7 @@ def context_of(task_id: int) -> str:
     with connect() as con:
         row = con.execute("select t.name task, t.goal task_goal, s.name step, s.goal step_goal, s.project_id from tasks t"
                           " join steps s on s.id = t.step_id where t.id = ?", (task_id,)).fetchone()
-    return (f"The project, as understood:\n{understanding(store.get_project(row['project_id']))}\n\n"
+    return (f"The project, as understood:\n{understanding(store.get_project(row['project_id']))}\n\n" + founded(row["project_id"]) +
             f"The step: {row['step']}. End: {row['step_goal'] or 'not said'}\n"
             f"The task: {row['task']}. End: {row['task_goal'] or 'not said'}")
 
