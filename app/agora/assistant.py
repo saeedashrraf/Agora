@@ -22,7 +22,7 @@ from .db import connect
 ROOT = Path(__file__).resolve().parents[2]      # Agora's own repo: the folder that holds app/
 RESTART = 3                                     # the exit code that asks the starter to start Agora again
 _turn: asyncio.Task | None = None
-state = {"thinking": False, "problem": "", "restart": ""}      # restart: "", "waiting", or why it cannot
+state = {"thinking": False, "problem": "", "restart": "", "live": {}}      # restart: "", "waiting", or why it cannot
 
 
 def memory_path() -> Path:
@@ -114,7 +114,7 @@ def say(text: str, page: str) -> None:
     if state["thinking"]:
         raise ValueError("The Assistant is still working on the last request.")
     _add("owner", text.strip(), page=page)
-    state.update(thinking=True, problem="")
+    state.update(thinking=True, problem="", live={})       # live: its thinking and steps so far, shown while it works
     _turn = asyncio.create_task(_answer())
     from . import runner
     runner._turns["assistant"] = _turn                     # so the tests, and a restart, wait for it
@@ -140,7 +140,7 @@ async def _work() -> None:
     history = [{"sender": m["sender"] if m["sender"] == "owner" else "agent", "text": m["text"]} for m in messages()[:-1]]
     before = _git("rev-parse", "HEAD").stdout.strip() if is_repo() else ""
     ask = lambda msgs, sess: provider.complete(system(), msgs, model=chosen["model"], effort=chosen["effort"],
-                                               folder=str(ROOT), work=True, session=sess)
+                                               folder=str(ROOT), work=True, session=sess, live=state["live"])
     try:
         reply = await ask([{"sender": "owner", "text": new}] if session else [*history, {"sender": "owner", "text": new}],
                           {"id": session})

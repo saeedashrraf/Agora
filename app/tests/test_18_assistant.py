@@ -32,6 +32,10 @@ def test_every_page_has_the_assistant_and_it_keeps_one_conversation(agora, own_r
     told = assistant.system()                                              # its brief and the glossary go with every request
     assert "How to answer him" in told and "Glossary: how Agora names things" in told
     assert "/projects/1" in box and "Thinking" in box and "$" in box          # the page, its thinking, its spend
+    assistant.state.update(thinking=True, live={"thinking": "Reading the page first", "steps": [{"tool": "Read", "input": "web.py"}]})
+    box = agora.get("/assistant").text                                     # while it works, its thinking shows as it comes
+    assert "Reading the page first" in box and "web.py" in box
+    assistant.state.update(thinking=False, live={})
     memory = agora.get("/assistant?tab=memory").text
     assert "short names" in memory and 'name="model"' in memory           # it remembers; its model can be chosen
     agora.post("/assistant/model", data={"model": "claude/other", "effort": "high"})

@@ -371,7 +371,8 @@ class StandIn:
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
                        look: bool = False, work: bool = False, form: dict | None = None,
-                       session: dict | None = None, allow: list[str] | None = None) -> Reply:
+                       session: dict | None = None, allow: list[str] | None = None,
+                       live: dict | None = None) -> Reply:
         if session is not None:                             # a session of its own: it keeps what it was sent, as a provider would
             if "[no session]" in system:
                 raise ProviderError("The stand-in was asked to refuse sessions.")
@@ -470,7 +471,8 @@ class ClaudePlan:
     async def complete(self, system: str, messages: list[dict], model: str,
                        effort: str | None = None, folder: str | None = None,
                        look: bool = False, work: bool = False, form: dict | None = None,
-                       session: dict | None = None, allow: list[str] | None = None) -> Reply:
+                       session: dict | None = None, allow: list[str] | None = None,
+                       live: dict | None = None) -> Reply:
         try:
             from claude_agent_sdk import (AssistantMessage, ClaudeAgentOptions, HookMatcher, ResultMessage,
                                           TextBlock, ThinkingBlock, ToolResultBlock, ToolUseBlock, UserMessage, query)
@@ -516,9 +518,13 @@ class ClaudePlan:
                     for block in message.content:
                         if isinstance(block, ThinkingBlock) and block.thinking.strip():
                             thought.append(block.thinking.strip())
+                            if live is not None:             # shown while it works, not only after
+                                live["thinking"] = "\n\n".join(thought)
                         if isinstance(block, ToolUseBlock):
                             used[block.id] = {"tool": block.name, "input": _given(block.input), "result": ""}
                             steps.append(used[block.id])
+                            if live is not None:
+                                live["steps"] = list(steps)
                             item = _looked_up(block.name, block.input or {}, folder)
                             if item and item not in looked_up:
                                 looked_up.append(item)
@@ -540,7 +546,7 @@ class ClaudePlan:
         except Exception as error:  # the SDK raises several kinds; all mean "no answer"
             if ClaudePlan.thinks and effort and "thinking" in str(error).lower():
                 ClaudePlan.thinks = False                    # this Claude Code cannot show thinking: ask again without
-                return await self.complete(system, messages, model, effort, folder, look, work, form, session, allow)
+                return await self.complete(system, messages, model, effort, folder, look, work, form, session, allow, live)
             raise ProviderError(f"Claude did not answer: {error}") from error
         if not texts and not reply.form:
             raise ProviderError("Claude returned no text.")
@@ -702,7 +708,8 @@ class KeyProvider:
 
     async def complete(self, system: str, messages: list[dict], model: str, effort: str | None = None,
                        folder: str | None = None, look: bool = False, work: bool = False, form: dict | None = None,
-                       session: dict | None = None, allow: list[str] | None = None) -> Reply:
+                       session: dict | None = None, allow: list[str] | None = None,
+                       live: dict | None = None) -> Reply:
         model_id = model.split("/", 1)[1]
         if session is not None:
             return await (self._openai_session if self.name == "openai" else self._gemini_session)(
