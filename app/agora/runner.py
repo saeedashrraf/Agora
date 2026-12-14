@@ -414,6 +414,16 @@ def stop(level: str, level_id: int) -> None:
     tell(store.project_of(level, level_id))
 
 
+def cut(agent_id: int) -> bool:
+    """Restore or Edit while the agent answers: the answer under way is dropped,
+    so it never lands after the change. Returns whether one was."""
+    turn = _turns.pop(agent_id, None)
+    if turn and not turn.done():
+        turn.cancel()
+        return True
+    return False
+
+
 def resume(level: str, level_id: int) -> None:
     for agent_id in store.set_run(level, level_id, "Running"):
         if store.unanswered(agent_id):

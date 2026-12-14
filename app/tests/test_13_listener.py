@@ -68,6 +68,24 @@ def test_G21_restore_and_edit_take_its_memory_back_to_the_turn_before(agora):
     assert "Make it daily" in held and "Make it monthly" not in held and "Make it weekly" not in held
 
 
+@req("G-21")
+def test_G21_restore_and_edit_drop_the_answer_under_way(agora, monkeypatch):
+    from agora import store
+    start(agora)
+    monkeypatch.setenv("AGORA_STANDIN_DELAY", "0.5")                    # its answer is still under way
+    agora.post("/agents/1/messages", data={"text": "Make it weekly"})
+    agora.post(f"/messages/{store.messages(1)[-1]['id']}/restore")
+    agora.quiet()
+    assert store.messages(1)[-1]["sender"] == "agent" and len(store.messages(1)) == 2   # no answer to the message taken back
+    assert store.get_agent(1)["draft"] == "Make it weekly"
+    agora.post("/agents/1/messages", data={"text": "Make it monthly"})
+    agora.post(f"/messages/{store.messages(1)[-1]['id']}/edit", data={"text": "Make it daily"})
+    agora.quiet()
+    after = store.messages(1)[2:]
+    assert [m["sender"] for m in after] == ["owner", "agent"]           # one answer, to the changed words
+    assert after[0]["text"] == "Make it daily" and "Make it daily" in after[1]["text"]
+
+
 @req("G-03", "G-18")
 def test_G03_G18_it_lists_only_what_is_open_and_gives_and_reads_diagrams(agora):
     from agora import runner, store

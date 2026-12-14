@@ -327,11 +327,15 @@ async def message_action(message_id: int, action: str, text: str = Form(""), nam
     if action == "edit":
         if not text.strip():
             raise HTTPException(400, "The changed message is empty.")
+        cut = runner.cut(agent_id)                     # an answer under way was for the old words
         past.edit_message(message_id, text)
         if row["sender"] == "owner":
             store.resume_agent(agent_id)
             runner.start_turn(agent_id)
+        elif cut:
+            store.set_agent(agent_id, "Asks you")
     elif action == "restore":
+        runner.cut(agent_id)                           # an answer under way was for a message taken back
         past.go_back_to(message_id)
     elif action == "fork":
         past.fork_from(message_id, name)
