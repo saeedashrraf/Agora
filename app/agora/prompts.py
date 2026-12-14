@@ -245,7 +245,8 @@ material/), and what to take from it. List what the person gave or named \
 first, marked "given"; add a well-known one only when you are sure it exists, \
 marked "suggested".
 language: the project's own terms, one line each with its meaning, as the \
-person uses them.
+person uses them. Give the terms only: the rules for names and text are \
+already there and are kept above them.
 style: how drawings and text should look: the kinds of diagram, the tone, the \
 format.
 blocks: the fixed starting pieces already decided: formats, structure, tools.

@@ -12,10 +12,13 @@ def test_S03_the_foundation_is_drafted_edited_and_saved_with_the_understanding(a
     start(agora)
     step = agora.get("/projects/1/steps/1").text
     assert "<h2>Project foundation</h2>" in step and 'href="/projects/1/foundation"' in step and "Not drafted" in step
+    start_with = foundation.get(1)["parts"][1]["text"]                                  # Language starts with the glossary's rules
+    assert start_with.startswith("Rules for every name and text:\n1. Use the shortest ordinary term") and "6. A question put to a member" in start_with
     agora.post("/projects/1/foundation/ask", data={"thoughts": "Follow Calendly"})
     found = foundation.get(1)
     assert found["state"] == "Draft" and [p["name"] for p in found["parts"]] == ["References", "Language", "Style", "Blocks"]
     assert "Follow Calendly" in found["parts"][0]["text"] and "Booking: one customer" in found["parts"][1]["text"]   # drafted by the agent
+    assert found["parts"][1]["text"].startswith("Rules for every name and text:") and "\n\nTerms:\n- Booking" in found["parts"][1]["text"]   # the rules stay, the terms go under them
     page = agora.get("/projects/1/foundation").text
     for shown in ("References", "Language", "Style", "Blocks", "Ask Agora", 'name="thoughts"', 'action="/projects/1/foundation/part"'):
         assert shown in page, shown
@@ -42,7 +45,7 @@ def test_H03_every_later_agent_and_council_gets_the_foundation_and_can_propose_a
     agora.post("/steps/1/finish"); agora.quiet()
     agora.post("/steps/1/next", data={"name": "Build it", "end": "It works"}); agora.quiet()
     planner = herald.below(store.messages(store.planner_of(2))[0]["text"])
-    assert "The project foundation, which everything here builds on:" in planner and "## Language\n- Booking: one customer" in planner
+    assert "The project foundation, which everything here builds on:" in planner and "## Language\nRules for every name and text:" in planner and "- Booking: one customer" in planner
     agora.post("/steps/2/plan/agree", data={"success": "It works"}); agora.quiet()
     step = store.get_step(1, 2)
     worker = [a for t in step["tasks"] if t["kind"] == "work" for a in t["agents"]][0]

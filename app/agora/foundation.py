@@ -25,6 +25,14 @@ def path_of(part: str) -> str:
     return f"docs/foundation/{part}.md"
 
 
+RULES_HEAD = "Rules for every name and text:"
+
+
+def language_start() -> str:
+    """What the Language part starts with: the glossary's rules."""
+    return RULES_HEAD + "\n" + "\n".join(f"{n}. {rule}" for n, rule in enumerate(prompts.glossary()[0], 1))
+
+
 def get(project_id: int) -> dict:
     """The foundation: its state, each part's text, and the changes that wait for the owner."""
     with connect() as con:
@@ -32,8 +40,9 @@ def get(project_id: int) -> dict:
         state = con.execute("select foundation_state from projects where id = ?", (project_id,)).fetchone()[0]
         waiting = [dict(r) for r in con.execute(
             "select * from foundation_changes where project_id = ? and state = 'Waiting' order by id", (project_id,))]
+    drafted = any(text.strip() for text in rows.values())            # the glossary's rules alone are not a draft
+    rows.setdefault("language", language_start())                    # Language starts with the glossary's rules
     parts = [{"key": key, "name": name, "about": about, "text": rows.get(key, ""), "path": path_of(key)} for key, name, about in PARTS]
-    drafted = any(p["text"].strip() for p in parts)
     return {"state": state or ("Draft" if drafted else "Not drafted"), "parts": parts, "drafted": drafted, "waiting": waiting}
 
 
@@ -114,6 +123,10 @@ def save_draft(project_id: int, text: str) -> bool:
     """Read the drafted parts from an answer and keep them. False when none could be read."""
     found = prompts.parse(text)
     got = {key: str(found[key]).strip() for key in NAMES if str(found.get(key) or "").strip()}
+    if "language" in got and RULES_HEAD not in got["language"]:      # a draft adds the project's terms under the rules, and keeps them
+        now = next(p["text"] for p in get(project_id)["parts"] if p["key"] == "language")
+        rules = now if RULES_HEAD in now and "\n\nTerms:" not in now else language_start()
+        got["language"] = rules.split("\n\nTerms:")[0].rstrip() + "\n\nTerms:\n" + got["language"]
     for key, value in got.items():
         set_part(project_id, key, value)
     return bool(got)
