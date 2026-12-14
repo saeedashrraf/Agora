@@ -75,6 +75,8 @@ def test_S12_S13_plan_card_counts_tasks_and_the_plan_lists_ends_and_counts(agora
     assert f'href="/tasks/{task["id"]}"' in plan and "2 agents, 0 councils" in plan
     page = agora.get(f"/tasks/{task['id']}").text
     assert "Write the page" in page and "Store the bookings" in page and "0 of 2 requirements met" in page
+    making = agora.get(f"/tasks/{step['tasks'][0]['id']}").text            # Make the plan leads to the plan too
+    assert "2 tasks, agreed." in making and 'href="/projects/1/steps/2/plan"' in making
 
 
 @req("S-14", "N-05")

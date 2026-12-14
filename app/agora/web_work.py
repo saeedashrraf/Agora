@@ -168,7 +168,8 @@ def _task_context(task_id: int) -> dict:
                    success=json.loads(step["success"] or "[]"),
                    task_councils=[councils.get(c["id"]) for c in context["item"]["councils"]],
                    clip=past.clipboard(), files=repo.files_of(project_id, "task", task_id),
-                   counts=_past_counts(project_id), step_row=step)
+                   counts=_past_counts(project_id), step_row=step,
+                   step_plan=steps.plan_of(step), step_proposed=steps.proposed_of(step))
     return context
 
 

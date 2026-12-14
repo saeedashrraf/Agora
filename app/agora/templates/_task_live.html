@@ -48,6 +48,13 @@
 {% endif %}
 
 <div class="cards">
+{% if task.kind == "plan" %}
+<section class="slab card wide planbar">
+  <h2><svg class="ic"><use href="#i-step"/></svg>Plan</h2>
+  <p>{% if step_plan %}{{ step_plan.tasks|length }} task{{ "s" if step_plan.tasks|length != 1 }}, agreed.{% elif step_proposed %}{{ step_proposed.tasks|length }} task{{ "s" if step_proposed.tasks|length != 1 }} proposed.{% else %}The Planner is proposing it.{% endif %}</p>
+  <p><a class="btn small{{ ' pri' if step_proposed and not step_plan }}" href="/projects/{{ project.id }}/steps/{{ step_row.number }}/plan">Open the plan</a></p>
+</section>
+{% endif %}
 {% if task.kind != "whole" %}
 <section class="slab card wide">
   <h2><svg class="ic"><use href="#i-task"/></svg>Subtasks <span class="mut n">{{ task.subtasks|length }}</span></h2>
