@@ -536,10 +536,7 @@ def brief_parts(council: dict, seat: dict, conv: dict | None = None) -> list[dic
         part("Files", ["Files that matter: " + (", ".join(files) or "none.")]),
         *[part(c.splitlines()[0].strip("- "), [c], True) for c in _contents(council["project_id"], files)],
         part("Others", ["Who else is present:", *[f"- {s['name']}: {s['role']}" for s in present]]),
-        part("Permissions", [
-            "What you can do: speak, vote, and ask the person." if seat["votes"] else
-            "What you can do: speak and ask the person. You do not vote.",
-            "What you cannot do: write files, run anything, or tell another member what to say."])] if p]
+        part("Permissions", can_do(tools_of(council, seat)[0], bool(seat["votes"])))] if p]
 
 
 def brief(council: dict, seat: dict, conv: dict | None = None) -> str:
@@ -1003,3 +1000,80 @@ def also_asked(council_id: int, question: str) -> None:
     """One more thing a council that has not started is asked."""
     with connect() as con:
         con.execute("update councils set question = question || ? where id = ?", ("\n\nAlso: " + question, council_id))
+
+
+USUAL_TOOLS = ["Read", "Glob", "Grep", "WebSearch", "WebFetch"]      # a new member can read files and search the web
+
+
+def tools_of(council: dict, seat: dict) -> tuple[list[str], str]:
+    """What a member can do, and where that is set: on the member, the council or
+    the project. The deeper level wins; with none set, the usual."""
+    if seat.get("tools") is not None:
+        return json.loads(seat["tools"]), "member"
+    if council.get("member_tools") is not None:
+        return json.loads(council["member_tools"]), "council"
+    with connect() as con:
+        row = con.execute("select member_tools from projects where id = ?", (council["project_id"],)).fetchone()
+    if row and row[0] is not None:
+        return json.loads(row[0]), "project"
+    return list(USUAL_TOOLS), "usual"
+
+
+def set_tools(level: str, level_id: int, keys: list[str] | None) -> None:
+    """Set what members can do for a project, a council or one member; None leaves it to the level above."""
+    from . import context
+    value = json.dumps(context.tools_from(keys)) if keys is not None else None
+    table, column = {"project": ("projects", "member_tools"), "council": ("councils", "member_tools"),
+                     "member": ("agents", "tools")}[level]
+    with connect() as con:
+        con.execute(f"update {table} set {column} = ? where id = ?", (value, level_id))
+
+
+def can_do(tools: list[str], votes: bool) -> list[str]:
+    """A member's permissions, as it is told them."""
+    can = ["speak", "vote" if votes else None, "ask the person",
+           "read any file in the project folder" if "Read" in tools else None,
+           "search and open web pages" if "WebSearch" in tools else None,
+           "write and change files in the project folder" if "Write" in tools else None,
+           "run commands in the project folder" if "Bash" in tools else None]
+    cannot = [None if "Read" in tools else "open files other than the ones given to you",
+              None if "Write" in tools else "write files", None if "Bash" in tools else "run anything",
+              "tell another member what to say"]
+    lines = ["What you can do: " + ", ".join(c for c in can if c) + "." + ("" if votes else " You do not vote."),
+             "What you cannot do: " + ", ".join(c for c in cannot if c) + "."]
+    if "Write" in tools or "Bash" in tools:
+        lines.append("The person lets you carry out work here, so you may do what the discussion needs, and say what you did.")
+    return lines
+
+
+def set_profile(agent_id: int, name: str | None = None, role: str | None = None, background: str | None = None) -> None:
+    """A member's name, role and background, each changed only when given."""
+    given = {k: " ".join(v.split()) if k != "background" else v.strip()
+             for k, v in (("name", name), ("role", role), ("background", background)) if v is not None and v.strip()}
+    if not given:
+        return
+    with connect() as con:
+        con.execute(f"update agents set {', '.join(k + ' = ?' for k in given)} where id = ?", (*given.values(), agent_id))
+        council_id = con.execute("select council_id from agents where id = ?", (agent_id,)).fetchone()[0]
+    changed(council_id)
+
+
+def about_member(council: dict, seat: dict, fields: list[str], idea: str) -> str:
+    """What Agora is told to write a member's name, role, background or instructions:
+    the person's sentences, the council's question, shared prompt and files, the
+    other members, the understanding and the handover."""
+    from . import steps
+    project = store.get_project(council["project_id"])
+    others = [s for s in council["members"] if s["id"] != seat["id"]]
+    paths = sorted({f["path"] for f in council["files"]})
+    lines = ["Write: " + ", ".join(fields),
+             f"The person says: {' '.join(idea.split()) or 'nothing more; use what is below.'}", "",
+             f"The member now: {seat['name']}. Role: {seat['role'] or 'not said'}. Background: {seat.get('background') or 'not said'}.",
+             f"Its instructions now: {seat.get('prompt') or 'the usual ones'}", "",
+             f"The council's question: {question_of(council)}",
+             f"Its shared prompt: {council.get('shared_prompt') or 'none'}",
+             "The other members:", *([f"- {s['name']}: {s['role']}. {s.get('background') or ''}" for s in others] or ["- none"]), "",
+             "The project, as understood:", steps.understanding(project)[:6000], ""]
+    for text in _contents(council["project_id"], paths)[:8]:      # the council's files, the handover among them
+        lines += [text[:6000], ""]
+    return "\n".join(lines)

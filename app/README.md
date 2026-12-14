@@ -55,8 +55,8 @@ In any step, agents may read the material (in the project folder's
 the project folder only. An agent working on a subtask says it back first and
 starts when you press Start the work. A checking agent only looks. Every file it writes and every command it runs is shown
 under its message and in What it made, and each change is committed under its
-name, so Source on a file leads back to that message. Council members only
-talk; they never carry out the work.
+name, so Source on a file leads back to that message. A council member can read files and
+search the web; you can let one edit files and run commands too, for the project, a council or one member.
 
 At most four agents work at once unless you change it in Settings for all
 projects; the rest wait, marked Queued.

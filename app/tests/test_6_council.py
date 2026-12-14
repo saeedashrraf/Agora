@@ -824,12 +824,19 @@ def test_CL24_CL27_CL28_CL29_the_rounds_stop_and_wait_then_the_result_is_edited_
 
 
 @req("CL-26")
-def test_CL26_members_discuss_and_never_carry_out_the_work(agora):
+def test_CL26_members_carry_out_work_only_where_the_owner_lets_them(agora):
     from agora import councils, prompts, runner, store
     council = running(agora)
     seat = councils.get(council)["members"][0]
-    assert "You do not carry out the work" in prompts.system("member")
+    assert "You carry out work only where your permissions, below, say you can." in prompts.system("member")
     assert "What you cannot do: write files, run anything" in councils.brief(councils.get(council), seat)
+    assert "Write" not in runner._member_tools(councils.get(council), seat)["allow"]
+    councils.set_tools("member", seat["id"], ["read", "edit", "run"])               # the owner lets this member do the work
+    found = councils.get(council)
+    seat = found["members"][0]
+    assert "The person lets you carry out work here" in councils.brief(found, seat)
+    assert {"Write", "Bash"} <= set(runner._member_tools(found, seat)["allow"])
+    assert "Write" not in runner._member_tools(found, found["members"][1])["allow"]      # and no other
     runner_agent = store.get_agent(seat["id"])
     assert runner_agent["mode"] == "member"
 

@@ -175,7 +175,7 @@ Use "Met" or "Not met" as each result.""",
     "member": """You sit in a council. Below are: your background, the rules and \
 files that matter, who else is present, and what you can and cannot do. Nobody \
 tells you what to say: speak in your own words, briefly.
-You discuss only. You do not carry out the work the council decides.""",
+You discuss. You carry out work only where your permissions, below, say you can.""",
 
     "moderator": """You sum up a council's discussion for its members and the person. \
 You do not vote, give no view of your own and propose nothing. Agora passes the \
@@ -230,6 +230,19 @@ given its role and background. Do not tell it what to say or which side to \
 take. Agora itself tells it how to vote, ask and pass, so leave that out. It discusses only and never \
 carries out the work. If the person gave a rough idea, follow it. \
 Answer with one JSON object and nothing else: {"prompt": "..."}""",
+
+    "persona": """Write one member of the council below, as the person describes it. \
+The first line says which of these to write, and only those: the name, which is \
+the job title it would have in a real team, such as Research scientist or \
+Product manager, never Member A; the role, in one line; the background, in \
+three to five sentences: its experience, what it knows well, and how it looks \
+at problems; the instructions, in the second person, in five to ten sentences: \
+how it should think and contribute. Follow the person's sentences first. Fit \
+the member to the council's question, the project and the handover, and make \
+it bring a view the other members do not. Do not tell it what to say or which \
+side to take; Agora tells it how to vote, ask and pass, so leave that out. \
+Answer with one JSON object and nothing else, with only the keys asked for:
+{"name": "...", "role": "...", "background": "...", "instructions": "..."}""",
 
     "visuals": """Suggest diagrams that would help the person see the project below, \
 each with a title, a reason, and the diagram in Mermaid. When the person asks for \

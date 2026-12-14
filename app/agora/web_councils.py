@@ -73,6 +73,12 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                              if t["conversation_id"] == c["id"] and t["whole"]), "") if (c["resting"] or c["ended"]) else ""
     tree = store.project_tree(found["project_id"]) if view == "setup" and sub == "shared" else None
     pconv = councils.conversation(found, conv, seat_now["id"]) if seat_now else None
+    from . import context as full
+    perms = lambda tools: full.permissions(tools)
+    seat_tools = councils.tools_of(found, seat_now) if seat_now else ([], "usual")
+    council_tools = councils.tools_of(found, {"tools": None})
+    context.update(seat_perms=perms(seat_tools[0]), seat_perms_from=seat_tools[1],
+                   council_perms=perms(council_tools[0]), council_perms_from=council_tools[1])
     context.update(costs=store.costs(council_id=council_id), sub=sub if view == 'setup' and sub in SUBS else 'members', one=one, member_rows=member_rows, phase=_phase(found, sel if conv else None), shown_convs=[c for c in found['conversations'] if not conv or c['id'] == conv], council=found, sel=sel, grid=_grid(found, sel) if sel else [], pconv=pconv, view=view, conv=conv, talk=talk, ways=prompts.WAYS, setups=councils.setups(),
                    models=store.saved_models()[0], clip=past.clipboard(),
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
@@ -81,7 +87,7 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                    earlier=[(step, task) for step in tree["steps"] for task in step["tasks"]] if tree else [], library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
                    who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: [{"label": "Question", "text": f"Question: {councils.question_of(c)}", "long": False}] if st["mode"] == "moderator"
                    else councils.brief_parts(c, st, pconv),
-                   tab=tab if tab in ("tell", "all", "model") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
+                   tab=tab if tab in ("tell", "all", "model", "profile", "permissions") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
                    seat=seat_now,
                    round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
@@ -225,6 +231,37 @@ async def council_action(request: Request, council_id: int, action: str):
         elif action == "shared":
             councils.set_table(council_id, found["table"], shared_prompt=get("shared_prompt"))
             councils.set_shared_draft(council_id, None)
+        elif action in ("seat-profile", "seat-write", "seat-tools"):
+            seat = next((s for s in found["seats"] if str(s["id"]) == get("agent_id")), None)
+            if not seat:
+                raise ValueError("There is no such seat.")
+            tab = "profile"
+            if action == "seat-profile":                 # the owner's own words for its name, role and background
+                if not get("name") or not get("role"):
+                    raise ValueError("A member keeps a name and a role.")
+                councils.set_profile(seat["id"], get("name"), get("role"), form.get("background") or " ")
+            elif action == "seat-tools":                 # what this member can do; Reset leaves it to the council and the project
+                councils.set_tools("member", seat["id"], None if get("reset") else form.getlist("perm"))
+                councils.changed(council_id)
+                tab = "permissions"
+            else:                                        # Agora writes one field, or all four, from the owner's sentences
+                asked = ["name", "role", "background", "instructions"] if get("field") in ("", "all") else [get("field")]
+                if not set(asked) <= {"name", "role", "background", "instructions"}:
+                    raise ValueError("Agora writes a name, a role, a background or instructions.")
+                wrote = prompts.parse(await runner.call(found["project_id"], "persona",
+                                                        councils.about_member(found, seat, asked, get("idea")), seat["id"]))
+                wrote = {k: str(wrote[k]).strip() for k in asked if str(wrote.get(k) or "").strip()}
+                if not wrote:
+                    raise ValueError("Agora could not write it this time. Try again.")
+                councils.set_profile(seat["id"], wrote.get("name"), wrote.get("role"), wrote.get("background"))
+                if wrote.get("instructions"):
+                    councils.set_seat_prompt(seat["id"], wrote["instructions"])
+                tab = "tell" if asked == ["instructions"] else "profile"
+            go = f"/councils/{council_id}?view=members&seat={seat['id']}&tab={tab}"
+        elif action == "member-tools":                   # what every member of this council can do, unless its own says otherwise
+            councils.set_tools("council", council_id, None if get("reset") else form.getlist("perm"))
+            councils.changed(council_id)
+            go = f"/councils/{council_id}?view=setup&sub=members#perms"
         elif action == "seat-own":
             if get("agent_id") not in [str(s["id"]) for s in found["seats"]]:
                 raise ValueError("There is no such seat.")
@@ -359,7 +396,7 @@ async def council_action(request: Request, council_id: int, action: str):
         raise HTTPException(409, str(error))
     if get("back").startswith("/councils/"):
         view = None
-    changes_setup = action in ("file-remove", "seat", "moderator", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "use-proposed", "seat-prompt", "conversation", "members",        # a new conversation starts; the others go on
+    changes_setup = action in ("file-remove", "seat", "moderator", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "seat-profile", "seat-write", "seat-tools", "member-tools", "use-proposed", "seat-prompt", "conversation", "members",        # a new conversation starts; the others go on
                                "use-setup")
     if changes_setup and councils.get(council_id)["state"] == "Running":
         runner.run_round(council_id, restart=True)      # the round starts again

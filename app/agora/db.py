@@ -417,6 +417,9 @@ ADDED_COLUMNS = [
     ("subtasks", "by", "text"),                # agent or council
     ("subtasks", "who", "text"),               # the job title of its agent, or its council's name
     ("subtasks", "planned", "text"),           # JSON: the subtask as the plan has it, kept until it starts
+    # what council members can do, set for a project or a council; a member's own is agents.tools
+    ("projects", "member_tools", "text"),      # JSON list of tools; null = the usual: read files and search the web
+    ("councils", "member_tools", "text"),      # JSON list of tools; null = as the project
 ]
 
 

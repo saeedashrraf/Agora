@@ -49,4 +49,12 @@
     Prices are set once for all projects, in <a href="/settings">Settings for all projects</a>.</p>
   <p class="go"><button class="btn pri">Save settings</button></p>
 </form>
+{% if settings_of == "project" and member_perms is defined %}
+{% from "_perms.html" import perms_form %}
+<section class="slab card form">
+  <h2>Council members</h2>
+  <p class="note">What every council member in this project can do, unless a council or a member says otherwise.</p>
+  {{ perms_form("/settings/project/" ~ item.id ~ "/member-tools", member_perms, member_perms_from, "project") }}
+</section>
+{% endif %}
 {% endblock %}

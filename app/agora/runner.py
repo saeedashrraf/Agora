@@ -508,11 +508,12 @@ async def _think(found: dict, turn: dict) -> None:
     try:
         async with _places():
             reply = await say(seat, councils.full_prompt(found, seat, conv), messages, conv["id"], found["epoch"],
-                              tail=1, form=prompts.TURN)
+                              tail=1, form=prompts.TURN, **_member_tools(found, seat))
     except providers.ProviderError as error:
         store.set_agent(seat["id"], "Failed", str(error))
         return councils.save_draft(found, seat["id"], conv["id"], "")
     store.add_spend(seat["id"], reply, conv["id"])
+    _member_did(found, seat, reply)
     if reply.form:
         reply.text = prompts.from_form(reply.form)
     now = councils.at(found["id"], conv["id"])
@@ -599,10 +600,11 @@ async def _moderate(found: dict, conv: dict, whole: bool = False) -> None:
     try:
         async with _places():
             reply = await say(mod, (mod.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {councils.question_of(found)}",
-                              messages, conv["id"], found["epoch"], tail=1)
+                              messages, conv["id"], found["epoch"], tail=1, **_member_tools(found, mod))
     except providers.ProviderError as error:
         return store.set_agent(mod["id"], "Failed", str(error))
     store.add_spend(mod["id"], reply, conv["id"])
+    _member_did(found, mod, reply)
     councils.add_turn(found["id"], conv["id"], mod["id"], reply.text, moderator=True, whole=whole)
     store.set_agent(mod["id"], "Spoke")
 
@@ -648,6 +650,20 @@ def end_now(council_id: int, conversation_id: int | None = None):
     """The owner ends a conversation, or all of them, early: what is under way there is dropped."""
     _drop(council_id, conversation_id)
     return end_discussion(council_id, conversation_id=conversation_id)
+
+
+def _member_tools(found: dict, seat: dict) -> dict:
+    """What a member's turn may use: the tools the owner set, in the project folder."""
+    tools = councils.tools_of(found, seat)[0]
+    if not tools:
+        return {}
+    return {"folder": store.get_project(found["project_id"])["folder"], "look": True, "allow": tools}
+
+
+def _member_did(found: dict, seat: dict, reply) -> None:
+    """What a member wrote or ran in its turn is committed under its name, as any agent's is."""
+    if any(item["kind"] in ("wrote", "ran") for item in reply.looked_up or []):
+        repo.commit(found["project_id"], f"{seat['name']}: {found['name']}", seat["name"], agent_id=seat["id"])
 
 
 def plan_councils(subtask_ids: list[int]) -> None:

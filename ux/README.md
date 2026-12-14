@@ -125,8 +125,12 @@ Computer width is 1440 pixels and phone width is 390, both shown at full page le
 | 64 | Task: a subtask that waits for another | `/tasks/4` | [64](screens/computer/64-task-ordered.webp) | [64](screens/phone/64-task-ordered.webp) |
 | 65 | Agent: Full prompt | `/agents/1?view=prompt` | [65](screens/computer/65-agent-full-prompt.webp) | [65](screens/phone/65-agent-full-prompt.webp) |
 | 66 | Task: a council works on it | `/tasks/5` | [66](screens/computer/66-task-council.webp) | [66](screens/phone/66-task-council.webp) |
+| 67 | Member: Profile, with Ask Agora | `/councils/2?view=members&seat=10&tab=profile` | [67](screens/computer/67-member-profile.webp) | [67](screens/phone/67-member-profile.webp) |
+| 68 | Member: Permissions | `…&tab=permissions` | [68](screens/computer/68-member-permissions.webp) | [68](screens/phone/68-member-permissions.webp) |
+| 69 | Council: Setup, Members, with Permissions | `/councils/2?view=setup&sub=members` | [69](screens/computer/69-council-setup-permissions.webp) | [69](screens/phone/69-council-setup-permissions.webp) |
+| 70 | Project settings, with Council members | `/settings/project/1` | [70](screens/computer/70-project-settings-members.webp) | [70](screens/phone/70-project-settings-members.webp) |
 
-Screens 59 to 66 were added on 2026-12-13, after the Herald, the Full prompt and the plan changes. Screens 01 to 58, the overview picture, the map and the Duplicates list are from before those changes.
+Screens 59 to 70 were added on 2026-12-13 and 14, after the Herald, the Full prompt, the plan changes and the members' profile and permissions. Screens 01 to 58, the overview picture, the map and the Duplicates list are from before those changes.
 
 ## Gaps
 

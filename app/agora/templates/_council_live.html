@@ -67,6 +67,10 @@
     <p class="go"><button class="btn small">Add</button></p></form></details>
   {% if not council.moderator %}<form method="post" action="/councils/{{ council.id }}/moderator"><button class="btn small ghost">Add summarizer</button></form>{% endif %}
   </div>
+  {% from "_perms.html" import perms_form %}
+  <details class="addbox permsbox" {{ "open" if council_perms_from == "council" }}><summary>Permissions</summary>
+    <p class="note">What every member of this council can do, unless its own page says otherwise.</p>
+    {{ perms_form("/councils/" ~ council.id ~ "/member-tools", council_perms, council_perms_from, "council") }}</details>
 </section>
 <div class="seats">
   {% for s in council.seats %}
@@ -222,13 +226,39 @@
       <div class="memhead"><h3>{{ seat.name }}</h3><span>{{ seat.role }}{{ " · votes" if seat.votes else " · does not vote" if not mod }} · {{ "$%.2f"|format(seat.spent_money or 0) }} spent</span></div>
       {% set its = council.questions|selectattr("agent_id", "equalto", seat.id)|list %}{% if its %}{{ ask_row(its, here) }}{% endif %}
       <nav class="tabs" aria-label="What to look at">
+        <a class="{{ 'on' if tab == 'profile' }}" href="{{ here }}&tab=profile">Profile</a>
         <a class="{{ 'on' if tab == 'tell' }}" href="{{ here }}&tab=tell">Instructions</a>
         {% if not mod %}<a class="{{ 'on' if tab == 'files' }}" href="{{ here }}&tab=files">Files <small>{{ seat.files|length }}</small></a>{% endif %}
+        <a class="{{ 'on' if tab == 'permissions' }}" href="{{ here }}&tab=permissions">Permissions</a>
         <a class="{{ 'on' if tab == 'all' }}" href="{{ here }}&tab=all">Full prompt</a>
         <a class="{{ 'on' if tab == 'model' }}" href="{{ here }}&tab=model">Model</a></nav>
       <div class="tabbody">
 
-      {% if tab == "tell" %}
+      {% macro ask_agora(field, label) %}
+      <details class="addbox askbox"><summary>Ask Agora</summary>
+        <form class="form flat" method="post" action="/councils/{{ council.id }}/seat-write" data-wait="Writing…"><input type="hidden" name="agent_id" value="{{ seat.id }}"><input type="hidden" name="field" value="{{ field }}">
+          <textarea name="idea" rows="2" placeholder="A few sentences on {{ label }}, or leave empty" aria-label="A few sentences on {{ label }}"></textarea>
+          <p class="go"><button class="btn small">Write</button></p></form></details>
+      {% endmacro %}
+      {% if tab == "profile" %}
+      <p class="tellsay">Who {{ seat.name }} is. Agora writes any part from a few sentences of yours, the council's question and files, the other members, the understanding and the handover.</p>
+      {% for f in ("all", "name", "role", "background") %}<form id="ask-{{ f }}" method="post" action="/councils/{{ council.id }}/seat-write" data-wait="Writing…"><input type="hidden" name="agent_id" value="{{ seat.id }}"><input type="hidden" name="field" value="{{ f }}"></form>{% endfor %}
+      {% macro ask(field, label) %}<details class="askbox"><summary>Ask Agora</summary>
+        <textarea form="ask-{{ field }}" name="idea" rows="2" placeholder="A few sentences on {{ label }}, or leave empty" aria-label="A few sentences on {{ label }}"></textarea>
+        <button form="ask-{{ field }}" class="btn small">Write</button></details>{% endmacro %}
+      <div class="askall"><b>All of it</b><span class="mut">Name, role, background and instructions together</span>{{ ask("all", "this member") }}</div>
+      <form class="form flat profile" method="post" action="/councils/{{ council.id }}/seat-profile"><input type="hidden" name="agent_id" value="{{ seat.id }}">
+        <div class="pfield"><div class="pfhead"><label for="pf-name">Name</label>{{ ask("name", "its name") }}</div><input id="pf-name" name="name" value="{{ seat.name }}" required></div>
+        <div class="pfield"><div class="pfhead"><label for="pf-role">Role</label>{{ ask("role", "its role") }}</div><input id="pf-role" name="role" value="{{ seat.role }}" required></div>
+        <div class="pfield"><div class="pfhead"><label for="pf-bg">Background</label>{{ ask("background", "its background") }}</div><textarea id="pf-bg" name="background" rows="5">{{ seat.background or "" }}</textarea></div>
+        <p class="go"><button class="btn small pri">Save</button></p></form>
+
+      {% elif tab == "permissions" %}
+      {% from "_perms.html" import perms_form %}
+      <p class="tellsay">What {{ seat.name }} can do in its turns. Its own permissions come before the council's and the project's.</p>
+      {{ perms_form("/councils/" ~ council.id ~ "/seat-tools", seat_perms, seat_perms_from, "member", {"agent_id": seat.id}) }}
+
+      {% elif tab == "tell" %}
       <p class="tellsay">The words that tell {{ seat.name }} how to behave. They are sent to it before anything else.</p>
       <div class="tellnote" tabindex="0">{{ seat.prompt or member_prompt }}</div>
       <p class="tellsay">{{ "These were written for " ~ seat.name ~ "; change them as you like." if seat.prompt else "These are the usual words every summarizer gets." if mod else "These are the usual words every member gets." }}</p>
@@ -238,8 +268,8 @@
           <p class="note">Empty it and save to go back to the usual words.</p>
           <p class="go"><button class="btn small pri">Save</button></p></form></details>
       <details class="addbox"><summary>Ask Agora</summary>
-        <form class="form flat" method="post" action="/councils/{{ council.id }}/seat-prompt" data-wait="Writing…"><input type="hidden" name="agent_id" value="{{ seat.id }}"><input type="hidden" name="back" value="{{ here }}&tab=tell">
-          <input name="idea" placeholder="A rough idea, or leave empty" aria-label="A rough idea for its instructions">
+        <form class="form flat" method="post" action="/councils/{{ council.id }}/seat-write" data-wait="Writing…"><input type="hidden" name="agent_id" value="{{ seat.id }}"><input type="hidden" name="field" value="instructions"><input type="hidden" name="back" value="{{ here }}&tab=tell">
+          <textarea name="idea" rows="2" placeholder="A few sentences on its instructions, or leave empty" aria-label="A few sentences on its instructions"></textarea>
           <p class="go"><button class="btn small">Write</button></p></form></details>
 
       {% elif tab == "model" %}

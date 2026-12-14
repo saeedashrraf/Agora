@@ -1,0 +1,11 @@
+{# Permissions of council members, at one level: tick boxes, where they come from, Save and Reset. #}
+{% macro perms_form(action, perms, source, here, hidden={}) %}
+<form class="form flat permsform" method="post" action="{{ action }}" id="perms">
+  {% for k, v in hidden.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+  <div class="fp-perms" role="group" aria-label="Permissions">
+    {% for p in perms %}<label class="fp-perm"><input type="checkbox" name="perm" value="{{ p.key }}" {{ "checked" if p.on }}><span>{{ p.label }}</span></label>{% endfor %}
+  </div>
+  <p class="note">In the project folder only. {{ {"member": "Set for this member.", "council": "Set for this council.", "project": "Set for the project.", "usual": "The usual: read files and search the web."}[source] if source == here or source == "usual" else "From the " ~ source ~ "." }}</p>
+  <p class="go"><button class="btn small pri">Save</button>{% if source == here %} <button class="btn small ghost" name="reset" value="1">Reset</button>{% endif %}</p>
+</form>
+{% endmacro %}

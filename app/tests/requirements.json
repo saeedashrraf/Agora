@@ -472,7 +472,7 @@
   "stories": "C3, C23"
  },
  "CL-05": {
-  "text": "Each seat must be the member's ID card. It shows the member's name, role, background, and why it sits, its model and effort, its state (one of Thinking, Has a question, Ready, Spoke, Nothing to add, Paused or Stopped), its spend, its count of items that wait on the owner, and whether it votes. Opening a seat must lead to the member's page in the council, which holds its instructions, its files, its full prompt, and its model, effort and limit, and shows any question it has for the owner. The summarizer has the same page, without files.",
+  "text": "Each seat must be the member's ID card. It shows the member's name, role, background, and why it sits, its model and effort, its state (one of Thinking, Has a question, Ready, Spoke, Nothing to add, Paused or Stopped), its spend, its count of items that wait on the owner, and whether it votes. Opening a seat must lead to the member's page in the council, which holds its profile (name, role and background), its instructions, its files, its permissions, its full prompt, and its model, effort and limit. For the name, the role, the background and the instructions, each alone or all together, the owner can type a few sentences and have Agora write it from them, the council's question, shared prompt and files, the other members, the understanding and the handover. The page shows any question it has for the owner. The summarizer has the same page, without files.",
   "stories": "C3, C23"
  },
  "CL-06": {
@@ -492,7 +492,7 @@
   "stories": "C27"
  },
  "CL-10": {
-  "text": "Each member must be given only four things: its background, the rules and files that matter, who else is present, and what it can and cannot do. Nobody tells a member what to say.",
+  "text": "Each member must be given only four things: its background, the rules and files that matter, who else is present, and what it can and cannot do. Nobody tells a member what to say. The owner sets what a member can do: read files, search the web, edit files, run commands, always inside the project folder. It is set for the project, for a council or for one member; none has to be set, and the deeper level comes first. A new member can read files and search the web.",
   "stories": "C7, Rule 4"
  },
  "CL-11": {
@@ -548,7 +548,7 @@
   "stories": "C12"
  },
  "CL-26": {
-  "text": "The members of a council must not carry out the work it decided. New agents do.",
+  "text": "A member of a council must not carry out the work it decided, unless the owner lets that member edit files or run commands. Otherwise new agents do.",
   "stories": "Rule 9"
  },
  "S-05": {

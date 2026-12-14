@@ -323,6 +323,14 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
     elif mode == "visuals":
         answer = {"diagrams": [{"title": "How the parts fit", "reason": "Shows the parts at a glance.",
                                 "diagram": "flowchart TD\n  Idea --> Plan --> Work --> Check"}]}
+    elif mode == "persona":
+        asked = [f.strip() for f in first.splitlines()[0].removeprefix("Write: ").split(",")]
+        said = re.search(r"^The person says: (.+)$", first, re.M)
+        idea = said.group(1) if said else ""
+        canned = {"name": "Research scientist", "role": f"Weighs the evidence. {idea}"[:80],
+                  "background": f"Has studied this field for ten years. Knows its methods and their limits. Looks for what the data can bear. From your words: {idea}",
+                  "instructions": f"You are a careful scientist. Say what the evidence supports and what it does not. Keep to your own view. From the person: {idea}"}
+        answer = {k: v for k, v in canned.items() if k in asked}
     else:
         answer = {}
     text = json.dumps(answer, indent=1)

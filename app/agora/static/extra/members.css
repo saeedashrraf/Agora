@@ -1,0 +1,18 @@
+/* A member's Profile and Permissions, and Ask Agora for each part. */
+.profile input, .profile textarea { width: 100%; }
+.pfield { margin-top: 14px; }
+.pfhead { display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.pfhead label, .form.flat .pfhead label { margin: 4px 0 0; flex: none; min-width: 96px; }
+.askbox { margin: 0; flex: 1; min-width: 0; }
+.askbox > summary { width: fit-content; margin-left: auto; }
+.askbox[open] { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; flex-basis: 100%; }
+.askbox[open] > summary { grid-column: 1 / -1; }
+.askbox textarea { width: 100%; min-height: 0; }
+.askall { display: flex; align-items: flex-start; gap: 6px 12px; flex-wrap: wrap; padding: 10px 12px; margin: 0 0 6px;
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent); border-radius: 8px; background: #FFFAF0; }
+.askall .mut { font-size: 13px; margin-top: 2px; }
+.permsform { margin-top: 8px; }
+.permsbox { margin-top: 12px; }
+.permsform .fp-perms { display: flex; flex-wrap: wrap; gap: 8px; }
+.permsform .fp-perm, .form.flat .permsform .fp-perm, .form .permsform .fp-perm { display: inline-flex; align-items: center; gap: 8px; margin: 0; width: auto; }
+.permsform .fp-perm input, .form .permsform .fp-perm input { width: auto; flex: none; margin: 0; }

@@ -577,6 +577,10 @@ def _settings_context(level: str, level_id: int) -> dict:
         above = (f"step {step['number']}", step if step.get("model") else context["project"])
     context.update(models=store.saved_models()[0], above=above, settings_of=level,
                    prices=dict((p["model_id"], p) for p in store.prices()))
+    if level == "project":                      # what council members can do here
+        from . import context as full
+        tools, source = councils.tools_of({"project_id": project_id, "member_tools": None}, {"tools": None})
+        context.update(member_perms=full.permissions(tools), member_perms_from=source)
     return context
 
 
@@ -641,6 +645,17 @@ async def save_settings(level: str, level_id: int, limit_amount: str = Form(""),
     store.save_settings(level, level_id, value, unit, chosen, chosen_effort, name or None)
     runner.tell(project_id)
     return RedirectResponse(inside(back, f"/settings/{level}/{level_id}"), status_code=303)
+
+
+@app.post("/settings/project/{project_id}/member-tools")
+async def save_member_tools(project_id: int, request: Request):
+    """What council members can do in this project, unless a council or a member says otherwise."""
+    if not store.get_project(project_id):
+        raise HTTPException(404, "There is no such project.")
+    form = await request.form()
+    councils.set_tools("project", project_id, None if form.get("reset") else form.getlist("perm"))
+    runner.tell(project_id)
+    return RedirectResponse(f"/settings/project/{project_id}#perms", status_code=303)
 
 
 @app.get("/settings/fields", response_class=HTMLResponse)
