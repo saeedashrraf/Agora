@@ -381,7 +381,7 @@ def _agent_context(agent_id: int) -> dict:
                    council=council, prices=dict((p["model_id"], p) for p in store.prices()),
                    council_talk=[t for t in councils.talk(council["id"]) if t["conversation_id"] in mine] if council else [],
                    start_work=sub["id"] if sub and sub["state"] == "Saying back" and found["state"] == "Asks you" else None,
-                   paths=past.conversation_paths(agent_id), at_once=runner.at_once(),
+                   paths=past.conversation_paths(agent_id), at_once=runner.at_once(), live=runner._live.get(agent_id) or {},
                    prompt=found["prompt"] or (prompts.PROMPTS["member"] if found["mode"] == "member" else runner.default_prompt(found)),
                    sent=councils.full_prompt(council, found) if council and found["mode"] == "member" else None,
                    given=store.material(found["project_id"]),

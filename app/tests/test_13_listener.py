@@ -46,6 +46,14 @@ def test_G20_its_thinking_is_kept_and_shown_under_its_answer(agora):
     assert answer["thinking"].startswith("The stand-in does not think.")
     page = agora.get("/agents/1").text
     assert '<details class="think"><summary>Thinking</summary>' in page and "The stand-in does not think." in page
+    from agora import runner
+    store.set_agent(1, "Thinking")                                       # while it works, its thinking shows as it comes
+    runner._live[1] = runner.Live(store.get_agent(1)["project_id"])
+    runner._live[1]["thinking"] = "Reading the idea first"
+    runner._live[1]["steps"] = [{"tool": "Read", "input": "material/idea.md"}]
+    page = agora.get("/agents/1").text
+    assert "Reading the idea first" in page and "material/idea.md" in page
+    runner._live.pop(1)
 
 
 @req("G-21")

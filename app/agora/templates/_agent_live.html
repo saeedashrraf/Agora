@@ -175,6 +175,8 @@
 <p class="working"><span class="stamp pause">Pausing</span> {{ agent.name }} finishes the answer it is writing, then waits.</p>
 {% elif agent.state == "Thinking" %}
 <p class="working"><span class="stamp go">Running</span> {{ agent.name }} is reading and writing.</p>
+{% if live.steps %}<details class="think" open><summary>What it did <small>{{ live.steps|length }}</small></summary><ul class="as-steps">{% for s in live.steps %}<li><b>{{ s.tool }}</b> <code>{{ s.input }}</code></li>{% endfor %}</ul></details>{% endif %}
+{% if live.thinking %}<details class="think" open><summary>Thinking</summary><div class="md">{{ live.thinking|md }}</div></details>{% endif %}
 {% elif agent.state == "Failed" %}
 <p class="working fail">{{ agent.name }} could not answer. {{ agent.failure }}</p>
 {% elif agent.run == "Paused" and held %}

@@ -24,6 +24,22 @@ _listeners: dict[int, set[asyncio.Queue]] = {}
 EVERYTHING = 0  # listeners on All projects hear every project
 
 
+class Live(dict):
+    """An agent's thinking and steps so far in the turn under way. Each new
+    part is shown on its page at once, not only when the answer is done."""
+
+    def __init__(self, project_id: int):
+        super().__init__()
+        self.project_id = project_id
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        tell(self.project_id)
+
+
+_live: dict[int, Live] = {}     # by agent, while its turn is under way
+
+
 _free: asyncio.Semaphore | None = None
 _free_size = 0
 
@@ -216,9 +232,10 @@ def _point(agent: dict, messages: list[dict]) -> tuple[str, str, int] | None:
 
 async def _work(agent_id: int) -> None:
     agent = store.get_agent(agent_id)
+    live = _live[agent_id] = Live(agent["project_id"])
     try:
         reply = await say(agent, _instructions(agent), store.messages(agent_id),
-                          folder=agent["project_folder"], **_tools(agent))
+                          folder=agent["project_folder"], live=live, **_tools(agent))
     except asyncio.CancelledError:
         raise  # Stop: nothing is kept; stop() puts the message back in the send box
     except providers.ProviderError as error:
@@ -229,6 +246,9 @@ async def _work(agent_id: int) -> None:
     else:
         await _answered(agent, reply)
         _hold_at_limit(agent_id)   # the limit is checked again, so the next call cannot start
+    finally:
+        if _live.get(agent_id) is live:          # a turn started after a Restore or an Edit keeps its own
+            _live.pop(agent_id)
     tell(agent["project_id"])
 
 
