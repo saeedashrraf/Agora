@@ -823,8 +823,8 @@ def test_CL24_CL27_CL28_CL29_the_rounds_stop_and_wait_then_the_result_is_edited_
     assert councils.talk(other)[-1]["text"] == "You ended the conversation."
 
 
-@req("CL-26")
-def test_CL26_members_carry_out_work_only_where_the_owner_lets_them(agora):
+@req("CL-10")
+def test_CL10_members_carry_out_work_only_where_the_owner_lets_them(agora):
     from agora import councils, prompts, runner, store
     council = running(agora)
     seat = councils.get(council)["members"][0]

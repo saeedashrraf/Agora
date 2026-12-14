@@ -547,10 +547,6 @@
   "text": "When every member of a conversation passes, that conversation's rounds must stop and wait for the owner. The owner must be able to go on, by writing in it or asking for a new round, or to end it; only then does Agora suggest that conversation's own result. The owner must be able to end it early. Once every conversation has ended, Agora suggests the council's result from all of them; a council with one conversation takes that conversation's result.",
   "stories": "C12"
  },
- "CL-26": {
-  "text": "A member of a council must not carry out the work it decided, unless the owner lets that member edit files or run commands. Otherwise new agents do.",
-  "stories": "Rule 9"
- },
  "S-05": {
   "text": "The owner must be able to add one or more agents to Understanding.",
   "stories": "U14"
