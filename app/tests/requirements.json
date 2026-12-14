@@ -24,7 +24,7 @@
   "stories": "U19"
  },
  "S-03": {
-  "text": "The step's screen must have a Confirm the understanding button. The step's screen must also show the project foundation, its four parts (References, Language, Style, Blocks) drafted by the agent, each one the owner can edit. Confirming must save the understanding, the foundation and the discussion log as files.",
+  "text": "The step's screen must have a Confirm the understanding button. The step's screen must also show the project foundation, its four parts (References, Language, Style, Blocks) drafted by the agent, each one the owner can edit. Language starts with the glossary's rules, and a draft adds the project's terms under them. Confirming must save the understanding, the foundation and the discussion log as files.",
   "stories": "U17"
  },
  "S-04": {
