@@ -1,0 +1,244 @@
+"""The Assistant: one agent, opened from any page, that changes the open
+project or Agora itself when the owner asks.
+
+It changes a project by Agora's own actions, called on the running instance. It
+changes Agora by editing its files; Agora commits each such change by itself,
+so it can be undone, and pushes it to GitHub when the owner keeps it. A change
+to Agora's logic takes a restart, which Agora does itself once it loads and
+nothing else is running. The Assistant keeps one conversation and a memory
+file the owner can read, change and reset.
+"""
+
+import asyncio
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from . import config, prompts, providers, store
+from .db import connect
+
+ROOT = Path(__file__).resolve().parents[2]      # Agora's own repo: the folder that holds app/
+RESTART = 3                                     # the exit code that asks the starter to start Agora again
+_turn: asyncio.Task | None = None
+state = {"thinking": False, "problem": "", "restart": ""}      # restart: "", "waiting", or why it cannot
+
+
+def memory_path() -> Path:
+    return Path(config.home()) / "assistant-memory.md"
+
+
+def memory() -> str:
+    path = memory_path()
+    return path.read_text(encoding="utf-8") if path.exists() else ""
+
+
+def set_memory(text: str) -> None:
+    memory_path().parent.mkdir(parents=True, exist_ok=True)
+    memory_path().write_text(text.strip() + ("\n" if text.strip() else ""), encoding="utf-8")
+
+
+def choice() -> dict:
+    """The model and effort the owner chose for the Assistant; without one, the first model Agora knows."""
+    models = store.saved_models()[0]
+    chosen = store.setting("assistant-model", None) or (models[0].id if models else "")
+    return {"model": chosen, "effort": store.setting("assistant-effort", "medium"), "models": models}
+
+
+def messages() -> list[dict]:
+    with connect() as con:
+        rows = [dict(r) for r in con.execute("select * from assistant_messages order by id")]
+    for row in rows:
+        row["steps"] = json.loads(row["steps"]) if row["steps"] else []
+        row["files"] = json.loads(row["files"]) if row["files"] else []
+    return rows
+
+
+def spent() -> float:
+    with connect() as con:
+        return con.execute("select coalesce(sum(money), 0) from assistant_messages").fetchone()[0]
+
+
+def _add(sender: str, text: str, **more) -> int:
+    for key in ("steps", "files"):
+        if key in more:
+            more[key] = json.dumps(more[key]) if more[key] else None
+    keys = ["sender", "text", *more]
+    with connect() as con:
+        return con.execute(f"insert into assistant_messages ({', '.join(keys)}) values ({', '.join('?' * len(keys))})",
+                           (sender, text, *more.values())).lastrowid
+
+
+def reset() -> None:
+    """Forget the conversation and the memory. Changes already made stay, and can no longer be undone from here."""
+    with connect() as con:
+        con.execute("delete from assistant_messages")
+    store.set_setting("assistant-session", None)
+    set_memory("")
+
+
+def _git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+
+
+def is_repo() -> bool:
+    return (ROOT / ".git").exists()
+
+
+def routes() -> str:
+    """Agora's own actions, as the Assistant is told them: each address a form posts to."""
+    from .web import app
+    found = sorted({r.path for r in app.routes if "POST" in (getattr(r, "methods", None) or ()) and not r.path.startswith("/assistant")})
+    return "\n".join(found)
+
+
+def system() -> str:
+    port = os.environ.get("AGORA_PORT", "8765")
+    here = Path(__file__).parent
+    brief = "\n\n".join((here / name).read_text(encoding="utf-8") for name in ("assistant.md", "glossary.md"))
+    return prompts.system("assistant") + f"""
+
+{brief}
+
+Agora runs at http://127.0.0.1:{port}. Its code is in {ROOT} (the app is in app/agora: \
+routes in web*.py, pages in templates/, look in static/).
+
+The addresses Agora's forms post to:
+{routes()}"""
+
+
+def say(text: str, page: str) -> None:
+    """The owner's request. The Assistant answers in the background."""
+    global _turn
+    if state["thinking"]:
+        raise ValueError("The Assistant is still working on the last request.")
+    _add("owner", text.strip(), page=page)
+    state.update(thinking=True, problem="")
+    _turn = asyncio.create_task(_answer())
+    from . import runner
+    runner._turns["assistant"] = _turn                     # so the tests, and a restart, wait for it
+
+
+async def _answer() -> None:
+    try:
+        await _work()
+    except providers.ProviderError as error:
+        state["problem"] = str(error)
+    finally:
+        state["thinking"] = False
+
+
+async def _work() -> None:
+    asked = [m for m in messages() if m["sender"] == "owner"][-1]
+    chosen = choice()
+    provider = providers.get(chosen["model"])
+    session = store.setting("assistant-session", None)
+    kept = memory().strip()
+    new = (f"The page that is open: {asked['page'] or 'not known'}\n"
+           f"Your memory file says:\n{kept or '(nothing yet)'}\n\nThe request:\n{asked['text']}")
+    history = [{"sender": m["sender"] if m["sender"] == "owner" else "agent", "text": m["text"]} for m in messages()[:-1]]
+    before = _git("rev-parse", "HEAD").stdout.strip() if is_repo() else ""
+    ask = lambda msgs, sess: provider.complete(system(), msgs, model=chosen["model"], effort=chosen["effort"],
+                                               folder=str(ROOT), work=True, session=sess)
+    try:
+        reply = await ask([{"sender": "owner", "text": new}] if session else [*history, {"sender": "owner", "text": new}],
+                          {"id": session})
+    except providers.ProviderError:
+        if not session:
+            raise
+        reply = await ask([*history, {"sender": "owner", "text": new}], {"id": None})      # its session is gone: from the record
+    store.set_setting("assistant-session", reply.session)
+    found = store.prices_for(chosen["model"]) or {}
+    money = reply.money(found.get("input_per_m", 0.0), found.get("output_per_m", 0.0))
+    commit, files = _commit(asked["text"], before)
+    lines = reply.text.splitlines()
+    remember = [l.split("REMEMBER:", 1)[1].strip() for l in lines if l.strip().startswith("REMEMBER:")]
+    if remember:
+        set_memory("\n".join([kept, *(f"- {r}" for r in remember if r)]).strip())
+        reply.text = "\n".join(l for l in lines if not l.strip().startswith("REMEMBER:")).strip() or "Noted."
+    _add("agent", reply.text, thinking=reply.thinking or None, steps=reply.steps, money=money, commit_sha=commit, files=files)
+    if any(f.endswith(".py") for f in files):
+        request_restart()
+
+
+def _commit(request: str, before: str) -> tuple[str | None, list[str]]:
+    """Commit what the Assistant changed in Agora's files, by itself, so it can be undone. Returns the commit and its files."""
+    if not is_repo():
+        return None, []
+    _git("add", "-A")
+    if not _git("status", "--porcelain").stdout.strip():
+        now = _git("rev-parse", "HEAD").stdout.strip()             # it may have committed itself
+        if now == before:
+            return None, []
+    else:
+        subject = " ".join(request.split())[:60]
+        _git("-c", "user.name=Assistant", "-c", "user.email=assistant@agora.local", "commit", "-q", "-m", f"Assistant: {subject}")
+    sha = _git("rev-parse", "HEAD").stdout.strip()
+    files = [f for f in _git("diff", "--name-only", before, sha).stdout.splitlines() if f] if before else []
+    return sha, files
+
+
+def undo(message_id: int) -> None:
+    """Take back one change to Agora's files, as a new commit. Later changes stay."""
+    row = next((m for m in messages() if m["id"] == message_id), None)
+    if not row or not row["commit_sha"] or row["undone"]:
+        raise ValueError("There is no change to undo here.")
+    done = _git("-c", "user.name=Assistant", "-c", "user.email=assistant@agora.local", "revert", "--no-edit", row["commit_sha"])
+    if done.returncode != 0:
+        _git("revert", "--abort")
+        raise ValueError("It cannot be undone by itself: a later change built on it. Ask the Assistant to take it back.")
+    with connect() as con:
+        con.execute("update assistant_messages set undone = 1 where id = ?", (message_id,))
+    if any(f.endswith(".py") for f in row["files"]):
+        request_restart()
+
+
+def keep() -> str:
+    """Push every change that is committed to GitHub, so it lasts. Returns what git said when it failed."""
+    done = _git("push", "origin", "HEAD")
+    if done.returncode != 0:
+        raise ValueError("GitHub did not take it: " + (done.stderr.strip().splitlines() or ["no reason given"])[-1])
+    with connect() as con:
+        con.execute("update assistant_messages set pushed = 1 where commit_sha is not null")
+    return "Pushed"
+
+
+def unpushed() -> int:
+    with connect() as con:
+        return con.execute("select count(*) from assistant_messages where commit_sha is not null and pushed = 0").fetchone()[0]
+
+
+def loads() -> str:
+    """Whether Agora's code, as changed, still loads; the error when it does not."""
+    done = subprocess.run([sys.executable, "-c", "import agora.web"], cwd=str(ROOT / "app"), capture_output=True, text=True,
+                          encoding="utf-8", errors="replace", env={**os.environ, "AGORA_CHECK": "1"})
+    return "" if done.returncode == 0 else (done.stderr.strip().splitlines() or ["It does not load."])[-1]
+
+
+def request_restart() -> None:
+    """A change to Agora's logic was made: start Agora again once it loads and nothing else is running."""
+    if not os.environ.get("AGORA_CHILD"):
+        state["restart"] = "Stop Agora and start it again to use the change."
+        return
+    problem = loads()
+    if problem:
+        state["restart"] = f"The change does not load, so Agora was not started again: {problem}"
+        return
+    state["restart"] = "waiting"
+    asyncio.create_task(_restart_when_quiet())
+
+
+async def _restart_when_quiet() -> None:
+    from . import runner
+    await asyncio.sleep(0.2)
+    while any(not t.done() for key, t in runner._turns.items() if key != "assistant") or \
+            any(not t.done() for t in [*runner._rounds.values(), *runner._jobs]):
+        await asyncio.sleep(0.5)
+    os._exit(RESTART)
+
+
+def restart_now() -> None:
+    """Start Agora again without waiting for the agents that are working; their turns are taken up again after."""
+    if os.environ.get("AGORA_CHILD") and not loads():
+        os._exit(RESTART)

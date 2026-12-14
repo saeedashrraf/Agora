@@ -6,7 +6,10 @@ for all projects on this computer.
 """
 
 import argparse
+import os
 import socket
+import subprocess
+import sys
 
 import uvicorn
 
@@ -22,13 +25,31 @@ def _address_on_the_network() -> str:
         return "this computer's address"
 
 
+def _keep_running() -> None:
+    """Run Agora as a process below this one, and start it again whenever it ends
+    asking for that: the Assistant changed Agora's code. Anything else ends it."""
+    while True:
+        try:
+            code = subprocess.call([sys.executable, "-m", "agora", *sys.argv[1:]], env={**os.environ, "AGORA_CHILD": "1"})
+        except KeyboardInterrupt:
+            return
+        if code != 3:
+            return
+        print("Agora's code changed. Starting again.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="agora", description="Start Agora.")
     parser.add_argument("--phone", action="store_true",
                         help="let other devices on the same network open Agora")
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--once", action="store_true",
+                        help="do not start Agora again by itself after the Assistant changes its code")
     args = parser.parse_args()
 
+    os.environ["AGORA_PORT"] = str(args.port)
+    if not os.environ.get("AGORA_CHILD") and not args.once:
+        return _keep_running()                 # Agora runs below this, and is started again when it asks to be
     host = "0.0.0.0" if args.phone else "127.0.0.1"
     print(f"Agora keeps its data in {config.home()}")
     print(f"Model provider: {config.provider_name()}")

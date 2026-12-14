@@ -1,0 +1,56 @@
+{# The Assistant's box: its conversation, or its memory and model. Loaded into #assistant-box. #}
+<header class="as-head">
+  <b>Assistant</b>
+  <nav class="as-tabs"><a href="#" hx-get="/assistant?tab=chat" hx-target="#assistant-box" class="{{ 'on' if tab == 'chat' }}">Chat</a><a href="#" hx-get="/assistant?tab=memory" hx-target="#assistant-box" class="{{ 'on' if tab == 'memory' }}">Memory</a></nav>
+  <span class="as-spent" title="What the Assistant has cost">${{ "%.2f"|format(spent) }}</span>
+  <button type="button" class="as-close" data-assistant-close aria-label="Close">×</button>
+</header>
+{% if problem %}<p class="fail as-problem">{{ problem }}</p>{% endif %}
+{% if state.restart == "waiting" %}<form class="as-note" hx-post="/assistant/restart" hx-target="#assistant-box"><span>Agora starts again when the running agents finish.</span><button class="btn small">Restart now</button></form>
+{% elif state.restart %}<p class="as-note">{{ state.restart }}</p>{% endif %}
+
+{% if tab == "memory" %}
+<div class="as-body">
+  {% if not chosen.models %}<div hx-post="/models/refresh" hx-trigger="load" hx-swap="none" hx-on::after-request="if(!window.asAsked){window.asAsked=1;htmx.ajax('GET','/assistant?tab=memory',{target:'#assistant-box'})}"></div>{% endif %}
+  <form class="as-form" hx-post="/assistant/model" hx-target="#assistant-box">
+    <label for="as-model">Model</label>
+    <div class="as-row"><select id="as-model" name="model">{% for m in chosen.models %}<option value="{{ m.id }}" {{ "selected" if m.id == chosen.model }}>{{ m.name }}</option>{% else %}<option value="">{{ chosen.model or "Asking which models you have…" }}</option>{% endfor %}</select>
+      <select name="effort" aria-label="Effort">{% for e in ("low", "medium", "high", "xhigh", "max") %}<option {{ "selected" if e == chosen.effort }}>{{ e }}</option>{% endfor %}</select>
+      <button class="btn small">Save</button></div>
+  </form>
+  <form class="as-form" hx-post="/assistant/memory" hx-target="#assistant-box">
+    <label for="as-memory">Memory</label>
+    <textarea id="as-memory" name="text" rows="8" placeholder="Nothing yet. The Assistant adds a line when you state a lasting wish; you can write here too.">{{ memory }}</textarea>
+    <p class="note">Given to the Assistant with every request. Kept in {{ memory_file }}</p>
+    <p class="as-row"><button class="btn small pri">Save</button></p>
+  </form>
+  <form class="as-form" hx-post="/assistant/reset" hx-target="#assistant-box" hx-confirm="Forget the conversation and the memory? Changes already made stay.">
+    <p class="as-row"><button class="btn small ghost">Reset</button><span class="note">Forgets the conversation and the memory. Changes already made stay.</span></p>
+  </form>
+</div>
+{% else %}
+<div class="as-body as-chat" id="as-chat" {% if state.thinking or state.restart == "waiting" %}hx-get="/assistant" hx-trigger="every 2s" hx-target="#assistant-box"{% endif %}>
+  {% for m in said %}
+  <div class="as-msg {{ 'me' if m.sender == 'owner' else 'it' }}">
+    {% if m.sender == "owner" %}<p>{{ m.text }}</p>{% if m.page %}<small>{{ m.page }}</small>{% endif %}
+    {% else %}
+    <div class="md">{{ m.text|md }}</div>
+    {% if m.steps %}<details class="think"><summary>What it did <small>{{ m.steps|length }}</small></summary><ul class="as-steps">{% for s in m.steps %}<li><b>{{ s.tool }}</b> <code>{{ s.input }}</code></li>{% endfor %}</ul></details>{% endif %}
+    {% if m.thinking %}<details class="think"><summary>Thinking</summary><div class="md">{{ m.thinking|md }}</div></details>{% endif %}
+    {% if m.commit_sha %}<p class="as-change"><span class="stamp sm {{ 'off' if m.undone else 'done' if m.pushed else 'you' }}">{{ "Undone" if m.undone else "Kept" if m.pushed else "Changed" }}</span>
+      <span class="mut">{{ m.files|length }} file{{ "s" if m.files|length != 1 }} of Agora</span>
+      {% if not m.undone %}<button class="btn small ghost" hx-post="/assistant/undo/{{ m.id }}" hx-target="#assistant-box">Undo</button>{% endif %}</p>{% endif %}
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="as-empty">Ask for a change to this project or to Agora itself. It is done at once; a change to Agora has an Undo.</p>
+  {% endfor %}
+  {% if state.thinking %}<p class="working"><span class="stamp go">Working</span> The Assistant is on it.</p>{% endif %}
+</div>
+{% if unpushed %}<form class="as-note keep" hx-post="/assistant/keep" hx-target="#assistant-box"><span>{{ unpushed }} change{{ "s" if unpushed != 1 }} to Agora not on GitHub yet.</span><button class="btn small">Keep</button></form>{% endif %}
+<form class="as-say" hx-post="/assistant/say" hx-target="#assistant-box">
+  <input type="hidden" name="page_url" data-assistant-page>
+  <textarea name="text" rows="2" placeholder="What to change" aria-label="What to change" {{ "disabled" if state.thinking }} required></textarea>
+  <button class="btn pri small" {{ "disabled" if state.thinking }}>Send</button>
+</form>
+{% endif %}

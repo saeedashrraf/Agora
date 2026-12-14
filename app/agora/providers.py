@@ -323,6 +323,19 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
     elif mode == "visuals":
         answer = {"diagrams": [{"title": "How the parts fit", "reason": "Shows the parts at a glance.",
                                 "diagram": "flowchart TD\n  Idea --> Plan --> Work --> Check"}]}
+    elif mode == "assistant":
+        asked = last.split("The request:\n", 1)[-1]
+        wrote = re.search(r"write (\S+)", asked)
+        if wrote and folder:                               # a stand-in really writes the file it is asked for
+            (Path(folder) / wrote.group(1)).parent.mkdir(parents=True, exist_ok=True)
+            (Path(folder) / wrote.group(1)).write_text("# written by the stand-in Assistant\n", encoding="utf-8")
+            done.append({"kind": "wrote", "target": wrote.group(1), "label": wrote.group(1)})
+        text = f"Done: {asked.strip()[:80]}" + (f" I wrote {wrote.group(1)}." if wrote else "")
+        if "remember" in asked.lower():
+            text += "\nREMEMBER: " + asked.strip()[:80]
+        return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4, looked_up=done,
+                     thinking="The stand-in does not think. It does what the request names.",
+                     steps=[{"tool": "Write", "input": d["target"], "result": "written"} for d in done])
     elif mode == "foundation":
         said = re.search(r"^The person's thoughts: (.+)$", first, re.M)
         extra = "" if not said or said.group(1) == "none" else f" From your thoughts: {said.group(1)}"

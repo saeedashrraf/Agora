@@ -182,6 +182,7 @@ flowchart TD
 | D62 | 3.5, 3.6 | See a Herald in every project: one agent that keeps its memory for the whole project, and opens on a list of its handovers, one per item, so one agent holds the overview. |
 | D63 | 3.5, 3.6 | Before a step, task or subtask that follows others starts, answer the Herald's question on which earlier work to use, then edit and approve its handover: a short brief and the result files it names. So each agent or council starts from what came before. |
 | D64 | 3.3, 3.8 | Find a result file and a discussion file for every accepted subtask, confirmed task and confirmed council result, as for a step, so earlier work can be handed on and traced. |
+| D65 | 3.6 | Open an Assistant from a button on any page and ask it, in my words, to change the open project or Agora itself, and see it done at once with an Undo, so I fix things without leaving the page. |
 
 ## 4. Proof
 

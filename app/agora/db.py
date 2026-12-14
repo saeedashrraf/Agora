@@ -287,6 +287,21 @@ create table if not exists foundation_changes (   -- a change to the foundation 
     made_at text not null default (datetime('now'))
 );
 
+create table if not exists assistant_messages (   -- the Assistant's one conversation
+    id integer primary key autoincrement,
+    sender text not null,                 -- owner, agent
+    text text not null,
+    page text,                            -- the page that was open when the owner asked
+    thinking text,
+    steps text,                           -- JSON: what it did inside the turn
+    money real not null default 0,
+    commit_sha text,                      -- the commit of its change to Agora's files, if it made one
+    files text,                           -- JSON: the files that commit changed
+    undone integer not null default 0,
+    pushed integer not null default 0,
+    created_at text not null default (datetime('now'))
+);
+
 create table if not exists handovers (    -- what the Herald hands on to a step, a task or a subtask, kept on that item
     id integer primary key autoincrement,
     project_id integer not null,

@@ -814,5 +814,13 @@
  "H-03": {
   "text": "When an agent, a replacement or a council takes an item, Agora must put the item's approved handover at the top of its first message, unchanged. In a council every member reads it. A subtask also gets its task's handover, and a task its step's. Every agent and council after Understanding is also given the project foundation. An agent can propose a change to it, which waits for the owner to approve.",
   "stories": "D63, U17"
+ },
+ "N-42": {
+  "text": "Every page must have an Assistant button in its bottom corner. It opens a small box where the owner writes a request; the Assistant is told which page is open. It keeps one conversation and a memory the owner can read, change and reset, runs on the model the owner chooses, and shows its thinking, what it did, and its spend.",
+  "stories": "D65"
+ },
+ "N-43": {
+  "text": "The Assistant must be able to change the open project, by Agora's own actions, and Agora itself, by editing its files. A change to Agora's files is committed by itself and has an Undo; Keep pushes it to GitHub. A change to look or text shows on the next page; a change to logic starts Agora again by itself.",
+  "stories": "D65"
  }
 }
