@@ -589,6 +589,21 @@ def test_CL22_CL25_edit_restore_fork_in_a_discussion_and_its_path_menu(agora):
     assert councils.get(council)["path_id"] == 0
 
 
+@req("CL-22")
+def test_CL22_reset_starts_a_conversation_again_with_no_messages(agora):
+    from agora import councils
+    council = running(agora)
+    first = councils.talk(council)[0]
+    page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
+    assert 'action="/councils/' + str(council) + '/conversation-reset"' in page and ">Reset</button>" in page
+    agora.post(f"/councils/{council}/conversation-reset", data={"conversation_id": "1"})
+    found = councils.get(council)
+    assert councils.talk(council) == [] and found["conversations"][0]["round"] == 1
+    page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
+    assert first["text"] in page.split('name="text"')[-1]                       # its first message waits in the send box
+    assert agora.post(f"/councils/{council}/conversation-reset", data={"conversation_id": "1"}).status_code == 409
+
+
 @req("CL-23")
 def test_CL23_agora_collects_questions_and_an_answer_goes_only_to_the_asker(agora):
     from agora import councils, prompts

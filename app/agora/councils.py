@@ -962,6 +962,18 @@ def go_back_talk(talk_id: int) -> dict:
     return draft
 
 
+def reset_conversation(council_id: int, conversation_id: int) -> dict:
+    """A conversation from scratch: Restore at its first message, so every
+    message moves to Deleted and the members keep no memory of them."""
+    with connect() as con:
+        first = con.execute("select t.id from talk t join councils k on k.id = t.council_id where t.council_id = ?"
+                            " and t.conversation_id = ? and t.hidden = 0 and t.path_id = k.path_id order by t.id limit 1",
+                            (council_id, conversation_id)).fetchone()
+    if not first:
+        raise ValueError("The conversation has no messages yet.")
+    return go_back_talk(first[0])
+
+
 def fork_talk(talk_id: int, name: str) -> int:
     """A new path of the discussion from a message; the old path stays as it was."""
     row = _talk_row(talk_id)

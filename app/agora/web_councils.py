@@ -322,6 +322,14 @@ async def council_action(request: Request, council_id: int, action: str):
             runner.tell(found["project_id"])
             keep = f"&conv={conv_id}" if action == "conversation-rename" else ""
             return RedirectResponse(f"/councils/{council_id}?view=setup{keep}#canvas", status_code=303)
+        elif action == "conversation-reset":
+            conv_id = int(get("conversation_id"))
+            if conv_id not in [c["id"] for c in found["conversations"]]:
+                raise ValueError("There is no such conversation.")
+            runner._drop(council_id, conv_id)            # a turn under way would land after the reset
+            councils.reset_conversation(council_id, conv_id)
+            runner.tell(found["project_id"])
+            return RedirectResponse(f"/councils/{council_id}?view=discussion&conv={conv_id}", status_code=303)
         elif action == "members":
             councils.set_members(int(get("conversation_id")), ids("member"))
             view = "discussion"

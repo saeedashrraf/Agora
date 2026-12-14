@@ -379,6 +379,7 @@
     <div class="acts2">
       {% if council.state != "Setup" and (one.resting or one.ended) %}<form method="post" action="/councils/{{ council.id }}/round"><input type="hidden" name="conversation_id" value="{{ one.id }}"><button class="btn small">New round</button></form>{% endif %}
       {% if council.state == "Running" and not one.ended %}<form method="post" action="/councils/{{ council.id }}/end" data-wait="Ending…"><input type="hidden" name="conversation_id" value="{{ one.id }}"><button class="btn small {{ 'pri' if one.resting else 'ghost' }}">{{ "End" if one.resting else "End early" }}</button></form>{% endif %}
+      {% if council.state != "Setup" %}{{ confirm("reset-conv-" ~ one.id, "/councils/" ~ council.id ~ "/conversation-reset", "Reset " ~ one.name ~ "?", ["It starts again from round 1. Its messages move to Deleted, and the members forget them.", "The first message waits in the send box."], "Reset", true, '<input type="hidden" name="conversation_id" value="' ~ one.id ~ '">', cls="btn small ghost") }}{% endif %}
     </div>
     {% else %}
     <h2 class="small">Conversations</h2>
