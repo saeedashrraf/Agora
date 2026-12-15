@@ -525,7 +525,7 @@ def test_CL15_to_CL18_a_chat_with_all_messages_first_words_unchanged_rounds_vote
     assert 'class="convs' in page and "All messages" in page and 'class="slab card members"' in page
     assert page.index("All messages") < page.index(">Everyone")
     assert "in Everyone," in page and "Round 1: turns written without seeing each other" in page and "Round 2" in page
-    assert "Vote cast here: <b>Which day to launch?</b>, for. It is less risky." in page
+    assert "Vote cast here: <b>P1 · Which day to launch?</b>, for. It is less risky." in page
     assert '<b>Agora:</b> No member has anything more to add. End the conversation, or write in it to go on.' in page
     assert '<b>Builder:</b> I HAVE NO MORE CONTRIBUTIONS TO MAKE' in page
     raw = councils.talk(council)[0]["text"]
@@ -587,6 +587,23 @@ def test_CL22_CL25_edit_restore_fork_in_a_discussion_and_its_path_menu(agora):
     assert "Messages after a restore" in agora.get("/past/project/1?show=deleted").text      # what Restore removed, named after it
     agora.post(f"/councils/{council}/path", data={"path_id": "0"})
     assert councils.get(council)["path_id"] == 0
+
+
+@req("CL-18")
+def test_CL18_one_ballot_numbers_the_points_and_votes_name_them(agora):
+    from agora import councils, prompts
+    council = running(agora)
+    builder, customer = councils.get(council)["members"][:2]
+    councils.add_turn(council, 1, builder["id"], "ADD\nPOINT: SONAR space\nVOTE: P2 | for | It decodes.")
+    councils.add_turn(council, 1, customer["id"], "ADD\nVOTE: sonar  space | against | Too slow.\nVOTE: 2 | against | Changed my mind.")
+    ballot = councils.ballot(council, 1)
+    assert [p["id"] for p in ballot] == ["P1", "P2"] and ballot[1]["text"] == "SONAR space"
+    assert ballot[1]["count"] == "1 against, 1 for"                              # each member's last vote counts once
+    told = prompts.ballot_text(ballot)
+    assert "- P2: SONAR space (1 against, 1 for)" in told and "by its number" in told
+    assert "POINT: a short name" in prompts.MEMBER_RULES
+    page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
+    assert '<p class="grp">Ballot</p>' in page and "Vote cast here: <b>P2 · SONAR space</b>" in page
 
 
 @req("G-20")

@@ -549,6 +549,7 @@ async def _think(found: dict, turn: dict) -> None:
                  "text": t["text"] if t["agent_id"] == seat["id"] and t["sender"] == "agent" else
                  f"{name(t)}: {t['text']}"}
                 for t in councils.seen_by(found["id"], seat["id"], conv["id"])]
+    told += "\n\n" + prompts.ballot_text(councils.ballot(found["id"], conv["id"]))     # every vote names one of these
     messages.append({"sender": "owner", "text": told})
     store.set_agent(seat["id"], "Thinking")
     tell(found["project_id"])

@@ -39,7 +39,7 @@ def test_N39_messages_show_lists_tables_code_and_links_and_nothing_in_them_runs(
     assert "<td>Monday</td>" in page
     councils.add_turn(council, 1, seat["id"], "I agree.\nVOTE: Start small | for | Less risk.")
     page = agora.get(f"/councils/{council}?view=discussion").text                                    # a vote shows once, under its turn
-    assert "<p>I agree.</p>" in page and "Vote cast here: <b>Start small</b>" in page
+    assert "<p>I agree.</p>" in page and "Vote cast here: <b>P2 · Start small</b>" in page
 
 
 @req("N-40")

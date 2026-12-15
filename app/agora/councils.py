@@ -8,6 +8,7 @@ present, and what it can and cannot do.
 """
 
 import json
+import re
 
 from . import prompts, say_back, store, ways
 from .db import connect
@@ -485,7 +486,48 @@ def talk(council_id: int, conversation_id: int | None = None) -> list[dict]:
         r["passed"] = r["sender"] == "agent" and prompts.passed(r["text"])
         r["to"] = json.loads(r["to_members"]) if r["to_members"] else None
         r["lonely"] = False
+    _ballots(rows)
     return rows
+
+
+def _ballots(rows: list[dict]) -> dict[int, list[dict]]:
+    """One ballot per conversation, read from its messages in order: a POINT
+    line adds a numbered point; a vote names a point by its number (or, as
+    before the ballot, by its words) and counts on that point. Each vote is
+    rewritten to its point's words and number, so the count groups them."""
+    ballots: dict[int, list[dict]] = {}
+    norm = lambda s: " ".join(s.lower().split())
+    def find(ballot, ref):
+        number = re.match(r"\s*P(\d+)\b", ref, re.I) or re.fullmatch(r"\s*(\d+)\s*", ref)   # "50 words" is words
+        if number and 0 < int(number.group(1)) <= len(ballot):
+            return ballot[int(number.group(1)) - 1]
+        return next((p for p in ballot if norm(p["text"]) == norm(ref)), None)
+    def add(ballot, text, r):
+        found = find(ballot, text)
+        if found:
+            return found
+        ballot.append({"id": f"P{len(ballot) + 1}", "text": text.strip(), "raised_by": r["speaker"] or "You", "by": {}})
+        return ballot[-1]
+    for r in rows:
+        if r["sender"] not in ("agent", "owner") or r["passed"]:
+            continue
+        ballot = ballots.setdefault(r["conversation_id"], [])
+        for text in prompts.points(r["text"]):
+            add(ballot, text, r)
+        for v in r["votes"]:
+            point = find(ballot, v["point"]) or add(ballot, v["point"], r)
+            v["point"], v["pid"] = point["text"], point["id"]
+            point["by"][r["speaker"]] = v["vote"]
+    for ballot in ballots.values():
+        for p in ballot:
+            sides = [s.lower() for s in p["by"].values()]
+            p["count"] = ", ".join(f"{sides.count(s)} {s}" for s in sorted(set(sides)))
+    return ballots
+
+
+def ballot(council_id: int, conversation_id: int) -> list[dict]:
+    """A conversation's ballot: its numbered points, each with its count."""
+    return _ballots(talk(council_id, conversation_id)).get(conversation_id, [])
 
 
 def say(council_id: int, conversation_id: int, text: str, as_agent: int | None = None, to: list[int] | None = None) -> dict:

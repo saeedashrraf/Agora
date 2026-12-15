@@ -91,7 +91,8 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                    seat=seat_now,
                    round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},
                    draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]},
-                   live={k: v for k, v in runner._live.items() if isinstance(k, tuple)})
+                   live={k: v for k, v in runner._live.items() if isinstance(k, tuple)},
+                   ballot=councils.ballot(council_id, one["id"]) if one else [])
     return _framed(request, "council.html", "_council_live.html", part, context)
 
 
