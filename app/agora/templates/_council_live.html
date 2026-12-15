@@ -345,10 +345,12 @@
         <span>{% if t.sender == "moderator" %}{{ "summary of the conversation, " if t.whole else "summary of the round, " }}{% endif %}{% if not conv %}in {{ t.conv }}, {% endif %}{{ t.created_at }}{% if t.to %}, only for {% for m in t.to %}{{ names.get(m, "a member") }}{{ ", " if not loop.last }}{% endfor %}{% endif %}</span></p>
       <div class="said md">{{ (t.text|novote if t.votes else t.text)|md }}</div>
       {% for v in t.votes %}<p class="vote">Vote cast here: <b>{{ v.point }}</b>, {{ v.vote }}. {{ v.reason|mdi }}</p>{% endfor %}
+      {% if t.thinking %}<details class="think"><summary>Thinking</summary><div class="md">{{ t.thinking|md }}</div></details>{% endif %}
       {% if t.lonely %}<p class="fail">No one else is in this conversation, so no one received this.</p>{% endif %}
     </div>
     {% endif %}
     {% else %}{% if not asks_by %}<p class="note">No message yet.</p>{% endif %}{% endfor %}
+    {% for key, l in live.items() if key[0] in names and (not conv or key[1] == conv) %}<div class="turn" id="live-{{ key[0] }}-{{ key[1] }}"><p class="who"><b>{{ names[key[0]] }}</b> <span>is writing</span></p>{% if l.thinking %}<details class="think"><summary>Thinking</summary><div class="md">{{ l.thinking|md }}</div></details>{% endif %}</div>{% endfor %}
     {% for qs in asks_by %}{{ ask_row(qs) }}{% endfor %}
     {% if council.conversations %}
     <form id="say" class="compose-box onebox" data-draft method="post" action="/councils/{{ council.id }}/say">

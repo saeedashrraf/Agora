@@ -37,7 +37,7 @@ class Live(dict):
         tell(self.project_id)
 
 
-_live: dict[int, Live] = {}     # by agent, while its turn is under way
+_live: dict = {}     # by agent, or (member, conversation), while its turn is under way
 
 
 _free: asyncio.Semaphore | None = None
@@ -552,13 +552,17 @@ async def _think(found: dict, turn: dict) -> None:
     messages.append({"sender": "owner", "text": told})
     store.set_agent(seat["id"], "Thinking")
     tell(found["project_id"])
+    live = _live[(seat["id"], conv["id"])] = Live(found["project_id"])     # a member is one of itself per conversation
     try:
         async with _places():
             reply = await say(seat, councils.full_prompt(found, seat, conv), messages, conv["id"], found["epoch"],
-                              tail=1, form=prompts.TURN, **_member_tools(found, seat))
+                              tail=1, form=prompts.TURN, live=live, **_member_tools(found, seat))
     except providers.ProviderError as error:
         store.set_agent(seat["id"], "Failed", str(error))
         return councils.save_draft(found, seat["id"], conv["id"], "")
+    finally:
+        if _live.get((seat["id"], conv["id"])) is live:
+            _live.pop((seat["id"], conv["id"]))
     store.add_spend(seat["id"], reply, conv["id"])
     _member_did(found, seat, reply)
     if reply.form:

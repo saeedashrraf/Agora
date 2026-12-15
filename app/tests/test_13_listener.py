@@ -44,6 +44,9 @@ def test_G20_its_thinking_is_kept_and_shown_under_its_answer(agora):
     start(agora)
     answer = store.messages(1)[1]
     assert answer["thinking"].startswith("The stand-in does not think.")
+    from agora.db import connect
+    with connect() as con:                                                       # each call keeps its thinking too
+        assert con.execute("select thinking from calls where message_id = ?", (answer["id"],)).fetchone()[0].startswith("The stand-in")
     page = agora.get("/agents/1").text
     assert '<details class="think"><summary>Thinking</summary>' in page and "The stand-in does not think." in page
     from agora import runner

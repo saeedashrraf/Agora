@@ -454,6 +454,7 @@ ADDED_COLUMNS = [
     ("projects", "member_tools", "text"),      # JSON list of tools; null = the usual: read files and search the web
     ("councils", "member_tools", "text"),      # JSON list of tools; null = as the project
     ("projects", "foundation_state", "text"),  # Draft, Confirmed; null = not drafted
+    ("calls", "thinking", "text"),             # the model's thinking in this call, shown under a member's turn
 ]
 
 

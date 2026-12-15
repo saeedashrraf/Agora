@@ -354,10 +354,11 @@ def add_spend(agent_id: int, reply: "providers.Reply", conversation_id: int = 0)
         con.execute("update projects set spent_tokens = spent_tokens + ?, spent_money = spent_money + ?"
                     " where id = ?", (tokens, money, agent["project_id"]))
         con.execute("insert into calls (agent_id, project_id, conversation_id, model, session, sent, tokens_in, cache_write,"
-                    " cache_read, tokens_out, money_in, money_write, money_read, money_out)"
-                    " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    " cache_read, tokens_out, money_in, money_write, money_read, money_out, thinking)"
+                    " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (agent_id, agent["project_id"], conversation_id, agent["model"], getattr(reply, "kept", "") or "",
-                     getattr(reply, "carried", 0), reply.tokens_in, reply.cache_write, reply.cache_read, reply.tokens_out, *parts))
+                     getattr(reply, "carried", 0), reply.tokens_in, reply.cache_write, reply.cache_read, reply.tokens_out, *parts,
+                     getattr(reply, "thinking", "") or None))
 
 
 def link_calls(agent_id: int, conversation_id: int = 0, message_id: int | None = None, talk_id: int | None = None) -> None:

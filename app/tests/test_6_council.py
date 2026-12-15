@@ -589,6 +589,26 @@ def test_CL22_CL25_edit_restore_fork_in_a_discussion_and_its_path_menu(agora):
     assert councils.get(council)["path_id"] == 0
 
 
+@req("G-20")
+def test_G20_a_members_thinking_shows_under_its_turn_and_while_it_writes(agora):
+    from agora import councils, runner
+    from agora.db import connect
+    council = running(agora)
+    turn = [t for t in councils.talk(council) if t["sender"] == "agent"][0]
+    with connect() as con:                                                       # the stand-in does not think as a member
+        assert con.execute("select count(*) from calls where talk_id = ?", (turn["id"],)).fetchone()[0]
+        con.execute("update calls set thinking = 'Noise is the signal' where talk_id = ?", (turn["id"],))
+    page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
+    assert '<details class="think"><summary>Thinking</summary><div class="md"><p>Noise is the signal' in page
+    assert 'class="think" open' not in page                                      # closed until opened
+    seat = councils.get(council)["members"][0]
+    runner._live[(seat["id"], 1)] = runner.Live(councils.get(council)["project_id"])
+    runner._live[(seat["id"], 1)]["thinking"] = "Weighing the attack on noise"
+    page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
+    assert "is writing" in page and "Weighing the attack on noise" in page
+    runner._live.pop((seat["id"], 1))
+
+
 @req("CL-22")
 def test_CL22_reset_starts_a_conversation_again_with_no_messages(agora):
     from agora import councils

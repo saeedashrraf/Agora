@@ -3,9 +3,17 @@
   var coin = document.querySelector("[data-assistant-open]"), box = document.getElementById("assistant-box");
   if (!coin || !box) return;
   function here() { return location.pathname + location.search; }
+  var kept = null;                       // where the chat was read, and what was open, before Agora refreshed it
+  box.addEventListener("htmx:beforeSwap", function () {
+    var chat = box.querySelector("#as-chat");
+    kept = chat && {top: chat.scrollTop, end: chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40,
+                    open: Array.prototype.map.call(chat.querySelectorAll("details"), function (d) { return d.open; })};
+  });
   function fill() {
     var p = box.querySelector("[data-assistant-page]"); if (p) p.value = here();
-    var chat = box.querySelector("#as-chat"); if (chat) chat.scrollTop = chat.scrollHeight;
+    var chat = box.querySelector("#as-chat"); if (!chat) return;
+    if (kept) chat.querySelectorAll("details").forEach(function (d, i) { if (kept.open[i]) d.open = true; });
+    chat.scrollTop = !kept || kept.end ? chat.scrollHeight : kept.top;   // it follows the end only if you were there
   }
   function open() {
     box.hidden = false; coin.setAttribute("aria-expanded", "true"); coin.classList.add("on");

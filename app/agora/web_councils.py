@@ -90,7 +90,8 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                    tab=tab if tab in ("tell", "all", "model", "profile", "permissions") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
                    seat=seat_now,
                    round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},
-                   draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]})
+                   draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]},
+                   live={k: v for k, v in runner._live.items() if isinstance(k, tuple)})
     return _framed(request, "council.html", "_council_live.html", part, context)
 
 

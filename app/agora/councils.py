@@ -473,7 +473,9 @@ def talk(council_id: int, conversation_id: int | None = None) -> list[dict]:
     with connect() as con:
         path = con.execute("select path_id from councils where id = ?", (council_id,)).fetchone()[0]
         rows = [dict(r) for r in con.execute(
-            "select t.*, a.name speaker, w.name as_name, v.name conv from talk t left join agents a on a.id = t.agent_id"
+            "select t.*, a.name speaker, w.name as_name, v.name conv,"
+            " (select group_concat(c.thinking, char(10) || char(10)) from calls c where c.talk_id = t.id) thinking"
+            " from talk t left join agents a on a.id = t.agent_id"
             " left join agents w on w.id = t.as_agent left join conversations v on v.id = t.conversation_id"
             " where t.council_id = ? and t.hidden = 0 and t.path_id = ?" +
             (" and t.conversation_id in (?, 0)" if conversation_id else "") + " order by t.id",
