@@ -346,6 +346,26 @@ def test_CL09_CL10_N17_CL35_each_member_gets_four_things_and_only_its_files(agor
 
 
 @req("CL-11")
+def test_CL11_rounds_two_to_three_repeat_together(agora):
+    from agora import councils, ways
+    step = planned(agora)
+    council = a_council(agora, step["tasks"][1]["id"])
+    agora.post(f"/councils/{council}/table", data={
+        "told-0": "Make your case.", "told-1": "Attack the others.", "told-2": "Vote on each open point.",
+        "repeat": "from:2", "result": "tally", "name": "Debate"})
+    table = councils.get(council)["table"]
+    assert table["from"] == 2 and table["repeat"]
+    assert [ways.row_for(table, n)["told"] for n in range(1, 7)] == [
+        "Make your case.", "Attack the others.", "Vote on each open point.",
+        "Attack the others.", "Vote on each open point.", "Attack the others."]
+    page = agora.get(f"/councils/{council}?view=setup&sub=way").text
+    assert '<option value="from:2" selected>Repeat rounds 2–3</option>' in page
+    assert "Rounds 2 to 3 repeat until no one has more to say" in page
+    assert "Rounds 2 to 3 repeat, in order, until no member" in councils.get(council)["definition"]
+    assert ways.row_for({"rounds": table["rounds"]}, 5)["told"] == "Vote on each open point."   # none chosen: the last round
+
+
+@req("CL-11")
 def test_CL11_a_library_of_ways_each_a_table_of_rounds_changed_described_in_words_and_kept(agora):
     from agora import councils, prompts, ways
     step = planned(agora)

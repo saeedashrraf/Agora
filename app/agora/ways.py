@@ -82,7 +82,8 @@ def line(row: dict) -> str:
 def after(table: dict) -> str:
     """What happens when the listed rounds are done, in a plain sentence."""
     n = len(table["rounds"])
-    done = (f"Round {n} repeats until no one has more to say; then it waits for you." if table["repeat"]
+    done = (f"{repeats(table).capitalize()} repeat{'s' if loop_from(table) == n else ''} until no one has more to say; "
+            "then it waits for you." if table["repeat"]
             else f"After round {n} it stops and waits for you.")
     return done + " You end up with " + {"points": "a list of points.", "tally": "a count of the votes.",
                                          "ranking": "a ranking."}[table["result"]]
@@ -101,14 +102,35 @@ def clean(table: dict | None) -> dict:
                          "names": r.get("names") not in (False, "hidden", "no", 0, "0")})
     rows = rows[:12] or LIBRARY[FIRST]["rounds"]
     return {"about": str(table.get("about") or "")[:200], "when": str(table.get("when") or "")[:200], "rounds": rows, "repeat": bool(table.get("repeat", True)),
+            "from": loop_from({"rounds": rows, "from": table.get("from")}),
             "result": table.get("result") if table.get("result") in RESULTS else "points",
             "seats": [s for s in table.get("seats") or [] if isinstance(s, dict) and s.get("name")], "tag": str(table.get("tag") or "yours")}
 
 
 def row_for(table: dict, round_number: int) -> dict:
-    """The row a round runs by; past the last row, the last row."""
+    """The row a round runs by; past the last row, the rows from the repeat's
+    first round on, again and again (only the last row, where none is set)."""
     rows = table["rounds"]
-    return rows[min(max(round_number, 1), len(rows)) - 1]
+    n = max(round_number, 1)
+    if n <= len(rows):
+        return rows[n - 1]
+    start = loop_from(table)
+    return rows[start - 1 + (n - start) % (len(rows) - start + 1)]
+
+
+def loop_from(table: dict) -> int:
+    """The round the repeat goes back to: the last round, unless the owner chose an earlier one."""
+    last = len(table["rounds"])
+    try:
+        return min(max(int(table.get("from") or last), 1), last)
+    except (TypeError, ValueError):
+        return last
+
+
+def repeats(table: dict) -> str:
+    """The rounds that repeat, in words: "round 3" or "rounds 2 to 3"."""
+    start, last = loop_from(table), len(table["rounds"])
+    return f"round {last}" if start == last else f"rounds {start} to {last}"
 
 
 def writes(row: dict, seat_name: str) -> bool:
@@ -125,9 +147,11 @@ def describe(table: dict) -> str:
         kind, _, name = row["who"].partition(":")
         who = {"all": "all members write", "only": f"only {name} writes", "but": f"all members but {name} write"}[kind]
         how = "" if kind == "only" else " " + SEES[row["sees"]]
-        out.append(f"{'From round ' + str(n) + ' on' if last and table['repeat'] and n > 1 else 'Round ' + str(n)}: {who}{how}"
+        whole = last and table["repeat"] and n > 1 and loop_from(table) == n
+        out.append(f"{'From round ' + str(n) + ' on' if whole else 'Round ' + str(n)}: {who}{how}"
                    f"{'' if row['names'] else ', without names'}. They are told: \"{row['told']}\"")
-    out.append("The last round repeats until no member has anything more to add; then the person goes on or ends it."
+    out.append(("The last round repeats" if loop_from(table) == len(table["rounds"]) else f"{repeats(table).capitalize()} "
+                "repeat, in order,") + " until no member has anything more to add; then the person goes on or ends it."
                if table["repeat"] else "It stops after the last round; then the person goes on or ends it.")
     return " ".join(out + [RESULTS[table["result"]]])
 

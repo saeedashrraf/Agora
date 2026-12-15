@@ -126,7 +126,9 @@
           <button type="button" class="mi" data-open="way-keep">Save as new</button>
           <a class="mi" href="?view=members">Members' instructions</a>
           <label class="grp" for="wr">After the last round</label>
-          <select id="wr" form="wayform" name="repeat"><option value="no" {{ "selected" if not council.table.repeat }}>Stop</option><option value="yes" {{ "selected" if council.table.repeat }}>Keep going</option></select>
+          {% set nr = council.table.rounds|length %}{% set lf = council.table.get("from") or nr %}
+          <select id="wr" form="wayform" name="repeat"><option value="no" {{ "selected" if not council.table.repeat }}>Stop</option>
+            {% for s in range(nr, 0, -1) %}<option value="from:{{ s }}" {{ "selected" if council.table.repeat and lf == s }}>{{ "Repeat round " ~ s if s == nr else "Repeat rounds " ~ s ~ "–" ~ nr }}</option>{% endfor %}</select>
           <label class="grp" for="we">Result</label>
           <select id="we" form="wayform" name="result"><option value="points" {{ "selected" if council.table.result == "points" }}>Points</option><option value="tally" {{ "selected" if council.table.result == "tally" }}>Vote count</option><option value="ranking" {{ "selected" if council.table.result == "ranking" }}>Ranking</option></select>
         </div></details></div>

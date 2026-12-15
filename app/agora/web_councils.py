@@ -226,7 +226,9 @@ async def council_action(request: Request, council_id: int, action: str):
                 rows.append({"who": get(f"who-{i}", "all"), "told": get(f"told-{i}"), "sees": get(f"sees-{i}"),
                              "names": get(f"names-{i}", "shown") == "shown"})
                 i += 1
-            councils.set_table(council_id, {"rounds": rows, "repeat": get("repeat", "yes") == "yes", "result": get("result")},
+            repeat = get("repeat", "yes")                # no, yes (the last round), or from:N (rounds N to the last)
+            councils.set_table(council_id, {"rounds": rows, "repeat": repeat != "no", "result": get("result"),
+                                            "from": repeat.split(":", 1)[1] if repeat.startswith("from:") else None},
                                get("name"), form.get("shared_prompt"))
         elif action == "own-way":
             councils.set_table(council_id, {"rounds": [{"told": "What do you think, and why?"}]}, "New way")

@@ -524,7 +524,7 @@
   "stories": "C11, Rule 4"
  },
  "CL-18": {
-  "text": "Rounds must be marked. A vote must show where it was cast, with its reason. Agora's own lines must show as short lines under the name Agora.",
+  "text": "Rounds must be marked. Each conversation must keep one ballot of numbered points: a member adds a point with a POINT line and votes on it by its number, and Agora counts each member's last vote. A vote must show where it was cast, its point's number, and its reason. Agora's own lines must show as short lines under the name Agora.",
   "stories": "C10, C11, C19"
  },
  "CL-19": {
