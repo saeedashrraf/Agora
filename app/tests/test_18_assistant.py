@@ -51,6 +51,8 @@ def test_a_change_to_agora_is_committed_can_be_undone_and_kept(agora, own_repo):
     assert (own_repo / "app/agora/static/note.txt").exists()
     last = assistant.messages()[-1]
     assert last["commit_sha"] and last["files"] == ["app/agora/static/note.txt"]
+    subject = subprocess.run(["git", "-C", str(own_repo), "log", "-1", "--format=%s"], capture_output=True, text=True).stdout.strip()
+    assert subject == "Note file note.txt" and "COMMIT:" not in last["text"]    # named by the change, not shown to the owner
     assert assistant.state["restart"] == ""                               # look and text need no restart
     box = agora.get("/assistant").text
     assert "Undo" in box and "Keep" in box and "What it did" in box

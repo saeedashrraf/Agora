@@ -4,13 +4,22 @@
   if (!coin || !box) return;
   function here() { return location.pathname + location.search; }
   var kept = null;                       // where the chat was read, and what was open, before Agora refreshed it
-  box.addEventListener("htmx:beforeSwap", function () {
-    var chat = box.querySelector("#as-chat");
+  var typed = null;                      // words not sent yet stay in the box when it is refreshed
+  box.addEventListener("htmx:beforeSwap", function (e) {
+    var chat = box.querySelector("#as-chat"), say = box.querySelector(".as-say textarea");
     kept = chat && {top: chat.scrollTop, end: chat.scrollHeight - chat.scrollTop - chat.clientHeight < 40,
                     open: Array.prototype.map.call(chat.querySelectorAll("details"), function (d) { return d.open; })};
+    var from = e.detail.requestConfig && e.detail.requestConfig.elt;
+    var sent = from && from.closest && from.closest(".as-say");                       // just sent: the box empties
+    typed = sent ? null : say ? {text: say.value, focus: document.activeElement === say, at: say.selectionStart} : typed;
   });
   function fill() {
     var p = box.querySelector("[data-assistant-page]"); if (p) p.value = here();
+    var say = box.querySelector(".as-say textarea");
+    if (say && typed && typed.text && !say.value) {
+      say.value = typed.text;
+      if (typed.focus && !say.disabled) { say.focus(); say.setSelectionRange(typed.at, typed.at); }
+    }
     var chat = box.querySelector("#as-chat"); if (!chat) return;
     if (kept) chat.querySelectorAll("details").forEach(function (d, i) { if (kept.open[i]) d.open = true; });
     chat.scrollTop = !kept || kept.end ? chat.scrollHeight : kept.top;   // it follows the end only if you were there

@@ -256,7 +256,10 @@ makes Agora start again by itself after your turn, so finish the whole change \
 in one turn. Where a test covers what you changed, run it from app/ with \
 "uv run pytest -q tests/<file>" and say what you ran. Do not commit and do \
 not push: Agora commits your change by itself, and the person pushes it with \
-Keep.
+Keep. When you changed Agora's files, end your answer with one line that \
+starts with "COMMIT: " and names the change in a few plain words, as Agora's \
+naming rules ask, such as "COMMIT: Reset button for a conversation". Agora \
+uses it as the commit message.
 
 Your memory holds what the person wants you to remember between requests. \
 It is shown to you with each request. When the person states a lasting wish, \

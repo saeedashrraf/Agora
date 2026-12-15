@@ -159,8 +159,12 @@ async def _work() -> None:
     store.set_setting("assistant-session", reply.session)
     found = store.prices_for(chosen["model"]) or {}
     money = reply.money(found.get("input_per_m", 0.0), found.get("output_per_m", 0.0))
-    commit, files = _commit(asked["text"], before)
     lines = reply.text.splitlines()
+    named = [l.split("COMMIT:", 1)[1].strip() for l in lines if l.strip().startswith("COMMIT:")]
+    if named:                                                # the commit's name, not for the owner to read
+        lines = [l for l in lines if not l.strip().startswith("COMMIT:")]
+        reply.text = "\n".join(lines).strip()
+    commit, files = _commit(next((n for n in named if n), "") or asked["text"], before)
     remember = [l.split("REMEMBER:", 1)[1].strip() for l in lines if l.strip().startswith("REMEMBER:")]
     if remember:
         set_memory("\n".join([kept, *(f"- {r}" for r in remember if r)]).strip())
@@ -180,8 +184,8 @@ def _commit(request: str, before: str) -> tuple[str | None, list[str]]:
         if now == before:
             return None, []
     else:
-        subject = " ".join(request.split())[:60]
-        _git(*_as_owner(), "commit", "-q", "-m", f"Assistant: {subject}")
+        subject = " ".join(request.split())[:72]          # the Assistant's own name for it, else the request
+        _git(*_as_owner(), "commit", "-q", "-m", subject)
     sha = _git("rev-parse", "HEAD").stdout.strip()
     files = [f for f in _git("diff", "--name-only", before, sha).stdout.splitlines() if f] if before else []
     return sha, files

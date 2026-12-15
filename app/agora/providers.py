@@ -333,6 +333,8 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
         text = f"Done: {asked.strip()[:80]}" + (f" I wrote {wrote.group(1)}." if wrote else "")
         if "remember" in asked.lower():
             text += "\nREMEMBER: " + asked.strip()[:80]
+        if wrote:                                          # it names its change, as the Assistant is asked to
+            text += f"\nCOMMIT: Note file {wrote.group(1).rsplit('/', 1)[-1]}"
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4, looked_up=done,
                      thinking="The stand-in does not think. It does what the request names.",
                      steps=[{"tool": "Write", "input": d["target"], "result": "written"} for d in done])
