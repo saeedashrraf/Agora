@@ -524,7 +524,7 @@
   "stories": "C11, Rule 4"
  },
  "CL-18": {
-  "text": "Rounds must be marked. Each conversation must keep one ballot of numbered points: a member adds a point with a POINT line and votes on it by its number, and Agora counts each member's last vote. A vote must show where it was cast, its point's number, and its reason. Agora's own lines must show as short lines under the name Agora.",
+  "text": "Rounds must be marked. Each conversation must keep one ballot of numbered points: a member adds a point with a POINT line. A member votes only on a called vote, or when the round asks for one. A member calls a vote with a CALL VOTE line and its case, at most once a round. Agora holds it after the round: each voting member votes once with its reason, and Agora posts each vote and the count for everyone, the summarizer too, to read in the next round. A vote must show where it was cast, its point's number, and its reason. Agora's own lines must show as short lines under the name Agora.",
   "stories": "C10, C11, C19"
  },
  "CL-19": {
