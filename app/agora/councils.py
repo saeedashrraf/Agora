@@ -482,7 +482,9 @@ def talk(council_id: int, conversation_id: int | None = None) -> list[dict]:
             (" and t.conversation_id in (?, 0)" if conversation_id else "") + " order by t.id",
             (council_id, path, conversation_id) if conversation_id else (council_id, path))]
     for r in rows:
-        r["votes"] = prompts.votes(r["text"]) if r["sender"] == "agent" else []
+        if r["sender"] == "vote" and not r["agent_id"]:
+            r["speaker"] = "Vote"                        # a vote's result, posted by Agora for everyone to read
+        r["votes"] = prompts.votes(r["text"]) if r["sender"] in ("agent", "vote") else []
         r["passed"] = r["sender"] == "agent" and prompts.passed(r["text"])
         r["to"] = json.loads(r["to_members"]) if r["to_members"] else None
         r["lonely"] = False
@@ -509,7 +511,7 @@ def _ballots(rows: list[dict]) -> dict[int, list[dict]]:
         ballot.append({"id": f"P{len(ballot) + 1}", "text": text.strip(), "raised_by": r["speaker"] or "You", "by": {}})
         return ballot[-1]
     for r in rows:
-        if r["sender"] not in ("agent", "owner") or r["passed"]:
+        if r["sender"] not in ("agent", "owner", "vote") or r["passed"]:
             continue
         ballot = ballots.setdefault(r["conversation_id"], [])
         for text in prompts.points(r["text"]):
@@ -523,6 +525,36 @@ def _ballots(rows: list[dict]) -> dict[int, list[dict]]:
             sides = [s.lower() for s in p["by"].values()]
             p["count"] = ", ".join(f"{sides.count(s)} {s}" for s in sorted(set(sides)))
     return ballots
+
+
+def add_vote(council_id: int, conversation_id: int, seat_id: int | None, text: str) -> int:
+    """A member's vote on a called point, or (no seat) the vote's result, in the round just ended."""
+    with connect() as con:
+        row = con.execute("select v.round, k.path_id from conversations v join councils k on k.id = v.council_id where v.id = ?",
+                          (conversation_id,)).fetchone()
+        return con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, text, alone, path_id)"
+                           " values (?, ?, ?, ?, 'vote', ?, 0, ?)",
+                           (council_id, conversation_id, row["round"], seat_id, text, row["path_id"])).lastrowid
+
+
+def pending_calls(found: dict) -> list[dict]:
+    """The votes members called in the round just ended, one per member, that
+    Agora has not held yet. A call names a point on the ballot and its case."""
+    conv_id, rnd = found["conv"]["id"], found["round"]
+    said = talk(found["id"], conv_id)
+    ballot_now = _ballots(said).get(conv_id, [])
+    held = {m.group(1) for t in said if t["sender"] == "vote" and not t["agent_id"] and t["round"] == rnd
+            and (m := re.match(r"Result on (P\d+)", t["text"]))}
+    out = []
+    for t in said:
+        if t["sender"] != "agent" or t["round"] != rnd or t["conversation_id"] != conv_id or t["passed"]:
+            continue
+        for ref, case in prompts.calls(t["text"])[:1]:
+            point = next((p for p in ballot_now if p["id"].lower() == ref.strip().lower()
+                          or " ".join(p["text"].lower().split()) == " ".join(ref.lower().split())), None)
+            if point and point["id"] not in held and point["id"] not in {c["pid"] for c in out}:
+                out.append({"pid": point["id"], "text": point["text"], "case": case, "caller": t["speaker"]})
+    return out
 
 
 def ballot(council_id: int, conversation_id: int) -> list[dict]:

@@ -509,6 +509,9 @@ async def _run(council_id: int, conversation_id: int) -> None:
             store.set_run("council", council_id, "Paused")
             return tell(found["project_id"])
         if all(t["status"] in ("spoken", "failed") for t in turns):          # the round is over, or none has begun
+            if councils.pending_calls(found):                                # a vote was called in it: held first
+                await _hold_votes(found)
+                continue
             if found["round"] >= store.setting("council_rounds", config.COUNCIL_ROUNDS) and not found["force"]:
                 councils.rest(council_id, conversation_id,
                               f"Agora stopped after {found['round']} rounds. End the conversation, or ask for a new round.")
@@ -530,6 +533,52 @@ async def _run(council_id: int, conversation_id: int) -> None:
         tell(found["project_id"])
 
 
+def _heard(found: dict, seat: dict, conv: dict) -> list[dict]:
+    """What a member has heard in a conversation, as the messages it is sent."""
+    def name(t):                                         # a round whose row hides names shows "A member"
+        hidden = t["sender"] == "agent" and not discussing.row_for(found["table"], t["round"])["names"]
+        return "A member" if hidden else t["speaker"] or t["as_name"] or "The person"
+    return [{"sender": "agent" if t["agent_id"] == seat["id"] and t["sender"] == "agent" else "owner",
+             "text": t["text"] if t["agent_id"] == seat["id"] and t["sender"] == "agent" else f"{name(t)}: {t['text']}"}
+            for t in councils.seen_by(found["id"], seat["id"], conv["id"])]
+
+
+async def _hold_votes(found: dict) -> None:
+    """After a round, each vote a member called in it: every voting member in
+    the conversation votes once, with a reason, and Agora posts the result.
+    All of it is in the conversation, so everyone reads it in the next round."""
+    conv = found["conv"]
+    for call in councils.pending_calls(found):
+        voters = [s for s in found["members"] if s["votes"] and s["id"] in conv["members"] and s["run"] == "Running"]
+        cast = await asyncio.gather(*[_vote(found, seat, conv, call) for seat in voters])
+        for seat, (vote, reason, reply) in zip(voters, cast):
+            if vote:
+                made = councils.add_vote(found["id"], conv["id"], seat["id"], f"VOTE: {call['pid']} | {vote} | {reason}")
+                store.link_calls(seat["id"], conv["id"], talk_id=made)
+        sides = [v.lower() for v, _, _ in cast if v]
+        count = ", ".join(f"{sides.count(s)} {s}" for s in sorted(set(sides))) or "no vote"
+        councils.add_vote(found["id"], conv["id"], None,
+                          f"Result on {call['pid']} ({call['text']}), called by {call['caller']}: {count}.\n\n"
+                          f"The case: {call['case']}")
+        tell(found["project_id"])
+
+
+async def _vote(found: dict, seat: dict, conv: dict, call: dict) -> tuple[str, str, object]:
+    """One member's vote on a called point: for or against, with its reason; empty when it gave none."""
+    messages = _heard(found, seat, conv)
+    messages.append({"sender": "owner", "text": prompts.vote_ask(call)})
+    try:
+        async with _places():
+            reply = await say(seat, councils.full_prompt(found, seat, conv), messages, conv["id"], found["epoch"],
+                              tail=1, **_member_tools(found, seat))
+    except providers.ProviderError as error:
+        store.set_agent(seat["id"], "Failed", str(error))
+        return "", "", None
+    store.add_spend(seat["id"], reply, conv["id"])
+    vote, reason = prompts.vote_of(reply.text)
+    return vote, reason, reply
+
+
 async def _think(found: dict, turn: dict) -> None:
     """A member writes its turn of the round, or asks the owner. It has heard
     every earlier round and none of this round's other turns."""
@@ -542,14 +591,8 @@ async def _think(found: dict, turn: dict) -> None:
     answers = [f"- You asked: {q['question']} The person answered: {q['answer']}" for q in before if q["answer"]]
     if answers:
         told += "\nThe person answered you:\n" + "\n".join(answers) + "\nNow write your turn."
-    def name(t):                                         # a round whose row hides names shows "A member"
-        hidden = t["sender"] == "agent" and not discussing.row_for(found["table"], t["round"])["names"]
-        return "A member" if hidden else t["speaker"] or t["as_name"] or "The person"
-    messages = [{"sender": "agent" if t["agent_id"] == seat["id"] and t["sender"] == "agent" else "owner",
-                 "text": t["text"] if t["agent_id"] == seat["id"] and t["sender"] == "agent" else
-                 f"{name(t)}: {t['text']}"}
-                for t in councils.seen_by(found["id"], seat["id"], conv["id"])]
-    told += "\n\n" + prompts.ballot_text(councils.ballot(found["id"], conv["id"]))     # every vote names one of these
+    messages = _heard(found, seat, conv)
+    told += "\n\n" + prompts.ballot_text(councils.ballot(found["id"], conv["id"]))     # every vote call names one of these
     messages.append({"sender": "owner", "text": told})
     store.set_agent(seat["id"], "Thinking")
     tell(found["project_id"])

@@ -19,7 +19,7 @@ MARKS = ("Every turn is one of three kinds. add: your turn says something the ot
 TURN = {"type": "object", "additionalProperties": False, "required": ["kind", "text", "questions"], "properties": {
     "kind": {"type": "string", "enum": ["add", "pass", "ask"],
              "description": "add: you say something new. pass: nothing to add. ask: you need an answer from the person first."},
-    "text": {"type": "string", "description": "Your turn, with any POINT and VOTE lines. Empty for pass and ask."},
+    "text": {"type": "string", "description": "Your turn, with any POINT and CALL VOTE lines. Empty for pass and ask."},
     "questions": {"type": "array", "items": {"type": "string"},
                   "description": "For ask only, each as: your question | an option | another option. Else empty."}}}
 MAX_ASKS = 2                                    # questions a member may ask the person in one round
@@ -27,8 +27,11 @@ MAX_ASKS = 2                                    # questions a member may ask the
 # How every council runs; each member is given this with its rules, whatever its own prompt says.
 MEMBER_RULES = ("Agora runs the rounds and tells you at each turn what the round asks, and keeps one ballot of "
                 "numbered points. To put a new point on it, write a line: POINT: a short name. Check the ballot "
-                "first; a point already on it keeps its number. To vote on a point, end with a line: "
-                "VOTE: its number, such as P2 | for or against | your reason. Avoid asking the person: ask only "
+                "first; a point already on it keeps its number. Do not vote in your turn unless the round asks for "
+                "a vote. When a point is ready to decide, call a vote on it with a line: CALL VOTE: its number, "
+                "such as P2 | your case for it. The case is required; call at most one vote in a round, and call one "
+                "on a point already voted on only with a new argument. After the round, Agora asks every voting "
+                "member for its vote and posts the result for all to read. Avoid asking the person: ask only "
                 f"when you cannot go on without the answer, at most {MAX_ASKS} questions in a round, each on its own "
                 "line: ASK: your question | an option | another option. When you ask, write nothing else; you write "
                 f"your turn after the answer. {MARKS}")
@@ -381,6 +384,23 @@ def votes(text: str) -> list[dict]:
             for p, v, r in re.findall(r"^VOTE:\s*(.+?)\|(.+?)\|(.+)$", text or "", re.M)]
 
 
+def calls(text: str) -> list[tuple[str, str]]:
+    """The votes called in a turn, each as (its point, the caller's case); a call with no case is not one."""
+    return [(p.strip(), c.strip()) for p, c in re.findall(r"^CALL VOTE:\s*(.+?)\|(.+)$", text or "", re.M) if c.strip()]
+
+
+def vote_ask(call: dict) -> str:
+    """What each voting member is asked when a vote is held."""
+    return (f"{call['caller']} called a vote on {call['pid']}: {call['text']}. Their case: {call['case']}\n"
+            f"Vote now, on one line: VOTE: {call['pid']} | for or against | your reason. Write nothing else.")
+
+
+def vote_of(text: str) -> tuple[str, str]:
+    """A member's answer to a vote: ("for" or "against", its reason); empty when it gave neither."""
+    found = re.search(r"^VOTE:\s*(?:P?\d+\s*\|)?\s*(for|against)\s*\|\s*(.+)$", text or "", re.M | re.I)
+    return (found.group(1).lower(), found.group(2).strip()) if found else ("", "")
+
+
 def points(text: str) -> list[str]:
     """The points put on the ballot in a message, each on a POINT line."""
     return [p.strip() for p in re.findall(r"^POINT:\s*(.+)$", text or "", re.M) if p.strip()]
@@ -391,7 +411,7 @@ def ballot_text(ballot: list[dict]) -> str:
     if not ballot:
         return "The ballot is empty."
     return "The ballot:\n" + "\n".join(f"- {p['id']}: {p['text']}" + (f" ({p['count']})" if p["count"] else "")
-                                       for p in ballot) + "\nVote on a point by its number."
+                                       for p in ballot) + "\nCall a vote on a point by its number."
 
 
 START_WORK = "Start the work."

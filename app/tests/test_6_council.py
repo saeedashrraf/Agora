@@ -626,6 +626,31 @@ def test_CL18_one_ballot_numbers_the_points_and_votes_name_them(agora):
     assert '<p class="grp">Ballot</p>' in page and "Vote cast here: <b>P2 · SONAR space</b>" in page
 
 
+@req("CL-18")
+def test_CL18_a_member_calls_a_vote_and_everyone_votes_after_the_round(agora):
+    from agora import councils, prompts, runner
+    council = running(agora)
+    builder, customer = councils.get(council)["members"][:2]
+    assert "CALL VOTE: its number" in prompts.MEMBER_RULES and "Do not vote in your turn" in prompts.MEMBER_RULES
+    councils.add_turn(council, 1, builder["id"], "POINT: Open on Sundays\nCALL VOTE: P2 | Most walk-ins come on Sundays.")
+    councils.add_turn(council, 1, customer["id"], "CALL VOTE: P2")                  # no case: not a call
+    found = councils.at(council, 1)
+    calls = councils.pending_calls(found)
+    assert [(c["pid"], c["caller"], c["case"]) for c in calls] == [("P2", "Builder", "Most walk-ins come on Sundays.")]
+    agora.portal.call(runner._hold_votes, found)
+    votes = [t for t in councils.talk(council, 1) if t["sender"] == "vote"]
+    assert [(t["speaker"], t["votes"][0]["vote"] if t["votes"] else None) for t in votes] == [
+        ("Builder", "for"), ("Customer", "for"), ("Vote", None)]
+    assert votes[-1]["text"].startswith("Result on P2 (Open on Sundays), called by Builder: 2 for.")
+    assert "The case: Most walk-ins come on Sundays." in votes[-1]["text"]
+    assert councils.pending_calls(councils.at(council, 1)) == []                  # held once
+    assert councils.ballot(council, 1)[1]["count"] == "2 for"
+    page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
+    assert "<b>Builder</b> votes for on <b>P2 · Open on Sundays</b>. It holds up." in page and "<b>Vote</b>" in page
+    heard = [m["text"] for m in runner._heard(found, customer, found["conv"])]
+    assert any(h.startswith("Vote: Result on P2") for h in heard)                  # members read the result next round
+
+
 @req("G-20")
 def test_G20_a_members_thinking_shows_under_its_turn_and_while_it_writes(agora):
     from agora import councils, runner

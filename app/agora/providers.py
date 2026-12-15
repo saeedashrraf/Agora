@@ -278,6 +278,9 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
         point = re.search(r"Question: (.+)", system)
         mine = [n for n, m in enumerate(messages) if m["sender"] == "agent" and not m["text"].startswith("ASK:")]
         since = [m["text"] for m in messages[mine[-1] + 1:-1]] if mine else []
+        if "called a vote on" in last:                       # a vote is held: it votes, with a reason
+            found = re.search(r"VOTE: (P\d+)", last)
+            return Reply(text=f"VOTE: {found.group(1) if found else 'P1'} | for | It holds up.", tokens_in=_count(system, messages), tokens_out=8)
         if f"[chatty {who}]" in system and mine:             # a member that forgets the first word
             text = "Yes, nothing to share anymore."
         elif f"[ask {who}]" in system and "Round 1," in last and "The person answered you" not in last:

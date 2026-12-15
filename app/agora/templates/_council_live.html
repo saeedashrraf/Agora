@@ -333,6 +333,8 @@
     {% for t in talk %}
     {% if t.round != round.n or (not conv and t.conversation_id != round.c) %}{% set round.n = t.round %}{% set round.c = t.conversation_id %}<p class="roundmark">{% if not conv and council.conversations|length > 1 %}{{ t.conv }}, round{% else %}Round{% endif %} {{ t.round }}{% if t.round %}: {{ round_note[t.round] }}{% endif %}</p>{% endif %}
     {% if t.sender == "agora" %}<p class="modline" id="t{{ t.id }}"><b>Agora:</b> {{ t.text }}</p>
+    {% elif t.sender == "vote" and t.agent_id %}{% for v in t.votes %}<p class="modline" id="t{{ t.id }}">{{ cost_box(costs.get(t.id)) }}<b>{{ t.speaker }}</b> votes {{ v.vote }} on <b>{{ v.pid ~ " · " if v.pid }}{{ v.point }}</b>. {{ v.reason|mdi }}</p>{% endfor %}
+    {% elif t.sender == "vote" %}<div class="turn vote" id="t{{ t.id }}"><p class="who"><b>Vote</b> <span>{{ t.created_at }}</span></p><div class="said md">{{ t.text|md }}</div></div>
     {% elif t.passed %}<div class="modline" id="t{{ t.id }}">{{ cost_box(costs.get(t.id)) }}<b>{{ t.speaker }}:</b> {{ t.text|mdi }}</div>
     {% else %}
     <div class="turn {{ 'me' if t.sender == 'owner' }} {{ 'mod' if t.sender == 'moderator' }}" id="t{{ t.id }}">
