@@ -82,6 +82,14 @@ def _git(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
+def _as_owner() -> list[str]:
+    """Commits are the owner's, under the git name and email set on this computer;
+    only where none is set do they go in as the Assistant."""
+    if _git("config", "user.email").stdout.strip():
+        return []
+    return ["-c", "user.name=Assistant", "-c", "user.email=assistant@agora.local"]
+
+
 def is_repo() -> bool:
     return (ROOT / ".git").exists()
 
@@ -173,7 +181,7 @@ def _commit(request: str, before: str) -> tuple[str | None, list[str]]:
             return None, []
     else:
         subject = " ".join(request.split())[:60]
-        _git("-c", "user.name=Assistant", "-c", "user.email=assistant@agora.local", "commit", "-q", "-m", f"Assistant: {subject}")
+        _git(*_as_owner(), "commit", "-q", "-m", f"Assistant: {subject}")
     sha = _git("rev-parse", "HEAD").stdout.strip()
     files = [f for f in _git("diff", "--name-only", before, sha).stdout.splitlines() if f] if before else []
     return sha, files
@@ -184,7 +192,7 @@ def undo(message_id: int) -> None:
     row = next((m for m in messages() if m["id"] == message_id), None)
     if not row or not row["commit_sha"] or row["undone"]:
         raise ValueError("There is no change to undo here.")
-    done = _git("-c", "user.name=Assistant", "-c", "user.email=assistant@agora.local", "revert", "--no-edit", row["commit_sha"])
+    done = _git(*_as_owner(), "revert", "--no-edit", row["commit_sha"])
     if done.returncode != 0:
         _git("revert", "--abort")
         raise ValueError("It cannot be undone by itself: a later change built on it. Ask the Assistant to take it back.")
