@@ -1015,7 +1015,9 @@ def reset_conversation(council_id: int, conversation_id: int) -> dict:
                             (council_id, conversation_id)).fetchone()
     if not first:
         raise ValueError("The conversation has no messages yet.")
-    return go_back_talk(first[0])
+    go_back_talk(first[0])
+    store.set_setting(f"council-draft-{council_id}", None)      # from scratch: nothing waits in the send box
+    return {}
 
 
 def fork_talk(talk_id: int, name: str) -> int:

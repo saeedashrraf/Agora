@@ -20,6 +20,12 @@ def _get(council_id: int) -> dict:
     return found
 
 
+def _draft(council_id: int, conv: int) -> dict:
+    """A message waiting in the send box after a Restore: shown only in its own conversation."""
+    draft = store.setting(f"council-draft-{council_id}", None) or {}
+    return draft if not conv or draft.get("conversation") in (None, conv) else {}
+
+
 SUBS = {"way": ("way", "table", "own-way", "save-way", "generate", "use-proposed", "drop-proposed"),
         "files": ("file", "file-remove", "file-members", "link"), "shared": ("shared", "shared-write", "shared-drop"),
         "saved": ("save-setup", "use-setup")}
@@ -90,7 +96,7 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                    tab=tab if tab in ("tell", "all", "model", "profile", "permissions") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
                    seat=seat_now,
                    round_note={t["round"]: ways.note(found["table"], t["round"]) for t in talk if t["round"]},
-                   draft=store.setting(f"council-draft-{council_id}", None) or {}, names={x["id"]: x["name"] for x in found["seats"]},
+                   draft=_draft(council_id, conv), names={x["id"]: x["name"] for x in found["seats"]},
                    live={k: v for k, v in runner._live.items() if isinstance(k, tuple)},
                    ballot=councils.ballot(council_id, one["id"]) if one else [])
     return _framed(request, "council.html", "_council_live.html", part, context)

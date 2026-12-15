@@ -657,7 +657,7 @@ def test_CL22_reset_starts_a_conversation_again_with_no_messages(agora):
     found = councils.get(council)
     assert councils.talk(council) == [] and found["conversations"][0]["round"] == 1
     page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
-    assert first["text"] in page.split('name="text"')[-1]                       # its first message waits in the send box
+    assert first["text"] not in page.split('name="text"')[-1]                   # from scratch: the send box is empty
     assert agora.post(f"/councils/{council}/conversation-reset", data={"conversation_id": "1"}).status_code == 409
 
 
