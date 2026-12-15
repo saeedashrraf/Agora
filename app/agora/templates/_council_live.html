@@ -362,7 +362,7 @@
       <div class="obar">
         <label class="pill"><i>In</i><select name="conversation_id" aria-label="The conversation">{% for c in council.conversations %}<option value="{{ c.id }}" {{ "selected" if c.id == (draft.conversation or conv) }}>{{ c.name }}</option>{% endfor %}</select></label>
         <details class="pill topick"><summary><i>To</i> <b data-all="All members">All members</b></summary>
-          <div class="pop slab">{% for s in council.members %}<label class="opt"><input type="checkbox" name="to" value="{{ s.id }}" data-name="{{ s.name }}"> {{ s.name }}</label>{% endfor %}
+          <div class="pop slab">{% for s in council.members %}<label class="opt"><input type="checkbox" name="to" value="{{ s.id }}" data-name="{{ s.name }}" {{ "checked" if s.id in (draft.to or []) }}> {{ s.name }}</label>{% endfor %}
             <p class="note">Tick none to reach every member of the conversation.</p></div></details>
         <label class="pill"><i>As</i><select name="as_agent" aria-label="Write as"><option value="">You</option>{% for s in council.members %}<option value="{{ s.id }}" {{ "selected" if s.id == draft.as }}>{{ s.name }}</option>{% endfor %}</select></label>
         <button class="btn pri">Send</button>

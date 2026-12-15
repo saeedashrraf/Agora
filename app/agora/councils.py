@@ -1023,17 +1023,18 @@ def edit_talk(talk_id: int, text: str) -> int:
     row = _talk_row(talk_id)
     _hide_from(row, "Messages after an edit")
     with connect() as con:
-        return con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, as_agent, text, alone, path_id)"
-                           " values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        return con.execute("insert into talk (council_id, conversation_id, round, agent_id, sender, as_agent, text, alone, path_id,"
+                           " to_members) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",          # for the same members as before
                            (row["council_id"], row["conversation_id"], row["round"], row["agent_id"], row["sender"],
-                            row["as_agent"], text.strip(), row["alone"], row["path_id"])).lastrowid
+                            row["as_agent"], text.strip(), row["alone"], row["path_id"], row["to_members"])).lastrowid
 
 
 def go_back_talk(talk_id: int) -> dict:
     """Back to just before a message: it waits in the send box, as its sender."""
     row = _talk_row(talk_id)
     _hide_from(row, "Messages after a restore")
-    draft = {"text": row["text"], "as": row["agent_id"] or row["as_agent"], "conversation": row["conversation_id"]}
+    draft = {"text": row["text"], "as": row["agent_id"] or row["as_agent"], "conversation": row["conversation_id"],
+             "to": json.loads(row["to_members"]) if row["to_members"] else []}
     store.set_setting(f"council-draft-{row['council_id']}", draft)
     return draft
 

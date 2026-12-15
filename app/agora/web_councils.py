@@ -396,6 +396,8 @@ async def council_action(request: Request, council_id: int, action: str):
              "fork": lambda: councils.fork_talk(talk_id, get("name"))}[action]()
             if action == "edit" and found["state"] == "Running":
                 runner.run_round(council_id, restart=True)
+            elif action == "restore":                    # the round under way stops: it waits for the message to be sent again
+                runner._drop(council_id, councils._talk_row(talk_id)["conversation_id"])
             view = "discussion"
         elif action == "path":
             if int(get("path_id")) not in {p["id"] for p in councils.discussion_paths(council_id)}:

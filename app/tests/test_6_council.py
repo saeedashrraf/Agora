@@ -672,6 +672,29 @@ def test_G20_a_members_thinking_shows_under_its_turn_and_while_it_writes(agora):
 
 
 @req("CL-22")
+def test_CL22_edit_and_restore_keep_who_a_message_is_for_and_restore_stops_the_round(agora, monkeypatch):
+    from agora import councils, runner
+    council = running(agora)
+    builder, customer = councils.get(council)["members"][:2]
+    agora.post(f"/councils/{council}/say", data={"conversation_id": "1", "text": "Only for you", "to": [str(customer["id"])]})
+    agora.quiet()
+    sent = next(t for t in councils.talk(council) if t["text"] == "Only for you")
+    agora.post(f"/councils/{council}/edit", data={"talk_id": str(sent["id"]), "text": "Still only for you"})
+    agora.quiet()
+    edited = next(t for t in councils.talk(council) if t["text"] == "Still only for you")
+    assert edited["to"] == [customer["id"]] and edited["conversation_id"] == sent["conversation_id"]
+    assert edited["sender"] == sent["sender"] and edited["as_agent"] == sent["as_agent"]
+    monkeypatch.setenv("AGORA_STANDIN_DELAY", "0.5")                              # a round under way when Restore comes
+    agora.post(f"/councils/{council}/say", data={"conversation_id": "1", "text": "Go on", "to": [str(customer["id"])]})
+    go_on = next(t for t in councils.talk(council) if t["text"] == "Go on")
+    agora.post(f"/councils/{council}/restore", data={"talk_id": str(go_on["id"])})
+    agora.quiet()
+    assert not [t for t in councils.talk(council) if t["id"] >= go_on["id"]]          # nothing landed after the restore
+    page = agora.get(f"/councils/{council}?view=discussion&conv=1").text
+    assert f'value="{customer["id"]}" data-name="{customer["name"]}" checked' in page    # still for the same member
+
+
+@req("CL-22")
 def test_CL22_reset_starts_a_conversation_again_with_no_messages(agora):
     from agora import councils
     council = running(agora)
