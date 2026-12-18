@@ -953,8 +953,8 @@ def call_again(council_id: int, same: bool, give_outcome: bool) -> int:
 def save_setup(council_id: int, name: str) -> int:
     found = get(council_id)
     data = {"way": found["way"], "table": found["table"], "shared_prompt": found.get("shared_prompt"), "moderator": bool(found["moderator"]),
-            "seats": [{k: s[k] for k in ("name", "role", "background", "why", "votes", "model", "effort")}
-                      for s in found["members"]]}
+            "seats": [dict({k: s[k] for k in ("name", "role", "background", "why", "votes", "model", "effort")},
+                           instructions=s.get("prompt") or "") for s in found["members"]]}
     with connect() as con:
         return con.execute("insert into setups (name, project_id, data) values (?, ?, ?)",
                            (name.strip() or found["name"], found["project_id"], json.dumps(data))).lastrowid
@@ -980,10 +980,86 @@ def use_setup(council_id: int, setup_id: int) -> None:
     for agent_id in old:
         past.delete("agent", agent_id)
     for s in data["seats"]:
-        add_seat(council_id, s["name"], s["role"], s["background"] or "", s["why"] or "", bool(s["votes"]),
-                 s["model"], s["effort"])
+        made = add_seat(council_id, s["name"], s["role"], s["background"] or "", s["why"] or "", bool(s["votes"]),
+                        s["model"], s["effort"])
+        if s.get("instructions"):
+            set_seat_prompt(made, s["instructions"])
     if data.get("moderator"):
         add_moderator(council_id)
+
+
+# ---------- set up again: Agora writes a new setup from the owner's words and the files picked
+
+def setup_again_text(found: dict, idea: str, paths: list[str], keep: bool, discussion: bool) -> str:
+    """What Agora is given to write a new setup: the owner's words, the question
+    and the files' text; with keep, the present setup too, and with discussion,
+    each conversation's ballot and last summary."""
+    lines = [f"Question: {question_of(found)}", f"The person asks: {' '.join(idea.split())}"]
+    if keep:
+        lines += ["Change the present setup only where the person asks, and keep the rest as it is.",
+                  f"Present name: {found['name']}", f"Present way of discussion: {found['way']}",
+                  f"Present shared prompt: {found.get('shared_prompt') or 'none'}",
+                  "A summarizer sums up each round." if found["moderator"] else "There is no summarizer.",
+                  "Present seats:"]
+        lines += [f"- {s['name']} ({s['role']}). Votes: {'yes' if s['votes'] else 'no'}. Background: {s.get('background') or 'not said'}."
+                  f" Instructions: {s.get('prompt') or 'the usual ones'}" for s in found["members"]]
+    if keep and discussion:
+        for c in found["conversations"]:
+            said = talk(found["id"], c["id"])
+            summary = next((t["text"] for t in reversed(said) if t.get("whole") or t["sender"] == "moderator"), "")
+            if said:
+                lines += [f"The discussion so far in {c['name']}:", prompts.ballot_text(ballot(found["id"], c["id"])),
+                          f"Last summary: {summary or 'none yet'}"]
+    read = _contents(found["project_id"], paths)
+    return "\n".join(lines + (["Files:", *read] if read else []))
+
+
+def set_setup_draft(council_id: int, draft: dict | None) -> None:
+    store.set_setting(f"council-setup-{council_id}", draft)
+
+
+def setup_draft(council_id: int) -> dict | None:
+    return store.setting(f"council-setup-{council_id}", None)
+
+
+def use_setup_draft(council_id: int) -> None:
+    """The new setup replaces the present one. The present one is kept under
+    Saved setups; every conversation starts again with no messages."""
+    draft = setup_draft(council_id)
+    if not draft:
+        raise ValueError("No new setup waits.")
+    found, wrote = get(council_id), draft["wrote"]
+    save_setup(council_id, f"{found['name']}, before Set up again")
+    for c in found["conversations"]:
+        try:
+            reset_conversation(council_id, c["id"])
+        except ValueError:                                # no messages there yet
+            pass
+    old = [s["id"] for s in found["seats"]]
+    way = wrote.get("way") if wrote.get("way") in ways.LIBRARY else prompts.WAYS[0]
+    with connect() as con:
+        con.execute("delete from council_files where council_id = ?", (council_id,))
+        con.execute("delete from conversations where council_id = ?", (council_id,))
+        if not (draft["keep"] and way == found["way"]):   # a new way starts from its usual rounds
+            con.execute("update councils set way = ?, why_way = ?, way_table = null where id = ?",
+                        (way, wrote.get("why", ""), council_id))
+        con.execute("update councils set shared_prompt = ?, moderator_id = null where id = ?",
+                    ((wrote.get("shared_prompt") or "").strip() or None, council_id))
+    from . import past
+    for agent_id in old:
+        past.delete("agent", agent_id)
+    project = store.get_project(found["project_id"])
+    for seat in wrote.get("seats", [])[:8]:
+        made = add_seat(council_id, seat.get("name") or "Member", seat.get("role", ""), seat.get("background", ""),
+                        seat.get("why", ""), bool(seat.get("votes", True)), project["model"], project["effort"])
+        if (seat.get("instructions") or "").strip():
+            set_seat_prompt(made, seat["instructions"].strip())
+    if wrote.get("moderator", bool(found["moderator"])):
+        add_moderator(council_id)
+    for path in draft["files"]:
+        add_file(council_id, path)
+    set_setup_draft(council_id, None)
+    changed(council_id)
 
 
 # ---------- edit, go back and fork in a discussion; its paths

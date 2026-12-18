@@ -207,6 +207,36 @@
 </div>
 {% else %}
 <div class="cards">
+<section class="slab card wide" id="again"><h2>Set up again</h2>
+  {% if setup_draft %}{% set w = setup_draft.wrote %}
+  <p class="note">Agora wrote a new setup {{ "from this one" if setup_draft.keep else "from scratch" }}. Nothing changes until you use it.</p>
+  <div class="pair2">
+    <div><p class="grp">Now</p>
+      <p><b>Way:</b> {{ council.way }}</p>
+      <ul>{% for s in council.members %}<li><b>{{ s.name }}</b> <span class="mut">{{ s.role }}</span></li>{% endfor %}{% if council.moderator %}<li><b>Summarizer</b></li>{% endif %}</ul>
+      <p><b>Shared prompt:</b> {{ council.shared_prompt or "none" }}</p></div>
+    <div><p class="grp">New</p>
+      <p><b>Way:</b> {{ w.way or "Discussion" }}{% if w.why %} <span class="mut">{{ w.why }}</span>{% endif %}</p>
+      <ul>{% for s in w.seats[:8] %}<li><details><summary><b>{{ s.name }}</b> <span class="mut">{{ s.role }}</span></summary><p>{{ s.background }}</p>{% if s.instructions %}<p class="mut">{{ s.instructions }}</p>{% endif %}</details></li>{% endfor %}{% if (w.moderator if w.moderator is defined else council.moderator) %}<li><b>Summarizer</b></li>{% endif %}</ul>
+      <p><b>Shared prompt:</b> {{ w.shared_prompt or "none" }}</p></div>
+  </div>
+  <p class="note">Files: {% for f in setup_draft.files %}{{ f }}{{ ", " if not loop.last }}{% else %}none{% endfor %}</p>
+  <p class="acts">{{ confirm("setup-use", "/councils/" ~ council.id ~ "/setup-use", "Use the new setup?", ["Every conversation starts again from round 1, with no messages. The members now go to Deleted.", "The setup you have now is kept under Saved setups."], "Use", false, "", "", "btn small pri") }}
+    <form class="inline" method="post" action="/councils/{{ council.id }}/setup-drop"><button class="btn small ghost">Drop</button></form></p>
+  {% else %}
+  <form class="form flat" method="post" action="/councils/{{ council.id }}/setup-write" data-wait="Writing…">
+    <label for="sai">Your prompt</label>
+    <textarea id="sai" name="idea" rows="4" required placeholder="For example: add a lawyer, and make it shorter and more practical."></textarea>
+    <label class="opt"><input type="radio" name="from" value="this" checked> From this setup <small class="mut">Agora changes only what you ask.</small></label>
+    <label class="opt"><input type="radio" name="from" value="scratch"> From scratch <small class="mut">Agora gets only your prompt, the question and the files.</small></label>
+    <label class="opt"><input type="checkbox" name="discussion" value="yes"> Discussion so far <small class="mut">The ballot and the last summary. From this setup only.</small></label>
+    <fieldset class="srcs"><legend>Files Agora reads</legend>
+      {% for path in file_paths %}<label class="opt"><input type="checkbox" name="file" value="{{ path }}" checked> {{ path|soft }}</label>{% else %}<p class="note">The council has no files.</p>{% endfor %}
+      <label>From the project <textarea name="path" rows="2" placeholder="Its path, one to a line, for example docs/understanding.md"></textarea></label></fieldset>
+    <p class="note">You see the new setup next to this one before anything changes. The ticked files stay with the council.</p>
+    <p class="go"><button class="btn small">Write</button></p></form>
+  {% endif %}
+</section>
 <section class="slab card"><h2>Saved setups</h2>
   <form class="inline" method="post" action="/councils/{{ council.id }}/save-setup"><input name="name" placeholder="Setup name" aria-label="Setup name"><button class="btn small">Save</button></form>
   {% if setups %}<form class="inline" method="post" action="/councils/{{ council.id }}/use-setup"><select name="setup_id" aria-label="A saved setup">{% for st in setups %}<option value="{{ st.id }}">{{ st.name }} ({{ st.project or "another project" }})</option>{% endfor %}</select><button class="btn small">Use</button></form>{% endif %}

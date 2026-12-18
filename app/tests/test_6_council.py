@@ -478,6 +478,23 @@ def test_CL13_save_a_setup_and_use_it_in_another_project(agora):
     assert "Three views" in agora.get(f"/councils/{other}?view=setup&sub=saved").text
     agora.post(f"/councils/{other}/use-setup", data={"setup_id": str(councils.setups()[0]["id"])})
     assert [s["name"] for s in councils.get(other)["members"]] == ["Builder", "Customer", "Critic"]
+    # Set up again: Agora writes a new setup from the owner's prompt and the files ticked; it waits until used
+    found = councils.get(other)
+    text = councils.setup_again_text(found, "Add a lawyer", ["docs/understanding.md"], True, False)
+    assert "Add a lawyer" in text and "Present seats:" in text and "--- docs/understanding.md ---" in text
+    assert "Present seats:" not in councils.setup_again_text(found, "Add a lawyer", [], False, False)
+    page = agora.get(f"/councils/{other}?view=setup&sub=saved").text
+    assert "Set up again" in page and "docs/understanding.md" in page
+    agora.post(f"/councils/{other}/setup-write", data={"idea": "Two views only", "from": "scratch",
+                                                        "file": ["docs/understanding.md"]})
+    assert councils.setup_draft(other)["files"] == ["docs/understanding.md"]
+    assert [s["name"] for s in councils.get(other)["members"]] == ["Builder", "Customer", "Critic"]   # nothing changed yet
+    assert "Use the new setup?" in agora.get(f"/councils/{other}?view=setup&sub=saved").text
+    agora.post(f"/councils/{other}/setup-use")
+    now = councils.get(other)
+    assert [s["name"] for s in now["members"]] == ["Builder", "Customer"] and councils.setup_draft(other) is None
+    assert [f["path"] for f in now["files"]] == ["docs/understanding.md"]
+    assert any(s["name"].endswith("before Set up again") for s in councils.setups())
 
 
 @req("CL-14")

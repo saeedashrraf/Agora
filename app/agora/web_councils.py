@@ -28,7 +28,7 @@ def _draft(council_id: int, conv: int) -> dict:
 
 SUBS = {"way": ("way", "table", "own-way", "save-way", "generate", "use-proposed", "drop-proposed"),
         "files": ("file", "file-remove", "file-members", "link"), "shared": ("shared", "shared-write", "shared-drop"),
-        "saved": ("save-setup", "use-setup")}
+        "saved": ("save-setup", "use-setup", "setup-write", "setup-use", "setup-drop")}
 
 
 def _back(council_id: int, view: str = "setup", project_id: int | None = None, action: str = ""):
@@ -90,7 +90,7 @@ async def council_view(request: Request, council_id: int, view: str = "setup", c
                    spoke=_spent(found), paths=councils.discussion_paths(council_id), asks_by=[[q for q in found["questions"] if q["agent_id"] == s["id"]] for s in found["members"] if s["asks"]],
                    full={s["id"]: councils.full_prompt(found, s, councils.conversation(found, conv, s["id"])) if s["mode"] != "moderator" else
                          (s.get("prompt") or prompts.system("moderator")) + f"\n\nQuestion: {councils.question_of(found)}" for s in found["seats"]},
-                   earlier=[(step, task) for step in tree["steps"] for task in step["tasks"]] if tree else [], library=ways.everything(), proposed=councils.proposed(council_id), row_line=ways.line,
+                   earlier=[(step, task) for step in tree["steps"] for task in step["tasks"]] if tree else [], library=ways.everything(), proposed=councils.proposed(council_id), setup_draft=councils.setup_draft(council_id) if sub == "saved" else None, file_paths=list(dict.fromkeys(f["path"] for f in found["files"])), row_line=ways.line,
                    who_words=ways.who_words, after=ways.after(found["table"]), parts=lambda c, st: [{"label": "Question", "text": f"Question: {councils.question_of(c)}", "long": False}] if st["mode"] == "moderator"
                    else councils.brief_parts(c, st, pconv),
                    tab=tab if tab in ("tell", "all", "model", "profile", "permissions") or (tab == "files" and not is_mod) else "tell", member_prompt=usual,
@@ -347,6 +347,26 @@ async def council_action(request: Request, council_id: int, action: str):
             councils.save_setup(council_id, get("name"))
         elif action == "use-setup":
             councils.use_setup(council_id, int(get("setup_id")))
+        elif action == "setup-write":                    # Agora writes a new setup; nothing changes until the owner uses it
+            if not get("idea"):
+                raise ValueError("Say what the council should be.")
+            paths = form.getlist("file") + [p.strip() for p in get("path").splitlines() if p.strip()]
+            for path in paths:
+                if not (store.inside(found["project_id"], path) or Path()).is_file():
+                    raise ValueError(f"There is no file {path} in the project.")
+            keep = get("from") != "scratch"
+            text = councils.setup_again_text(found, get("idea"), list(dict.fromkeys(paths)), keep, keep and bool(get("discussion")))
+            wrote = prompts.parse(await runner.call(found["project_id"], "setup", text))
+            if not wrote.get("seats"):
+                raise ValueError("Agora could not write a setup this time. Try again.")
+            councils.set_setup_draft(council_id, {"wrote": wrote, "keep": keep, "files": list(dict.fromkeys(paths)),
+                                                  "idea": get("idea"), "discussion": bool(get("discussion"))})
+        elif action == "setup-use":
+            for c in found["conversations"]:
+                runner._drop(council_id, c["id"])        # a turn under way would land in the new setup
+            councils.use_setup_draft(council_id)
+        elif action == "setup-drop":
+            councils.set_setup_draft(council_id, None)
         elif action == "start":
             if not found["members"]:
                 raise ValueError("Add at least one seat first.")
@@ -417,7 +437,7 @@ async def council_action(request: Request, council_id: int, action: str):
     if get("back").startswith("/councils/"):
         view = None
     changes_setup = action in ("file-remove", "seat", "moderator", "file", "file-members", "link", "way", "table", "own-way", "shared", "seat-own", "seat-profile", "seat-write", "seat-tools", "member-tools", "use-proposed", "seat-prompt", "conversation", "members",        # a new conversation starts; the others go on
-                               "use-setup")
+                               "use-setup", "setup-use")
     if changes_setup and councils.get(council_id)["state"] == "Running":
         runner.run_round(council_id, restart=True)      # the round starts again
     if go or view is None:
