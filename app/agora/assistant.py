@@ -129,7 +129,7 @@ def compact_plan(pct: int) -> dict:
             room -= _tokens(m["text"])
             whole.insert(0, m)
         summary = max(100, budget - sum(_tokens(m["text"]) for m in whole))
-    fits = next((p for p in range(5, 100, 5) if total <= window * p // 100), 99)
+    fits = next((p for p in range(1, 100) if total <= window * p // 100), 99)   # the least that keeps every message
     return {"pct": pct, "whole": len(whole), "summed": len(said) - len(whole) + (1 if old else 0) if pct else 0,
             "words": summary * 3 // 4, "after": whole[0]["id"] - 1 if whole else (said[-1]["id"] if said else kept.get("after", 0)),
             "suggest": 0 if not said else min(fits, 30), "chat": round(100 * total / window), "messages": len(said)}
