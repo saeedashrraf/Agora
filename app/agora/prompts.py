@@ -271,6 +271,12 @@ adds it to your memory.
 
 Answer in plain text.""",
 
+    "compact": """Sum up the earlier part of the conversation below between the person \
+and the Assistant inside Agora, so the Assistant can go on without it. Keep what \
+was built or changed and where, what was agreed, what is still open or waits on \
+the person, and the person's wishes. Leave out what no longer matters. Plain \
+text, no longer than the person's message says.""",
+
     "foundation": """Draft the project foundation from what is below: what every agent \
 after this step will build on. It has four short parts, each in Markdown, each \
 under 150 words.

@@ -31,6 +31,8 @@ class Reply:
     thinking: str = ""        # the model's thinking in this turn, as the provider shows it
     steps: list[dict] = field(default_factory=list)  # {tool, input, result}: what it did inside the turn
     point: str | None = None  # the last entry of this turn in its session: its memory can go back to here
+    context: int = 0          # tokens in its memory at the end of the turn, where the provider says
+    window: int = 0           # the most its memory holds, where the provider says
 
     @property
     def tokens(self) -> int:
@@ -341,6 +343,9 @@ def _stand_in_mode(mode: str, system: str, messages: list[dict], folder: str | N
         return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4, looked_up=done,
                      thinking="The stand-in does not think. It does what the request names.",
                      steps=[{"tool": "Write", "input": d["target"], "result": "written"} for d in done])
+    elif mode == "compact":
+        text = "Summary: " + " ".join(m["text"][:40] for m in messages)[:300]
+        return Reply(text=text, tokens_in=_count(system, messages), tokens_out=len(text) // 4)
     elif mode == "foundation":
         said = re.search(r"^The person's thoughts: (.+)$", first, re.M)
         extra = "" if not said or said.group(1) == "none" else f" From your thoughts: {said.group(1)}"
@@ -517,6 +522,9 @@ class ClaudePlan:
                 if getattr(message, "uuid", None) and isinstance(message, (AssistantMessage, UserMessage)):
                     reply.point = message.uuid                # the last entry of this turn so far
                 if isinstance(message, AssistantMessage):
+                    if getattr(message, "usage", None) and not message.parent_tool_use_id:     # how full its memory is now
+                        reply.context = sum(int(message.usage.get(k) or 0) for k in (
+                            "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "output_tokens"))
                     said = [b.text for b in message.content if isinstance(b, TextBlock)]
                     if said:
                         texts.append("".join(said))
@@ -543,6 +551,8 @@ class ClaudePlan:
                     reply.tokens_out = int(usage.get("output_tokens", 0))
                     reply.cache_write = int(usage.get("cache_creation_input_tokens", 0))
                     reply.cache_read = int(usage.get("cache_read_input_tokens", 0))
+                    reply.window = max((int((v or {}).get("contextWindow") or 0) for v in (getattr(message, "model_usage", None) or {}).values()
+                                        if isinstance(v, dict)), default=0)
                     if getattr(message, "result", None):
                         texts.append(message.result)
                     reply.session = message.session_id if session is not None else None

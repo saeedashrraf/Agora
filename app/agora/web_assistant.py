@@ -3,22 +3,24 @@
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
-from . import assistant, config, store
+from . import assistant, config, providers, store
 from .web import page
 
 router = APIRouter()
 
 
-def _panel(request: Request, tab: str = "chat", problem: str = "") -> HTMLResponse:
+def _panel(request: Request, tab: str = "chat", problem: str = "", pct: int | None = None) -> HTMLResponse:
+    plan = assistant.compact_plan(assistant.compact_plan(0)["suggest"] if pct is None else pct) if tab == "compact" else None
     return page(request, "_assistant_panel.html", tab=tab, said=assistant.messages(), state=assistant.state,
                 problem=problem or assistant.state["problem"], chosen=assistant.choice(), memory=assistant.memory(),
                 spent=assistant.spent(), unpushed=assistant.unpushed(), is_repo=assistant.is_repo(),
-                memory_file=str(assistant.memory_path()), provider=config.provider_name())
+                memory_file=str(assistant.memory_path()), provider=config.provider_name(),
+                context=assistant.context(), plan=plan)
 
 
 @router.get("/assistant", response_class=HTMLResponse)
-def panel(request: Request, tab: str = "chat"):
-    return _panel(request, tab)
+def panel(request: Request, tab: str = "chat", pct: int | None = None):
+    return _panel(request, tab, pct=pct)
 
 
 @router.post("/assistant/say", response_class=HTMLResponse)
@@ -71,6 +73,15 @@ async def reset(request: Request):
         return _panel(request, "memory", "Wait until the Assistant has answered.")
     assistant.reset()
     return _panel(request, "memory")
+
+
+@router.post("/assistant/compact", response_class=HTMLResponse)
+async def compact(request: Request, pct: int = Form(0)):
+    try:
+        await assistant.compact(pct)
+    except (ValueError, providers.ProviderError) as error:
+        return _panel(request, "compact", str(error), pct)
+    return _panel(request)
 
 
 @router.post("/assistant/restart", response_class=HTMLResponse)

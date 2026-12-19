@@ -36,6 +36,20 @@ def test_every_page_has_the_assistant_and_it_keeps_one_conversation(agora, own_r
     box = agora.get("/assistant").text                                     # while it works, its thinking shows as it comes
     assert "Reading the page first" in box and "web.py" in box
     assistant.state.update(thinking=False, live={})
+    assert "Space used:" in box and assistant.context()["used"] > 0           # how full its memory is, as a ring
+    plan = agora.get("/assistant?tab=compact").text                       # compact: Agora suggests a share and says what stays
+    assert "Suggested:" in plan and "word for word" in plan and "Compact" in plan
+    assert "I start again from nothing" in agora.get("/assistant?tab=compact&pct=0").text
+    assistant.store.set_setting("assistant-context", {"used": 1, "window": 1000})   # a small limit, so older messages are summed up
+    agora.post("/assistant/say", data={"text": "Second request " + "words " * 200, "page_url": "/"})
+    agora.quiet()
+    assert assistant.compact_plan(10)["summed"] > 0
+    agora.post("/assistant/compact", data={"pct": "10"})
+    told = assistant._history(assistant.messages())
+    assert told[0]["text"].startswith("Earlier in this conversation, in short:") and assistant.store.setting("assistant-session", None) is None
+    assert len(assistant.messages()) == 5                                  # the messages stay on screen, with a note
+    agora.post("/assistant/compact", data={"pct": "0"})
+    assert assistant._history(assistant.messages()) == []                 # 0: nothing but the memory file
     memory = agora.get("/assistant?tab=memory").text
     assert "short names" in memory and 'name="model"' in memory           # it remembers; its model can be chosen
     agora.post("/assistant/model", data={"model": "claude/other", "effort": "high"})

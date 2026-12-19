@@ -2,6 +2,7 @@
 <header class="as-head">
   <b>Assistant</b>
   <nav class="as-tabs"><a href="#" hx-get="/assistant?tab=chat" hx-target="#assistant-box" class="{{ 'on' if tab == 'chat' }}">Chat</a><a href="#" hx-get="/assistant?tab=memory" hx-target="#assistant-box" class="{{ 'on' if tab == 'memory' }}">Memory</a></nav>
+  {% if context is defined %}  <a href="#" class="as-space {{ context.level }}" hx-get="/assistant?tab=compact" hx-target="#assistant-box" style="--pct: {{ context.pct }}" title="Space used: {{ context.pct }}%. Click to compact." aria-label="Space used: {{ context.pct }}%"><span>{{ context.pct }}</span></a>{% endif %}
   <span class="as-spent" title="What the Assistant has cost">${{ "%.2f"|format(spent) }}</span>
   <button type="button" class="as-close" data-assistant-close aria-label="Close">×</button>
 </header>
@@ -9,7 +10,30 @@
 {% if state.restart == "waiting" %}<form class="as-note" hx-post="/assistant/restart" hx-target="#assistant-box"><span>Agora starts again when the running agents finish.</span><button class="btn small">Restart now</button></form>
 {% elif state.restart %}<p class="as-note">{{ state.restart }}</p>{% endif %}
 
-{% if tab == "memory" %}
+{% if tab == "compact" %}
+<div class="as-body">
+  <form class="as-form as-compact" hx-post="/assistant/compact" hx-target="#assistant-box">
+    <p><b>Space used: {{ context.pct }}%</b> <span class="mut">of {{ "{:,}".format(context.window) }} tokens. Our messages take {{ plan.chat }}%.</span></p>
+    <label for="as-pct">Keep <output id="as-pct-out">{{ plan.pct }}</output>%</label>
+    <input type="range" id="as-pct" name="pct" min="0" max="99" value="{{ plan.pct }}" oninput="document.getElementById('as-pct-out').value=this.value"
+           hx-get="/assistant?tab=compact" hx-trigger="change" hx-target="#assistant-box" hx-include="this">
+    <p class="note">Suggested: <a href="#" hx-get="/assistant?tab=compact&pct={{ plan.suggest }}" hx-target="#assistant-box">{{ plan.suggest }}%</a>.
+      {% if plan.suggest == 0 %}There is nothing to keep yet.{% elif plan.chat <= plan.suggest %}It keeps all our messages word for word.{% else %}It keeps the newest messages and sums up the rest.{% endif %}</p>
+    <div class="as-keeps">
+      <p><b>Kept</b></p><ul>
+        {% if plan.pct == 0 %}<li>Only my memory file and my brief. I start again from nothing.</li>
+        {% else %}<li>{{ plan.whole }} of {{ plan.messages }} messages, word for word.</li>
+        {% if plan.summed %}<li>{{ plan.summed }} older message{{ "s" if plan.summed != 1 }} as a summary of about {{ plan.words }} words.</li>{% endif %}
+        <li>My memory file and my brief.</li>{% endif %}</ul>
+      <p><b>Gone</b></p><ul>
+        {% if plan.pct == 0 %}<li>All of our conversation.</li>{% elif plan.summed %}<li>The detail of the older messages.</li>{% endif %}
+        <li>The files I read, command output, pictures and my thinking.</li></ul>
+    </div>
+    <p class="note">Our messages stay on screen either way.</p>
+    <p class="as-row"><button class="btn small pri">Compact</button><a href="#" class="btn small ghost" hx-get="/assistant" hx-target="#assistant-box">Cancel</a></p>
+  </form>
+</div>
+{% elif tab == "memory" %}
 <div class="as-body">
   {% if not chosen.models %}<div hx-post="/models/refresh" hx-trigger="load" hx-swap="none" hx-on::after-request="if(!window.asAsked){window.asAsked=1;htmx.ajax('GET','/assistant?tab=memory',{target:'#assistant-box'})}"></div>{% endif %}
   <form class="as-form" hx-post="/assistant/model" hx-target="#assistant-box">

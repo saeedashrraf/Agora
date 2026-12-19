@@ -74,8 +74,95 @@ def reset() -> None:
     """Forget the conversation and the memory. Changes already made stay, and can no longer be undone from here."""
     with connect() as con:
         con.execute("delete from assistant_messages")
-    store.set_setting("assistant-session", None)
+    for key in ("assistant-session", "assistant-compact", "assistant-context"):
+        store.set_setting(key, None)
     set_memory("")
+
+
+# ---------- how full its memory is, and compacting it
+
+WINDOW = 200_000                                # the usual limit, until a turn says its model's own
+
+
+def _tokens(text: str) -> int:
+    return len(text or "") // 4 + 1             # near enough: about four characters to a token
+
+
+def context() -> dict:
+    """How full the Assistant's memory is: what its last turn held against its model's limit."""
+    found = store.setting("assistant-context", None) or {}
+    window = found.get("window") or WINDOW
+    pct = min(100, round(100 * found.get("used", 0) / window))
+    return {"used": found.get("used", 0), "window": window, "pct": pct,
+            "level": "red" if pct >= 80 else "yellow" if pct >= 50 else "green"}
+
+
+def _history(said: list[dict]) -> list[dict]:
+    """What the Assistant is given of the conversation when it starts afresh:
+    since the last compact only, with its summary first."""
+    kept = store.setting("assistant-compact", None) or {}
+    out = [{"sender": "owner", "text": "Earlier in this conversation, in short:\n" + kept["summary"]}] if kept.get("summary") else []
+    return out + [{"sender": m["sender"] if m["sender"] == "owner" else "agent", "text": m["text"]}
+                  for m in said if m["id"] > kept.get("after", 0) and m["id"] not in kept.get("skip", [])]
+
+
+def compact_plan(pct: int) -> dict:
+    """What compacting to pct of the limit keeps: the newest messages word for
+    word, and a summary of the older ones where they do not all fit."""
+    pct = max(0, min(99, int(pct)))
+    kept = store.setting("assistant-compact", None) or {}
+    said = [m for m in messages() if m["id"] > kept.get("after", 0) and m["id"] not in kept.get("skip", [])]
+    old = _tokens(kept.get("summary", "")) if kept.get("summary") else 0
+    total = old + sum(_tokens(m["text"]) for m in said)
+    window = context()["window"]
+    budget = window * pct // 100
+    whole = [m for m in said]
+    if pct == 0:
+        whole, summary = [], 0
+    elif total <= budget:
+        summary = 0
+    else:                                       # the newest fit in 60%; the rest becomes a summary in 40%
+        whole, room = [], budget * 6 // 10
+        for m in reversed(said):
+            if room - _tokens(m["text"]) < 0:
+                break
+            room -= _tokens(m["text"])
+            whole.insert(0, m)
+        summary = max(100, budget - sum(_tokens(m["text"]) for m in whole))
+    fits = next((p for p in range(5, 100, 5) if total <= window * p // 100), 99)
+    return {"pct": pct, "whole": len(whole), "summed": len(said) - len(whole) + (1 if old else 0) if pct else 0,
+            "words": summary * 3 // 4, "after": whole[0]["id"] - 1 if whole else (said[-1]["id"] if said else kept.get("after", 0)),
+            "suggest": 0 if not said else min(fits, 30), "chat": round(100 * total / window), "messages": len(said)}
+
+
+async def compact(pct: int) -> dict:
+    """Start the Assistant afresh with only what the plan keeps. The conversation
+    on screen stays; what the Assistant read and ran inside its turns is gone."""
+    if state["thinking"]:
+        raise ValueError("Wait until the Assistant has answered.")
+    plan = compact_plan(pct)
+    kept = store.setting("assistant-compact", None) or {}
+    summary = ""
+    if plan["pct"] and plan["summed"]:
+        older = _history([m for m in messages() if m["id"] <= plan["after"]])
+        chosen = choice()
+        reply = await providers.get(chosen["model"]).complete(
+            prompts.system("compact"), [*older, {"sender": "owner", "text": f"Sum it up in at most {plan['words']} words."}],
+            model=chosen["model"], effort="low")
+        summary = reply.text.strip()
+        found = store.prices_for(chosen["model"]) or {}
+        _add("agent", f"Compacted: {plan['summed']} older messages are now a summary of about {len(summary.split())} words.",
+             money=reply.money(found.get("input_per_m", 0.0), found.get("output_per_m", 0.0)))
+    else:
+        _add("agent", "Compacted: I start again from nothing but my memory file." if not plan["pct"]
+             else "Compacted: our messages are kept word for word.")
+    last = messages()[-1]["id"]
+    store.set_setting("assistant-compact", {"after": plan["after"] if plan["pct"] else last, "summary": summary,
+                                            "skip": [*kept.get("skip", []), last]})
+    store.set_setting("assistant-session", None)       # its old session held every file and picture of its turns
+    used = _tokens(system()) + sum(_tokens(m["text"]) for m in _history(messages()))
+    store.set_setting("assistant-context", {"used": used, "window": context()["window"]})
+    return plan
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
@@ -145,7 +232,7 @@ async def _work() -> None:
     kept = memory().strip()
     new = (f"The page that is open: {asked['page'] or 'not known'}\n"
            f"Your memory file says:\n{kept or '(nothing yet)'}\n\nThe request:\n{asked['text']}")
-    history = [{"sender": m["sender"] if m["sender"] == "owner" else "agent", "text": m["text"]} for m in messages()[:-1]]
+    history = _history(messages()[:-1])
     before = _git("rev-parse", "HEAD").stdout.strip() if is_repo() else ""
     ask = lambda msgs, sess: provider.complete(system(), msgs, model=chosen["model"], effort=chosen["effort"],
                                                folder=str(ROOT), work=True, session=sess, live=state["live"])
@@ -157,6 +244,8 @@ async def _work() -> None:
             raise
         reply = await ask([*history, {"sender": "owner", "text": new}], {"id": None})      # its session is gone: from the record
     store.set_setting("assistant-session", reply.session)
+    store.set_setting("assistant-context", {"used": reply.context or reply.tokens,
+                                            "window": reply.window or context()["window"]})
     found = store.prices_for(chosen["model"]) or {}
     money = reply.money(found.get("input_per_m", 0.0), found.get("output_per_m", 0.0))
     lines = reply.text.splitlines()
