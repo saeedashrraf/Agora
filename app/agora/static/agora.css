@@ -461,6 +461,9 @@ svg .grey { opacity: .35; }
 .modline { font-size: 13px; color: var(--quiet); }
 .vote { font-size: 13.5px; background: color-mix(in srgb, var(--blue) 12%, transparent); padding: 4px 8px; margin-top: 4px; }
 .members label.opt, label.opt { display: flex; gap: 8px; align-items: center; padding: 3px 0; }
+.form label.opt { font-weight: 400; margin: 4px 0; flex-wrap: wrap; justify-content: flex-start; text-align: left; }
+.form label.opt input[type=radio], .form label.opt input[type=checkbox] { width: auto; flex: none; margin: 0; }
+.form label.opt small { flex-basis: 100%; padding-left: 24px; }
 .points > li { margin: 8px 0; }
 .points summary { display: flex; gap: 10px; align-items: center; padding: 8px 10px; cursor: pointer; flex-wrap: wrap; }
 .points summary .name { flex: 1; }

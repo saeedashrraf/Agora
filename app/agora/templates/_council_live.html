@@ -66,6 +66,7 @@
     <label>Votes <select name="votes"><option value="yes">Yes</option><option value="no">No</option></select></label>
     <p class="go"><button class="btn small">Add</button></p></form></details>
   {% if not council.moderator %}<form method="post" action="/councils/{{ council.id }}/moderator"><button class="btn small ghost">Add summarizer</button></form>{% endif %}
+  <a class="btn small ghost" href="?view=setup&sub=saved#again">Set up again</a>
   </div>
   {% from "_perms.html" import perms_form %}
   <details class="addbox permsbox" {{ "open" if council_perms_from == "council" }}><summary>Permissions</summary>
