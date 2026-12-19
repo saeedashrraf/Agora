@@ -45,9 +45,11 @@
 @media print { .as-coin, .as-box { display: none; } }
 
 /* how full the Assistant's memory is: a small ring, green, then yellow, then red */
-.as-space { --c: #3FA66B; width: 26px; height: 26px; border-radius: 50%; flex: none; margin-left: auto; display: grid; place-items: center;
-  background: conic-gradient(var(--c) calc(var(--pct) * 1%), rgba(245,236,218,.25) 0); text-decoration: none; }
-.as-space span { width: 19px; height: 19px; border-radius: 50%; background: var(--ink, #1E1611); color: #F5ECDA; font-size: 9px; font-weight: 800; display: grid; place-items: center; }
+.as-space { --c: #3FA66B; position: relative; width: 26px; height: 26px; flex: none; margin-left: auto; display: block; text-decoration: none; }
+.as-space svg { position: absolute; inset: 0; width: 26px; height: 26px; }
+.as-space circle { fill: none; stroke-width: 3.6; }
+.as-space .bg { stroke: rgba(245,236,218,.25); } .as-space .arc { stroke: var(--c); }
+.as-space span { position: absolute; inset: 0; display: grid; place-items: center; color: #F5ECDA; font-size: 9px; font-weight: 800; }
 .as-space.yellow { --c: #E0A526; } .as-space.red { --c: #C8452C; }
 .as-space + .as-spent { margin-left: 8px; }
 .as-compact input[type=range] { width: 100%; }
