@@ -12,6 +12,7 @@ file the owner can read, change and reset.
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -97,13 +98,39 @@ def context() -> dict:
             "level": "red" if pct >= 80 else "yellow" if pct >= 50 else "green"}
 
 
+def _trail(steps: list[dict]) -> str:
+    """One line of what a turn did: the files it changed, then added, then read, then the tests it ran."""
+    def name(path: str) -> str:
+        return path.replace("\\", "/").rsplit("/", 1)[-1]
+    changed, added, read, ran = [], [], [], []
+    for s in steps or []:
+        tool, given = s.get("tool", ""), s.get("input", "")
+        if tool == "Edit":
+            changed.append(name(given))
+        elif tool == "Write":
+            (changed if name(given) in read + changed else added).append(name(given))
+        elif tool == "Read":
+            read.append(name(given))
+        elif tool in ("Bash", "PowerShell") and "pytest" in given:
+            ran += [name(t) for t in re.findall(r"tests/[\w./-]+\.py", given)] or ["tests"]
+    parts = [(label, list(dict.fromkeys(found))) for label, found in
+             (("Changed", changed), ("Added", added), ("Read", read), ("Ran", ran))]
+    return " · ".join(f"{label}: {', '.join(found)}" for label, found in parts if found)
+
+
 def _history(said: list[dict]) -> list[dict]:
     """What the Assistant is given of the conversation when it starts afresh:
-    since the last compact only, with its summary first."""
+    since the last compact only, with its summary first. Each of its answers
+    keeps one line of the files it changed and the tests it ran."""
     kept = store.setting("assistant-compact", None) or {}
     out = [{"sender": "owner", "text": "Earlier in this conversation, in short:\n" + kept["summary"]}] if kept.get("summary") else []
-    return out + [{"sender": m["sender"] if m["sender"] == "owner" else "agent", "text": m["text"]}
-                  for m in said if m["id"] > kept.get("after", 0) and m["id"] not in kept.get("skip", [])]
+    for m in said:
+        if m["id"] <= kept.get("after", 0) or m["id"] in kept.get("skip", []):
+            continue
+        trail = _trail(m.get("steps")) if m["sender"] != "owner" else ""
+        out.append({"sender": m["sender"] if m["sender"] == "owner" else "agent",
+                    "text": m["text"] + (f"\n({trail})" if trail else "")})
+    return out
 
 
 def compact_plan(pct: int) -> dict:
